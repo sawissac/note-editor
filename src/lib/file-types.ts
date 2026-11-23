@@ -24,7 +24,9 @@ export type FileKind =
   | "apikeys"
   | "prompt"
   | "regex"
+  | "math"
   | "diff"
+  | "link"
   | "qr"
   | "timer"
   | "random"
@@ -82,8 +84,10 @@ const EXT_KIND: Record<string, FileKind> = {
   openrouter: "apikeys",
   prompt: "prompt",
   regex: "regex",
+  math: "math",
   diff: "diff",
   patch: "diff",
+  link: "link",
   qr: "qr",
   timer: "timer",
   random: "random",
@@ -129,7 +133,9 @@ export const CREATABLE_EXTENSIONS = [
   "openrouter",
   "prompt",
   "regex",
+  "math",
   "diff",
+  "link",
   "schema",
   "mermaid",
   "mmd",
@@ -209,7 +215,7 @@ export function suggestRenameNames(currentName: string) {
 
 export const IMPORT_ACCEPT: Record<string, string[]> = {
   "text/markdown": [".md", ".markdown"],
-  "text/plain": [".txt", ".regex", ".random"],
+  "text/plain": [".txt", ".regex", ".random", ".math"],
   "text/csv": [".csv"],
   "application/schema+json": [".schema"],
   "text/vnd.mermaid": [".mermaid", ".mmd"],
@@ -226,6 +232,7 @@ export const IMPORT_ACCEPT: Record<string, string[]> = {
   "application/toml": [".toml"],
   "application/sql": [".sql"],
   "text/x-diff": [".diff", ".patch"],
+  "application/vnd.note-editor.link+json": [".link"],
   "text/x-dotenv": [".env"],
   "application/vnd.note-editor.api-keys+json": [".gemini", ".openrouter"],
   "application/pdf": [".pdf"],
@@ -257,7 +264,9 @@ const MIME: Record<FileKind, string> = {
   apikeys: "application/json",
   prompt: "application/json",
   regex: "text/plain",
+  math: "text/plain",
   diff: "text/x-diff",
+  link: "application/json",
   qr: "application/json",
   timer: "application/json",
   random: "text/plain",
@@ -344,7 +353,9 @@ export const KIND_LABEL: Record<FileKind, string> = {
   apikeys: "API keys",
   prompt: "Prompts",
   regex: "Regex",
+  math: "Math",
   diff: "Diff",
+  link: "Link",
   qr: "QR code",
   timer: "Timer",
   random: "Random picker",

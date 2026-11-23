@@ -39,6 +39,8 @@ const LIB = {
   utif: { name: "UTIF", pkg: "utif" },
   gifenc: { name: "gifenc", pkg: "gifenc" },
   heic2any: { name: "heic2any", pkg: "heic2any" },
+  mathjs: { name: "math.js", pkg: "mathjs" },
+  katex: { name: "KaTeX", pkg: "katex" },
 } satisfies Record<string, Library>;
 
 /**
@@ -47,7 +49,7 @@ const LIB = {
  * imports of the matching pane in `src/features/editors/`.
  */
 export const KIND_LIBRARIES: Record<FileKind, Library[]> = {
-  markdown: [LIB.mdxeditor],
+  markdown: [LIB.mdxeditor, LIB.katex],
   csv: [LIB.glide, LIB.papaparse, LIB.monaco],
   pdf: [LIB.embedpdf],
   docx: [LIB.reactDocx],
@@ -64,7 +66,9 @@ export const KIND_LIBRARIES: Record<FileKind, Library[]> = {
   apikeys: [LIB.monaco],
   prompt: [LIB.monaco],
   regex: [LIB.monaco, LIB.regexpp, LIB.regexpTree],
+  math: [LIB.mathjs, LIB.katex],
   diff: [LIB.pierreDiffs, LIB.jsdiff],
+  link: [LIB.yaml, LIB.smolToml, LIB.jsdiff],
   qr: [LIB.qrStyling],
   timer: [LIB.dndKit],
   random: [LIB.papaparse, LIB.monaco],

@@ -35,6 +35,8 @@ import * as React from "react";
 
 import { ImageDialog } from "@/features/editors/ImageDialog";
 import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
+import { MATH_BLOCK_DESCRIPTOR } from "@/features/editors/MathBlockEditor";
+import { ScrollRow } from "@/components/scroll-row";
 import { cn } from "@/lib/cn";
 
 const CODE_LANGUAGES = {
@@ -45,6 +47,7 @@ const CODE_LANGUAGES = {
   js: "JavaScript",
   json: "JSON",
   jsx: "JSX",
+  math: "Math (LaTeX)",
   md: "Markdown",
   py: "Python",
   sql: "SQL",
@@ -93,7 +96,11 @@ export function MarkdownEditor({
       imagePlugin({ imageUploadHandler: readAsDataUrl, ImageDialog }),
       tablePlugin(),
       frontmatterPlugin(),
-      codeBlockPlugin({ defaultCodeBlockLanguage: "" }),
+      codeBlockPlugin({
+        defaultCodeBlockLanguage: "",
+        // ```math fences render with KaTeX (see MathBlockEditor).
+        codeBlockEditorDescriptors: [MATH_BLOCK_DESCRIPTOR],
+      }),
       codeMirrorPlugin({ codeBlockLanguages: CODE_LANGUAGES }),
       diffSourcePlugin({ viewMode: "rich-text", diffMarkdown: markdown }),
       markdownShortcutPlugin(),
@@ -102,26 +109,35 @@ export function MarkdownEditor({
         toolbarContents: () => (
           <DiffSourceToggleWrapper options={["rich-text", "source", "diff"]}>
             {/* Each cluster renders as one joined button group (index.css
-                .md-group), matching compacto's ButtonGroup. */}
-            <div className="md-group" role="group" aria-label="History">
-              <UndoRedo />
-            </div>
-            <BlockTypeSelect />
-            <div className="md-group" role="group" aria-label="Text format">
-              <BoldItalicUnderlineToggles />
-              <CodeToggle />
-              <StrikeThroughSupSubToggles />
-            </div>
-            <div className="md-group" role="group" aria-label="Lists">
-              <ListsToggle />
-            </div>
-            <div className="md-group" role="group" aria-label="Insert">
-              <CreateLink />
-              <InsertImage />
-              <InsertTable />
-              <InsertThematicBreak />
-              <InsertCodeBlock />
-            </div>
+                .md-group), matching compacto's ButtonGroup. Too narrow a
+                pane: the row scrolls, with arrows, instead of wrapping; the
+                mode toggle stays pinned on the right. */}
+            <ScrollRow
+              className="min-w-0 flex-1"
+              contentClassName="gap-1.5"
+              label="formatting toolbar"
+              testId="md-format-toolbar"
+            >
+              <div className="md-group" role="group" aria-label="History">
+                <UndoRedo />
+              </div>
+              <BlockTypeSelect />
+              <div className="md-group" role="group" aria-label="Text format">
+                <BoldItalicUnderlineToggles />
+                <CodeToggle />
+                <StrikeThroughSupSubToggles />
+              </div>
+              <div className="md-group" role="group" aria-label="Lists">
+                <ListsToggle />
+              </div>
+              <div className="md-group" role="group" aria-label="Insert">
+                <CreateLink />
+                <InsertImage />
+                <InsertTable />
+                <InsertThematicBreak />
+                <InsertCodeBlock />
+              </div>
+            </ScrollRow>
           </DiffSourceToggleWrapper>
         ),
       }),
@@ -149,7 +165,7 @@ export function MarkdownEditor({
       {error ? (
         <div
           role="alert"
-          className="shrink-0 border-b border-app-border bg-app-warn/10 px-4 py-1.5 font-description text-[11px] text-app-warn"
+          className="border-app-border bg-app-warn/10 font-description text-app-warn shrink-0 border-b px-4 py-1.5 text-[11px]"
         >
           Part of this file could not be shown as rich text ({error}). Switch to
           source mode to edit it directly.

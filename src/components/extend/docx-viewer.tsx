@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
+import { ScrollRow } from "@/components/scroll-row"
 import {
   DocxEditorViewer,
   useDocxComments,
@@ -523,7 +524,7 @@ function DocxToolbar({
     ? ZOOM_OPTIONS
     : [...ZOOM_OPTIONS, roundedZoom].sort((left, right) => left - right)
   return (
-    <div className="bg-background flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+    <ScrollRow className="bg-background min-h-12 border-b px-3 py-2" contentClassName="min-w-full justify-between gap-2" label="toolbar" testId="docx-viewer-toolbar">
       <TooltipProvider>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <ToolbarTooltip label="Toggle thumbnails">
@@ -640,7 +641,7 @@ function DocxToolbar({
           </ToolbarGroups>
         </div>
       </TooltipProvider>
-    </div>
+    </ScrollRow>
   )
 }
 function DocxSidebarThumbnail({

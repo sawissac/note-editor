@@ -16,7 +16,7 @@ import type {
 import { parseCalendar, toMermaidTimeline } from "@/lib/calendar";
 import { parseData, parseEnv } from "@/lib/data-formats";
 import { parseKanban, toMermaidGantt } from "@/lib/kanban";
-import { type FileKind, kindOf } from "@/lib/file-types";
+import { baseNameLength, type FileKind, kindOf } from "@/lib/file-types";
 import {
   IMAGE_FORMATS,
   type ImageFormat,
@@ -507,6 +507,14 @@ export async function convertFile(
     } catch (error) {
       fail(errorMessage(error));
     }
+  }
+  if (target === "md" && kind === "math") {
+    const text = textOf(input.content);
+    if (!text.trim()) fail("This file is empty.");
+    const { toMarkdownMath } = await import("@/lib/math-doc");
+    return toMarkdownMath(text, {
+      title: input.name.slice(0, baseNameLength(input.name)),
+    });
   }
   if (target === "md") {
     if (kind === "text") return textOf(input.content);

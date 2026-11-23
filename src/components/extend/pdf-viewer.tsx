@@ -1,5 +1,6 @@
 import * as React from "react"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
+import { ScrollRow } from "@/components/scroll-row"
 import { createPluginRegistration, refreshPages } from "@embedpdf/core"
 import { EmbedPDF, useRegistry } from "@embedpdf/core/react"
 import type {
@@ -989,7 +990,7 @@ function PDFViewerToolbar({
         (left, right) => left - right
       )
   return (
-    <div className="bg-background flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+    <ScrollRow className="bg-background min-h-12 border-b px-3 py-2" contentClassName="min-w-full justify-between gap-2" label="toolbar" testId="pdf-viewer-toolbar">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <TooltipProvider>
           <ToolbarTooltip label="Pages sidebar">
@@ -1161,7 +1162,7 @@ function PDFViewerToolbar({
           </ToolbarGroups>
         </div>
       </TooltipProvider>
-    </div>
+    </ScrollRow>
   )
 }
 function setPdfViewerRef<T>(ref: React.Ref<T> | undefined, value: T | null) {

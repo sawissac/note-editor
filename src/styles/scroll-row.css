@@ -1,0 +1,84 @@
+/* ScrollRow — BEM block `scroll-row` (src/components/scroll-row.tsx).
+ *
+ * A one-line toolbar that scrolls sideways when it overflows, with fading
+ * ends and fold-in arrow buttons — the tab strip's behaviour, for editor
+ * toolbars. Imported from `src/index.css`, so `@apply` resolves the app-*
+ * theme. */
+
+@layer components {
+  .scroll-row {
+    @apply flex min-w-0 items-center;
+  }
+  /* The scrolling box. Its ends fade out (a mask, so controls dissolve into
+     the bar) on whichever side has controls hidden past it. A little block
+     padding keeps focus rings from being clipped by the sideways scroll. */
+  .scroll-row__viewport {
+    @apply -my-0.5 flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden py-0.5;
+    scrollbar-width: none;
+    --scroll-row-fade-start: 0px;
+    --scroll-row-fade-end: 0px;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--scroll-row-fade-start),
+      #000 calc(100% - var(--scroll-row-fade-end)),
+      transparent
+    );
+    transition:
+      --scroll-row-fade-start var(--motion-duration-fast) ease-out,
+      --scroll-row-fade-end var(--motion-duration-fast) ease-out;
+  }
+  .scroll-row__viewport::-webkit-scrollbar {
+    @apply hidden;
+  }
+  .scroll-row__viewport--fade-start {
+    --scroll-row-fade-start: 2rem;
+  }
+  .scroll-row__viewport--fade-end {
+    --scroll-row-fade-end: 2rem;
+  }
+  /* The controls, on one line, as wide as they need. */
+  .scroll-row__content {
+    @apply flex w-max shrink-0 flex-nowrap items-center;
+  }
+  /* Right-aligned while it fits; the auto margin collapses to 0 once it
+     overflows, so the start stays reachable (unlike justify-end). */
+  .scroll-row__content--end {
+    @apply ml-auto;
+  }
+  /* Animated wrapper (Unfold): width 0 ↔ auto as the arrow comes and goes.
+     Spacing lives on the inner column so it folds to zero too. */
+  .scroll-row__arrow-slot {
+    @apply flex shrink-0 items-stretch self-stretch;
+  }
+  .scroll-row__arrow-column {
+    @apply flex shrink-0 items-center;
+  }
+  .scroll-row__arrow-column--start {
+    @apply pr-1;
+  }
+  .scroll-row__arrow-column--end {
+    @apply pl-1;
+  }
+  .scroll-row__arrow-icon {
+    @apply size-3.5 pointer-coarse:size-4;
+  }
+}
+
+/* Lets the fade widths animate (a plain custom property would snap). */
+@property --scroll-row-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-row-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Unlayered so it outranks the compacto Button's own size utility. Touch
+   keeps the 36px floor from touch.css. */
+.scroll-row__arrow {
+  @apply text-app-text size-6 shadow-sm;
+}

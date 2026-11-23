@@ -34,6 +34,10 @@ export const storage = {
   removeContent(id: string) {
     return contents.removeItem(id);
   },
+  /** Every file id with stored content. */
+  contentKeys() {
+    return contents.keys();
+  },
 };
 
 export function toArrayBuffer(bytes: ArrayBuffer | Uint8Array): ArrayBuffer {

@@ -524,3 +524,50 @@
 
 ## NotAvailable
 - `not-available-screen` — NotAvailable / screen shown instead of the app on phones and tablets
+
+## LinkPane
+- `link-pane-picker` — LinkPane / file picker card (shown until a source and a target are chosen)
+- `link-pane-source-slot-button` — LinkPane / Source slot (click to pick the source next)
+- `link-pane-targets-slot-button` — LinkPane / Generate slot (click to pick targets next)
+- `link-pane-source-clear-button` — LinkPane / clear the source pick
+- `link-pane-new-<format>-button` — LinkPane / create a new target next to the source (json, yaml, yml, toml, env)
+- `link-pane-search-input` — LinkPane / picker file filter
+- `link-pane-option-<fileId>` — LinkPane / picker file row
+- `link-pane-done-button` — LinkPane / picker Done
+- `link-pane-cancel-button` — LinkPane / picker Cancel
+- `link-pane-missing-message` — LinkPane / notice that a picked file was deleted
+- `link-pane-view` — LinkPane / source → targets overview root
+- `link-pane-summary-message` — LinkPane / file-bar summary ("All up to date", "Generating…", "1 can't be generated")
+- `link-pane-change-button` — LinkPane / file-bar "Files" (back to the picker)
+- `link-pane-open-source-button` — LinkPane / open the source file
+- `link-pane-target-list` — LinkPane / target list
+- `link-pane-target-row-<fileId>` — LinkPane / target row
+- `link-pane-open-<fileId>-button` — LinkPane / open a target file
+- `link-pane-remove-<fileId>-button` — LinkPane / stop generating a target
+
+## MathPane (.math)
+- `math-pane` — MathPane / root
+- `math-pane-source-input` — MathPane / expression textarea
+- `math-pane-answer-<line>-button` — MathPane / inline `// answer:` value (0-based line), click copies
+- `math-pane-total-button` — MathPane / Σ total of the caret's block (file bar), click copies
+- `math-pane-errors-button` — MathPane / error count (file bar), jumps to the first error
+- `math-pane-copy-button` — MathPane / Copy menu trigger (file bar)
+- `math-pane-copy-answers-item` — MathPane / Copy menu: text with `// answer:` comments
+- `math-pane-copy-latex-item` — MathPane / Copy menu: LaTeX equations (`aligned` blocks)
+- `math-pane-copy-markdown-item` — MathPane / Copy menu: Markdown with ```math blocks
+- `math-pane-save-markdown-item` — MathPane / Copy menu: save a `.md` copy next to the file
+- `math-pane-line-formula` — MathPane / Guide "This line": caret line typeset with KaTeX
+- `math-pane-preview` — MathPane / View mode: whole file typeset with KaTeX
+
+## MathBlockEditor (Markdown ```math fence)
+- `math-block` — MathBlockEditor / root
+- `math-block-preview-button` — MathBlockEditor / typeset formula, click to edit
+- `math-block-source-input` — MathBlockEditor / LaTeX source textarea
+- `math-block-done-button` — MathBlockEditor / close the source editor
+- `math-block-delete-button` — MathBlockEditor / delete the block
+- `math-pane-suggest-list` — MathPane / suggestion popup (Ctrl+Space, or Ctrl+S on Mac)
+- `math-pane-suggest-<name>-option` — MathPane / one suggestion
+- `math-pane-guide-toggle` — MathPane / Guide side panel toggle (file bar)
+- `math-pane-guide-panel` — MathPane / Guide side panel (resizable)
+- `math-pane-value-<name>-button` — MathPane / "Your values" row, inserts its name
+- `math-pane-example-<index>-button` — MathPane / "Try" example, inserts it below the caret

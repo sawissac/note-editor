@@ -1,0 +1,43 @@
+@reference "../index.css";
+
+/* MathBlockEditor — BEM block `math-block`: a ```math fence in the Markdown
+ * editor, typeset with KaTeX; the LaTeX source opens beneath on click. */
+
+@layer components {
+  .math-block {
+    @apply border-app-border bg-app-panel hover:border-app-border-mid overflow-hidden rounded-lg border transition-colors duration-200;
+  }
+  .math-block--editing {
+    @apply border-app-accent/50 ring-app-accent/15 ring-2;
+  }
+  .math-block__preview {
+    @apply hover:bg-app-hover/50 flex min-h-12 w-full cursor-pointer items-center justify-center px-4 py-2 text-[16px] outline-none transition-colors duration-200;
+  }
+  .math-block--editing .math-block__preview {
+    @apply cursor-default hover:bg-transparent;
+  }
+  .math-block__placeholder {
+    @apply text-app-dim inline-flex items-center gap-1.5 text-[13px];
+  }
+  .math-block__editor {
+    @apply border-app-border border-t;
+  }
+  .math-block__source {
+    @apply bg-app-editor text-app-text block w-full resize-none border-0 px-4 py-2.5 font-mono text-[13px] leading-relaxed outline-none;
+  }
+  .math-block__bar {
+    @apply border-app-border flex items-center gap-1 border-t px-2 py-1;
+  }
+  .math-block__label {
+    @apply text-app-dim mr-auto px-2 text-[11px];
+  }
+  .math-block__action {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright inline-flex h-6 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition-colors duration-200;
+  }
+  .math-block__action--danger {
+    @apply hover:bg-app-error/10 hover:text-app-error;
+  }
+  .math-block__icon {
+    @apply size-3.5 shrink-0;
+  }
+}

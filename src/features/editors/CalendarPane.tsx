@@ -58,6 +58,7 @@ import { isCoarsePointer, useCoarsePointer } from "@/lib/use-media-query";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { ScrollRow } from "@/components/scroll-row";
 import {
   type PaneProps,
   useSaveHandler,
@@ -451,7 +452,13 @@ export default function CalendarPane({
         </Button>
       </FileBarSlot>
 
-      <header className="border-app-border flex shrink-0 flex-wrap items-center gap-3 border-b px-4 py-2.5">
+      <header className="border-app-border shrink-0 border-b px-4 py-2.5">
+        {/* One line; too narrow a pane scrolls it, with arrows. */}
+        <ScrollRow
+          contentClassName="min-w-full gap-3"
+          label="calendar toolbar"
+          testId="calendar-pane-toolbar"
+        >
         <h2
           data-testid="calendar-pane-title"
           className="font-title text-app-bright mr-auto text-lg"
@@ -545,6 +552,7 @@ export default function CalendarPane({
         >
           <IconPlus className="size-4" />
         </Button>
+        </ScrollRow>
       </header>
 
       <div

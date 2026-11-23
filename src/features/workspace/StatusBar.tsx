@@ -11,10 +11,12 @@ import { FileIcon } from "@/lib/file-icons";
 import { KIND_LABEL, kindOf } from "@/lib/file-types";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { uiActions } from "@/store/ui-slice";
+import { UpdateButton } from "@/features/workspace/UpdateButton";
 
 /**
- * Bottom strip: the active file's type and last edit on the left, "Go to
- * file" (quick open) on the right.
+ * Bottom strip: the active file's type and last edit on the left; on the
+ * right, "Update available" when a new version is waiting, and "Go to
+ * file" (quick open).
  *
  * CSS: BEM block `status-bar` (`src/styles/status-bar.css`).
  */
@@ -47,6 +49,7 @@ export function StatusBar() {
         </>
       ) : null}
       <span className="status-bar__spacer" />
+      <UpdateButton />
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

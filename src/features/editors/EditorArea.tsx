@@ -20,7 +20,14 @@ import {
   IconUpload,
   IconX,
 } from "@tabler/icons-react";
-import { AnimatePresence, m, type Variants } from "motion/react";
+import {
+  animate,
+  AnimatePresence,
+  m,
+  useAnimate,
+  useReducedMotion,
+  type Variants,
+} from "motion/react";
 import * as React from "react";
 
 import { BentoLogo } from "@/components/bento-logo";
@@ -43,16 +50,30 @@ import {
   KIND_LABEL,
   kindOf,
 } from "@/lib/file-types";
-import { enter, exit, quick } from "@/lib/motion";
+import {
+  DURATION,
+  EASE_ACCELERATE,
+  EASE_STANDARD,
+  enter,
+  exit,
+  glide,
+  quick,
+} from "@/lib/motion";
 import { downloadFile, storage } from "@/lib/storage";
 import * as ui from "@/lib/ui-styles";
 import { saveContent } from "@/store/actions";
 import { fsActions } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
 import { getPath, getTargetFolderId } from "@/store/selectors";
-import { type SplitSide, type TabMode, tabsActions } from "@/store/tabs-slice";
+import {
+  type SplitOrientation,
+  type SplitSide,
+  type TabMode,
+  tabsActions,
+} from "@/store/tabs-slice";
 import { uiActions } from "@/store/ui-slice";
 import { FileBarSlotProvider } from "@/features/editors/file-bar-slot";
+import { ScrollRow } from "@/components/scroll-row";
 import { AskAiSelection } from "@/features/editors/AskAiSelection";
 import type { AskAiRequest } from "@/lib/ask-ai";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
@@ -68,6 +89,7 @@ import {
   ResizableHandle,
   ResizablePanel,
 } from "@/components/ui/resizable";
+import { useGroupRef } from "react-resizable-panels";
 import {
   useOpenEditorSave,
   useSaveHandler,
@@ -99,7 +121,12 @@ const DataPane = React.lazy(() => import("@/features/editors/DataPane"));
 const SqlPane = React.lazy(() => import("@/features/editors/SqlPane"));
 const EnvPane = React.lazy(() => import("@/features/editors/EnvPane"));
 const RegexPane = React.lazy(() => import("@/features/editors/RegexPane"));
+// math.js only loads with a `.math` file.
+const MathPane = React.lazy(() => import("@/features/editors/MathPane"));
 const DiffPane = React.lazy(() => import("@/features/editors/DiffPane"));
+const LinkPane = React.lazy(
+  () => import("@/features/editors/LinkPane"),
+);
 const QrPane = React.lazy(() => import("@/features/editors/QrPane"));
 const TimerPane = React.lazy(() => import("@/features/editors/TimerPane"));
 const RandomPane = React.lazy(() => import("@/features/editors/RandomPane"));
@@ -125,6 +152,7 @@ const HAS_MODES: ReadonlySet<FileKind> = new Set([
   "schema",
   "mermaid",
   "random",
+  "math",
 ]);
 /**
  * Kinds whose bytes come from the editor on demand (autosaved through
@@ -155,7 +183,18 @@ export function EditorArea() {
     (s) => !!activeId && s.fs.nodes[activeId]?.type === "file",
   );
 
-  if (!split && !hasActive) {
+  const target: PaneSpec[] = split
+    ? [
+        { id: split.start, side: "start" },
+        { id: split.end, side: "end" },
+      ]
+    : hasActive
+      ? [{ id: activeId! }]
+      : [];
+  const motionState = useSplitMotion(target, split?.orientation);
+  const { groupRef, rendered, entering, leaving, orientation } = motionState;
+
+  if (!rendered.length) {
     return (
       <div className="editor-split" data-testid="editor-split">
         <StartScreen />
@@ -164,12 +203,8 @@ export function EditorArea() {
     );
   }
 
-  const panes: { id: string; side?: SplitSide }[] = split
-    ? [
-        { id: split.start, side: "start" },
-        { id: split.end, side: "end" },
-      ]
-    : [{ id: activeId! }];
+  const twoUp = rendered.length > 1;
+  const animating = !!entering || !!leaving;
 
   return (
     <div
@@ -178,20 +213,27 @@ export function EditorArea() {
       data-orientation={split?.orientation}
     >
       <ResizableGroup
-        orientation={split?.orientation === "column" ? "vertical" : "horizontal"}
+        groupRef={groupRef}
+        orientation={orientation === "column" ? "vertical" : "horizontal"}
+        onLayoutChanged={motionState.onLayoutChanged}
       >
-        {panes.map((pane, i) => (
+        {rendered.map((pane, i) => (
           <React.Fragment key={pane.id}>
             {i > 0 ? <ResizableHandle /> : null}
             <ResizablePanel
-              id={`editor-pane-${pane.id}`}
-              defaultSize={split ? "50%" : "100%"}
-              minSize={split ? "15%" : undefined}
+              id={panelId(pane.id)}
+              // An entering pane starts folded and is animated open.
+              defaultSize={pane.id === entering ? "0%" : twoUp ? "50%" : "100%"}
+              // Constraints would fight the open / close animation.
+              minSize={split && !animating ? "15%" : undefined}
             >
               <EditorPane
                 id={pane.id}
                 side={pane.side}
+                orientation={orientation}
                 focused={!split || split.focus === pane.side}
+                leaving={pane.id === leaving?.id}
+                frozenSize={motionState.frozen[pane.id]}
               />
             </ResizablePanel>
           </React.Fragment>
@@ -202,36 +244,304 @@ export function EditorArea() {
   );
 }
 
+type PaneSpec = { id: string; side?: SplitSide };
+
+const panelId = (fileId: string) => `editor-pane-${fileId}`;
+
+/** Opening a split: the new pane unfolds on the app's standard curve. */
+const SPLIT_OPEN = { duration: DURATION.slow, ease: EASE_STANDARD };
+/** Closing: shorter and accelerating, like every exit in the app. */
+const SPLIT_CLOSE = { duration: DURATION.base, ease: EASE_ACCELERATE };
+
+/**
+ * Drives the split's motion on top of the resizable group:
+ *
+ * - Opening: the new pane mounts at 0% and unfolds to 50% while the other
+ *   one gives way.
+ * - Closing: the leaving pane stays mounted (inert) and folds to 0%, then
+ *   unmounts.
+ * - Replacing / swapping a pane's file keeps the divider where the user
+ *   left it.
+ *
+ * The moving pane's content is held at its final (or last) pixel size
+ * meanwhile, so it slides into view instead of re-wrapping every frame.
+ * Honors reduced motion (sizes jump).
+ */
+function useSplitMotion(
+  target: PaneSpec[],
+  orientation: SplitOrientation | undefined,
+) {
+  const groupRef = useGroupRef();
+  const reduce = useReducedMotion();
+  const key = target.map((p) => `${p.id}:${p.side ?? ""}`).join("|");
+
+  type Leaving = PaneSpec & { index: number; orientation: SplitOrientation };
+  const [state, setState] = React.useState<{
+    key: string;
+    panes: PaneSpec[];
+    orientation: SplitOrientation | undefined;
+    entering: string | null;
+    leaving: Leaving | null;
+  }>({ key, panes: target, orientation, entering: null, leaving: null });
+
+  // Derive enter / leave from the previous panes during render, so the
+  // first frame of the new layout already holds the right panels.
+  if (state.key !== key || state.orientation !== orientation) {
+    const prev = state.panes;
+    let entering: string | null = null;
+    let leaving: Leaving | null = null;
+    if (state.key !== key) {
+      if (prev.length === 1 && target.length === 2) {
+        const kept = target.some((p) => p.id === prev[0].id);
+        if (kept) entering = target.find((p) => p.id !== prev[0].id)!.id;
+      } else if (prev.length === 2 && target.length === 1) {
+        const gone = prev.find((p) => p.id !== target[0].id);
+        if (gone && prev.some((p) => p.id === target[0].id)) {
+          leaving = {
+            ...gone,
+            index: prev.indexOf(gone),
+            orientation: state.orientation ?? "row",
+          };
+        }
+      }
+    } else {
+      entering = state.entering;
+      leaving = state.leaving;
+    }
+    setState({ key, panes: target, orientation, entering, leaving });
+  }
+
+  const { entering, leaving } = state;
+  const rendered = leaving
+    ? [
+        ...target.slice(0, leaving.index),
+        leaving,
+        ...target.slice(leaving.index),
+      ]
+    : target;
+
+  /** Start pane's share (%) the user last dragged the divider to. */
+  const ratio = React.useRef(50);
+  const onLayoutChanged = React.useCallback(
+    (layout: Record<string, number>, meta?: { isUserInteraction: boolean }) => {
+      const start = target.find((p) => p.side === "start");
+      if (meta?.isUserInteraction && start && layout[panelId(start.id)]) {
+        ratio.current = layout[panelId(start.id)];
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key],
+  );
+
+  // Pixel size each moving pane's content is held at (see above).
+  const [frozen, setFrozen] = React.useState<
+    Record<string, { width?: number; height?: number }>
+  >({});
+
+  React.useLayoutEffect(() => {
+    const group = groupRef.current;
+    const el = document.querySelector<HTMLElement>(
+      '[data-testid="editor-split"]',
+    );
+    if (!group || !el) return;
+    const rect = el.getBoundingClientRect();
+    const along = (orientation ?? leaving?.orientation) === "column";
+    const sizeAt = (percent: number) =>
+      along
+        ? { height: (rect.height * percent) / 100 }
+        : { width: (rect.width * percent) / 100 };
+
+    let frame = 0;
+    let stop: (() => void) | undefined;
+    /**
+     * Panels register with the group after this effect, so wait (a frame
+     * or two) until the group knows every id before laying them out.
+     */
+    const whenRegistered = (ids: string[], run: () => void, tries = 0) => {
+      const known = group.getLayout();
+      if (ids.every((id) => panelId(id) in known)) run();
+      else if (tries < 30) {
+        frame = requestAnimationFrame(() =>
+          whenRegistered(ids, run, tries + 1),
+        );
+      }
+    };
+    /**
+     * Mounting an editor (Markdown, Monaco, Office) can block the main
+     * thread for a few hundred ms. Starting the animation then would drop
+     * its frames and jump to the end, so wait until two frames in a row
+     * arrive on time (or ~0.5s passes).
+     */
+    const whenSettled = (run: () => void) => {
+      let last = performance.now();
+      let calm = 0;
+      const started = last;
+      const tick = (now: number) => {
+        calm = now - last < 25 ? calm + 1 : 0;
+        last = now;
+        if (calm >= 2 || now - started > 500) run();
+        else frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    };
+    /** Layout two panels, `a` at `v`%. Never throws mid-animation. */
+    const layoutPair = (a: string, b: string, v: number) => {
+      try {
+        group.setLayout({ [panelId(a)]: v, [panelId(b)]: 100 - v });
+      } catch {
+        // A panel went away mid-animation; the next render settles it.
+      }
+    };
+
+    if (entering) {
+      const other = target.find((p) => p.id !== entering)!.id;
+      ratio.current = 50;
+      const done = () => {
+        setFrozen({});
+        setState((s) => ({ ...s, entering: null }));
+      };
+      if (!reduce) setFrozen({ [entering]: sizeAt(50) });
+      whenRegistered([entering, other], () => {
+        if (reduce) {
+          layoutPair(entering, other, 50);
+          done();
+          return;
+        }
+        layoutPair(entering, other, 0);
+        whenSettled(() => {
+          const controls = animate(0, 50, {
+            ...SPLIT_OPEN,
+            onUpdate: (v) => layoutPair(entering, other, v),
+            onComplete: done,
+          });
+          stop = () => controls.stop();
+        });
+      });
+    } else if (leaving) {
+      const survivor = target[0].id;
+      const done = () => {
+        setFrozen({});
+        setState((s) => ({ ...s, leaving: null }));
+      };
+      if (reduce) {
+        done();
+        return;
+      }
+      const from = group.getLayout()[panelId(leaving.id)] ?? 50;
+      setFrozen({ [leaving.id]: sizeAt(from) });
+      whenRegistered([leaving.id, survivor], () => {
+        const controls = animate(from, 0, {
+          ...SPLIT_CLOSE,
+          onUpdate: (v) => layoutPair(leaving.id, survivor, v),
+          onComplete: done,
+        });
+        stop = () => controls.stop();
+      });
+    } else if (target.length === 2) {
+      // Same two slots, new files (replace / swap): keep the divider.
+      const [a, b] = target;
+      whenRegistered([a.id, b.id], () => layoutPair(a.id, b.id, ratio.current));
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      stop?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, entering, leaving]);
+
+  return {
+    groupRef,
+    rendered,
+    entering,
+    leaving,
+    orientation: orientation ?? leaving?.orientation,
+    frozen,
+    onLayoutChanged,
+  };
+}
+
 /**
  * One editor of the area. In a split, pressing or focusing inside it makes
- * it the focused pane, and it takes drops of its own.
+ * it the focused pane, and it takes drops of its own. Flipping the split
+ * (side by side ⇄ stacked) settles each pane in place with a short fade;
+ * the focus line slides between panes.
+ *
+ * `leaving`: folding away after the split closed — shown, but inert.
+ * `frozenSize`: pixel size the content is held at while the pane opens or
+ * closes, so it slides instead of re-wrapping.
  */
 function EditorPane({
   id,
   side,
+  orientation,
   focused,
+  leaving = false,
+  frozenSize,
 }: {
   id: string;
   side?: SplitSide;
+  orientation?: SplitOrientation;
   focused: boolean;
+  leaving?: boolean;
+  frozenSize?: { width?: number; height?: number };
 }) {
   const dispatch = useAppDispatch();
   const name = useAppSelector((s) => s.fs.nodes[id]?.name);
+  const [scope, animatePane] = useAnimate<HTMLDivElement>();
+  const reduce = useReducedMotion();
+  const lastOrientation = React.useRef(orientation);
+  // Flipped side by side ⇄ stacked: the pane is already in its new place;
+  // it just settles in (a quick fade and scale), nothing travels across.
+  React.useEffect(() => {
+    if (lastOrientation.current === orientation) return;
+    lastOrientation.current = orientation;
+    if (reduce || !scope.current) return;
+    void animatePane(
+      scope.current,
+      { opacity: [0.35, 1], scale: [0.985, 1] },
+      { duration: DURATION.base, ease: EASE_STANDARD },
+    );
+  }, [orientation, reduce, scope, animatePane]);
   if (!name) return null;
-  const focus = side ? () => dispatch(tabsActions.paneFocused(side)) : undefined;
+  const focus =
+    side && !leaving
+      ? () => dispatch(tabsActions.paneFocused(side))
+      : undefined;
   return (
-    <div
+    <m.div
+      ref={scope}
       className={cn(
         "editor-split__pane",
-        side && focused && "editor-split__pane--focused",
+        frozenSize && "editor-split__pane--frozen",
       )}
+      style={frozenSize}
+      inert={leaving || undefined}
       data-testid={side ? `editor-split-pane-${side}` : undefined}
       onPointerDownCapture={focus}
       onFocusCapture={focus}
     >
-      <FilePane key={id} id={id} name={name} side={side} focused={focused} />
-      {side ? <SplitDropOverlay side={side} currentId={id} /> : null}
-    </div>
+      {side && focused && !leaving ? (
+        <m.span
+          aria-hidden
+          layoutId="editor-split-focus"
+          // Slides only when focus moves to the other pane — not when the
+          // split flips, where it simply settles with its pane.
+          layoutDependency={side}
+          transition={glide}
+          className="editor-split__focus-line"
+        />
+      ) : null}
+      <FilePane
+        key={id}
+        id={id}
+        name={name}
+        side={leaving ? undefined : side}
+        focused={focused && !leaving}
+      />
+      {side && !leaving ? (
+        <SplitDropOverlay side={side} currentId={id} />
+      ) : null}
+    </m.div>
   );
 }
 
@@ -290,7 +600,13 @@ function FilePane({
   const mode = HAS_MODES.has(kind) ? (savedMode ?? defaultMode(kind)) : "edit";
   // Binary editors save explicitly, so switching edit ⇄ view re-reads the
   // stored bytes to pick up what was just saved.
-  const state = useFileContent(id, BINARY_EDITORS.has(kind) ? mode : undefined);
+  // A file re-written from outside (a `.link` run) bumps its revision,
+  // so the open editor re-reads and remounts on the new content.
+  const revision = useAppSelector((s) => s.ui.contentRevision[id] ?? 0);
+  const state = useFileContent(
+    id,
+    `${BINARY_EDITORS.has(kind) ? mode : ""}:${revision}`,
+  );
   const focusRequested = useAppSelector((s) => s.ui.focusRequestId === id);
   // Latched at mount: lazy panes (Mermaid, CSV, Schema) render their first
   // frame only after their chunk loads — after the request is consumed below.
@@ -430,8 +746,14 @@ function FilePane({
       case "regex":
         body = <RegexPane {...props} />;
         break;
+      case "math":
+        body = <MathPane {...props} mode={mode} />;
+        break;
       case "diff":
         body = <DiffPane {...props} />;
+        break;
+      case "link":
+        body = <LinkPane {...props} />;
         break;
       case "qr":
         body = <QrPane {...props} />;
@@ -493,7 +815,9 @@ function FilePane({
         askAiError={askAiError}
         slotRef={setBarSlot}
         onToggleOrientation={
-          side ? () => dispatch(tabsActions.splitOrientationToggled()) : undefined
+          side
+            ? () => dispatch(tabsActions.splitOrientationToggled())
+            : undefined
         }
         onClosePane={
           side
@@ -514,7 +838,9 @@ function FilePane({
       >
         {/* Binary panes remount per mode (they re-read the saved bytes);
             CSV keeps its in-memory text across Raw ⇄ Table. */}
-        <ErrorBoundary key={BINARY_EDITORS.has(kind) ? `${id}:${mode}` : id}>
+        <ErrorBoundary
+          key={`${BINARY_EDITORS.has(kind) ? `${id}:${mode}` : id}:${revision}`}
+        >
           <FileBarSlotProvider slot={barSlot}>
             <PaneFocusProvider value={focused}>
               <React.Suspense
@@ -637,9 +963,7 @@ function PaneToolbar({
   onToggleOrientation?: () => void;
 }) {
   const dispatch = useAppDispatch();
-  const stacked = useAppSelector(
-    (s) => s.tabs.split?.orientation === "column",
-  );
+  const stacked = useAppSelector((s) => s.tabs.split?.orientation === "column");
   const nodes = useAppSelector((s) => s.fs.nodes);
   const saveState = useAppSelector((s) => s.ui.saveState[id]);
   const path = getPath(nodes, id);
@@ -687,11 +1011,14 @@ function PaneToolbar({
         })}
       </nav>
 
-      {/* Editors with their own top bar render it here (see FileBarSlot). */}
-      <div
-        ref={slotRef}
-        data-slot="file-bar-slot"
-        className="flex min-w-0 flex-1 [scrollbar-width:none] items-center justify-end overflow-x-auto"
+      {/* Editors with their own top bar render it here (see FileBarSlot).
+          Too wide for the bar: it scrolls, with arrows like the tab strip. */}
+      <ScrollRow
+        className="min-w-0 flex-1"
+        align="end"
+        label="toolbar"
+        contentRef={slotRef}
+        testId="pane-toolbar-slot"
       />
 
       {/* Every editor autosaves silently; only a failed save is shown. */}

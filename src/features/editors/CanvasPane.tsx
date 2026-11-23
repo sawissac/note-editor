@@ -185,7 +185,8 @@ function buildNode(shape: CanvasShape, isDark: boolean): Konva.Shape {
  * `.canvas` files: a freeform whiteboard drawn with Konva — pen, boxes,
  * ellipses, lines, arrows and text on an endless board. Pan with the hand
  * tool, Space-drag, the wheel or two fingers; zoom with ⌘/Ctrl-wheel or a
- * pinch. Edits autosave; ⌘/Ctrl+Z undoes. "Ink" strokes follow the theme.
+ * pinch. Edits autosave; ⌘/Ctrl+Z undoes. The board is white in every
+ * theme, so "ink" strokes always paint near-black (and PNGs export on white).
  *
  * Styles: BEM block `canvas-pane` (`src/styles/canvas-pane.css`).
  *
@@ -195,10 +196,11 @@ export default function CanvasPane({
   id,
   name,
   content,
-  isDark,
   registerSave,
 }: PaneProps) {
   const dispatch = useAppDispatch();
+  // The board is always white: paint and export as on a light theme.
+  const isDark = false;
   const initial = React.useMemo(() => {
     try {
       return {
@@ -226,6 +228,8 @@ export default function CanvasPane({
   );
   const [fill, setFill] = React.useState(false);
   const [editing, setEditing] = React.useState<TextEdit | null>(null);
+  // A stroke / box / line is being dragged out (not committed yet).
+  const [drawing, setDrawing] = React.useState(false);
   const [, setHistoryTick] = React.useState(0);
 
   // Refs are the source of truth for Konva's event handlers.
@@ -514,6 +518,7 @@ export default function CanvasPane({
     const cancelDraft = () => {
       draft?.destroy();
       draft = null;
+      setDrawing(false);
       marqueeFrom = null;
       marquee.visible(false);
     };
@@ -649,6 +654,7 @@ export default function CanvasPane({
       if (draft) {
         draft.strokeScaleEnabled(false);
         layer.add(draft);
+        setDrawing(true);
       }
     });
 
@@ -778,6 +784,7 @@ export default function CanvasPane({
       }
       draft.destroy();
       draft = null;
+      setDrawing(false);
       if (shape) commit([...shapesRef.current, shape]);
     };
     stage.on("pointerup pointercancel", finish);
@@ -1052,7 +1059,6 @@ export default function CanvasPane({
 
   const canUndo = history.current.past.length > 0;
   const canRedo = history.current.future.length > 0;
-  const gridSize = 24 * view.scale;
 
   // The style panel shows the selection's look when there is one, else the
   // style the next shape will be drawn with.
@@ -1075,13 +1081,9 @@ export default function CanvasPane({
         aria-label="Canvas"
         data-testid="canvas-pane-stage"
         className={cn("canvas-pane__stage", `canvas-pane__stage--${tool}`)}
-        style={{
-          backgroundSize: `${gridSize}px ${gridSize}px`,
-          backgroundPosition: `${view.x}px ${view.y}px`,
-        }}
       />
 
-      {!shapes.length && !editing ? (
+      {!shapes.length && !editing && !drawing ? (
         <div data-testid="canvas-pane-empty-message" className="canvas-pane__empty">
           <IconChalkboard aria-hidden className="canvas-pane__empty-icon" />
           <p className="canvas-pane__empty-title">An empty board</p>

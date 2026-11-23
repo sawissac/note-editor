@@ -1,0 +1,28 @@
+@reference "../index.css";
+
+/* MathPreview (`.math` View mode) — BEM block `math-preview`: the whole
+ * file typeset with KaTeX on a centred page. */
+
+@layer components {
+  .math-preview {
+    @apply bg-app-editor h-full min-h-0 flex-1 overflow-y-auto;
+  }
+  .math-preview__page {
+    @apply mx-auto flex max-w-3xl flex-col gap-3 px-8 py-10;
+  }
+  .math-preview__title {
+    @apply font-display text-app-bright m-0 mb-2 text-3xl font-semibold;
+  }
+  .math-preview__heading {
+    @apply font-title text-app-bright border-app-border m-0 mt-4 border-b pb-1.5 text-xl font-semibold;
+  }
+  .math-preview__note {
+    @apply font-description text-app-text m-0 text-[14px] leading-relaxed;
+  }
+  .math-preview__math {
+    @apply border-app-border bg-app-panel rounded-lg border px-5 py-3 text-[17px];
+  }
+  .math-preview__empty {
+    @apply font-description text-app-dim m-0 text-[14px];
+  }
+}

@@ -12,7 +12,9 @@ import {
   IconUpload,
   IconFileExport,
   IconDatabaseExport,
+  IconDatabaseImport,
   IconArrowsSort,
+  IconDots,
 } from "@tabler/icons-react";
 import { AnimatePresence, m, type Variants } from "motion/react";
 import * as React from "react";
@@ -26,6 +28,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -40,6 +45,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
+import { useCoarsePointer } from "@/lib/use-media-query";
 import { enter, exit } from "@/lib/motion";
 import { Unfold } from "@/components/unfold";
 import * as ui from "@/lib/ui-styles";
@@ -346,9 +352,21 @@ export function Explorer() {
     }
   };
 
+  const headerRef = React.useRef<HTMLDivElement>(null);
+  const tier = useHeaderTier(headerRef);
+  const openImport = () =>
+    dispatch(
+      uiActions.importOpened(
+        getTargetFolderId(store.getState().fs.nodes, selectedId),
+      ),
+    );
+  const openExport = () => dispatch(uiActions.unifiedExportSet(true));
+  const backup = () => void dispatch(exportWorkspace());
+  const restore = () => dispatch(uiActions.workspaceImportSet(true));
+
   return (
     <Sidebar data-testid="explorer" texture="none" className="h-full">
-      <SidebarHeader className="explorer-header">
+      <SidebarHeader ref={headerRef} className="explorer-header">
         <SidebarTitle className="explorer-header__title">
           <BentoLogo title="Bento" className="explorer-header__logo" />
         </SidebarTitle>
@@ -362,46 +380,53 @@ export function Explorer() {
           >
             <IconFolderPlus />
           </HeaderAction>
-          <HeaderAction
-            label="Import files from your computer"
-            onClick={() =>
-              dispatch(
-                uiActions.importOpened(
-                  getTargetFolderId(store.getState().fs.nodes, selectedId),
-                ),
-              )
-            }
-          >
+          <HeaderAction label="Import files from your computer" onClick={openImport}>
             <IconUpload />
           </HeaderAction>
-          <HeaderAction
-            label="Export files as one PDF"
-            onClick={() => dispatch(uiActions.unifiedExportSet(true))}
-          >
-            <IconFileExport />
-          </HeaderAction>
-          <HeaderAction
-            label="Export workspace backup (all files and state)"
-            onClick={() => void dispatch(exportWorkspace())}
-          >
-            <IconDatabaseExport />
-          </HeaderAction>
+          {tier === "compact" ? null : (
+            <>
+              <HeaderAction label="Export files as one PDF" onClick={openExport}>
+                <IconFileExport />
+              </HeaderAction>
+              <HeaderAction
+                label="Export workspace backup (all files and state)"
+                onClick={backup}
+              >
+                <IconDatabaseExport />
+              </HeaderAction>
+              <HeaderAction
+                label="Import workspace backup"
+                onClick={restore}
+              >
+                <IconDatabaseImport />
+              </HeaderAction>
+            </>
+          )}
         </ButtonGroup>
-        <ButtonGroup aria-label="Folders">
-          <HeaderAction
-            label="Expand all folders"
-            onClick={() => dispatch(expandAll())}
-          >
-            <IconFoldDown />
-          </HeaderAction>
-          <HeaderAction
-            label="Collapse all folders"
-            onClick={() => dispatch(collapseAll())}
-          >
-            <IconFoldUp />
-          </HeaderAction>
-          <SortAction />
-        </ButtonGroup>
+        {tier === "full" ? (
+          <ButtonGroup aria-label="Folders">
+            <HeaderAction
+              label="Expand all folders"
+              onClick={() => dispatch(expandAll())}
+            >
+              <IconFoldDown />
+            </HeaderAction>
+            <HeaderAction
+              label="Collapse all folders"
+              onClick={() => dispatch(collapseAll())}
+            >
+              <IconFoldUp />
+            </HeaderAction>
+            <SortAction />
+          </ButtonGroup>
+        ) : (
+          <MoreActions
+            withExport={tier === "compact"}
+            onExport={openExport}
+            onBackup={backup}
+            onRestore={restore}
+          />
+        )}
         <HeaderAction
           label="Hide sidebar"
           onClick={() => dispatch(uiActions.sidebarSet(false))}
@@ -589,6 +614,152 @@ function DraftRow({
 }
 
 /** Header "Sort" button: sorts every folder in the workspace at once. */
+/**
+ * How much of the header toolbar fits beside the logo:
+ * - `full`: every action inline.
+ * - `mid`: expand / collapse / sort move into the "More" menu.
+ * - `compact`: the workspace export / backup / restore move there too.
+ */
+type HeaderTier = "full" | "mid" | "compact";
+
+/**
+ * Header widths (px) each tier needs with 24px mouse-sized buttons:
+ * padding 18 + logo 20 + gaps 12 + its buttons + 8px breathing room.
+ * `full`: 6 create + 3 folder + hide = 10 buttons; `mid`: 6 + More + hide;
+ * `compact` (fits the 200px minimum sidebar): 3 + More + hide.
+ */
+const HEADER_FULL_MIN = 58 + 10 * 24;
+const HEADER_MID_MIN = 58 + 8 * 24;
+
+/**
+ * Picks the header tier from the header's live width, so the toolbar never
+ * runs over the logo or past the edge of a narrow sidebar. Touch screens
+ * keep every action: their header wraps onto a second row instead.
+ */
+function useHeaderTier(ref: React.RefObject<HTMLDivElement | null>) {
+  const coarse = useCoarsePointer();
+  const [tier, setTier] = React.useState<HeaderTier>("full");
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || coarse) {
+      setTier("full");
+      return;
+    }
+    const measure = () => {
+      const width = el.getBoundingClientRect().width;
+      setTier(
+        width >= HEADER_FULL_MIN
+          ? "full"
+          : width >= HEADER_MID_MIN
+            ? "mid"
+            : "compact",
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, coarse]);
+  return tier;
+}
+
+/**
+ * "More actions" menu for a narrow header: the folder actions (and, when
+ * narrower still, the exports) that no longer fit inline.
+ */
+function MoreActions({
+  withExport,
+  onExport,
+  onBackup,
+  onRestore,
+}: {
+  withExport: boolean;
+  onExport: () => void;
+  onBackup: () => void;
+  onRestore: () => void;
+}) {
+  const dispatch = useAppDispatch();
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label="More actions"
+              data-testid="explorer-more-button"
+              className="explorer-header__action"
+            >
+              <IconDots />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">More actions</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end">
+        {withExport ? (
+          <>
+            <DropdownMenuItem
+              data-testid="explorer-more-export-pdf-item"
+              onSelect={onExport}
+            >
+              <IconFileExport />
+              Export files as one PDF
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              data-testid="explorer-more-backup-item"
+              onSelect={onBackup}
+            >
+              <IconDatabaseExport />
+              Export workspace backup
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              data-testid="explorer-more-restore-item"
+              onSelect={onRestore}
+            >
+              <IconDatabaseImport />
+              Import workspace backup
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
+        <DropdownMenuItem
+          data-testid="explorer-more-expand-item"
+          onSelect={() => dispatch(expandAll())}
+        >
+          <IconFoldDown />
+          Expand all folders
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          data-testid="explorer-more-collapse-item"
+          onSelect={() => dispatch(collapseAll())}
+        >
+          <IconFoldUp />
+          Collapse all folders
+        </DropdownMenuItem>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger data-testid="explorer-more-sort-item">
+            <IconArrowsSort />
+            Sort all folders by
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {SORT_OPTIONS.map((option) => (
+              <DropdownMenuItem
+                key={option.key}
+                data-testid={`explorer-more-sort-${option.key}-item`}
+                onSelect={() => dispatch(sortChildren(null, option.key, true))}
+              >
+                {option.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function SortAction() {
   const dispatch = useAppDispatch();
   return (
@@ -643,7 +814,7 @@ function HeaderAction({
           size="icon-sm"
           aria-label={label}
           onClick={onClick}
-          className="text-app-dim hover:text-app-accent size-6 bg-transparent [&_svg:not([class*='size-'])]:size-3.5"
+          className="explorer-header__action"
         >
           {children}
         </Button>

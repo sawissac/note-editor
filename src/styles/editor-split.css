@@ -13,9 +13,15 @@
   .editor-split__pane {
     @apply relative flex h-full min-h-0 min-w-0 flex-col;
   }
-  /* The pane keys and tab clicks go to, while split: accent line on top. */
-  .editor-split__pane--focused::after {
-    @apply bg-app-accent pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 content-[''];
+  /* Opening / closing: held at an inline pixel size (the panel clips it),
+     so the content slides in or out instead of re-wrapping each frame. */
+  .editor-split__pane--frozen {
+    @apply flex-none;
+  }
+  /* The pane keys and tab clicks go to, while split: accent line on top.
+     A shared layout element, so it slides to the other pane on focus. */
+  .editor-split__focus-line {
+    @apply bg-app-accent pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5;
   }
 
   /* Transparent cover over the editor, present only during a drag. */
@@ -25,21 +31,21 @@
   /* Where the file will land. Hidden until the pointer picks a zone, then
      glides between zones by animating its inset. */
   .split-drop__preview {
-    @apply border-app-accent bg-app-accent/15 pointer-events-none absolute inset-0 rounded-sm border-2 opacity-0 transition-[inset,opacity] duration-(--motion-duration-fast) ease-out motion-reduce:transition-none;
+    @apply border-app-accent bg-app-accent/15 pointer-events-none absolute inset-0 scale-[0.98] rounded-md border-2 opacity-0 shadow-lg transition-[inset,opacity,scale] duration-(--motion-duration-base) ease-(--motion-ease-standard) motion-reduce:transition-none;
   }
   .split-drop__preview--full {
-    @apply inset-1 opacity-100;
+    @apply scale-100 inset-1 opacity-100;
   }
   .split-drop__preview--left {
-    @apply inset-y-1 right-1/2 left-1 opacity-100;
+    @apply scale-100 inset-y-1 right-1/2 left-1 opacity-100;
   }
   .split-drop__preview--right {
-    @apply inset-y-1 right-1 left-1/2 opacity-100;
+    @apply scale-100 inset-y-1 right-1 left-1/2 opacity-100;
   }
   .split-drop__preview--top {
-    @apply inset-x-1 top-1 bottom-1/2 opacity-100;
+    @apply scale-100 inset-x-1 top-1 bottom-1/2 opacity-100;
   }
   .split-drop__preview--bottom {
-    @apply inset-x-1 top-1/2 bottom-1 opacity-100;
+    @apply scale-100 inset-x-1 top-1/2 bottom-1 opacity-100;
   }
 }

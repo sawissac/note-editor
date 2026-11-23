@@ -28,11 +28,18 @@ export type UiState = {
   focusRequestId: string | null;
   /** The unified PDF export dialog. */
   unifiedExportOpen: boolean;
+  /** The workspace backup import dialog. */
+  workspaceImportOpen: boolean;
   /** Dismissible message in the explorer footer (skipped imports, failed
    *  conversions); null = none. */
   explorerNotice: string | null;
   /** Selections waiting to be sent with a chat message. */
   chatReferences: ChatReference[];
+  /**
+   * Bumped when a file's stored content is replaced from outside its editor
+   * (a `.link` run): an open editor re-reads the file. Not persisted.
+   */
+  contentRevision: Record<string, number>;
 };
 
 export const initialUiState: UiState = {
@@ -44,8 +51,10 @@ export const initialUiState: UiState = {
   saveState: {},
   focusRequestId: null,
   unifiedExportOpen: false,
+  workspaceImportOpen: false,
   explorerNotice: null,
   chatReferences: [],
+  contentRevision: {},
 };
 
 const uiSlice = createSlice({
@@ -81,6 +90,9 @@ const uiSlice = createSlice({
     unifiedExportSet(state, action: PayloadAction<boolean>) {
       state.unifiedExportOpen = action.payload;
     },
+    workspaceImportSet(state, action: PayloadAction<boolean>) {
+      state.workspaceImportOpen = action.payload;
+    },
     explorerNoticeSet(state, action: PayloadAction<string | null>) {
       state.explorerNotice = action.payload;
     },
@@ -103,6 +115,12 @@ const uiSlice = createSlice({
       state.chatReferences = state.chatReferences.filter(
         (r) => r.chatId !== action.payload,
       );
+    },
+    /** These files were re-written in storage: open editors reload them. */
+    contentReplaced(state, action: PayloadAction<string[]>) {
+      for (const id of action.payload) {
+        state.contentRevision[id] = (state.contentRevision[id] ?? 0) + 1;
+      }
     },
     focusRequested(state, action: PayloadAction<string | null>) {
       state.focusRequestId = action.payload;

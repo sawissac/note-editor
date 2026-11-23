@@ -31,6 +31,7 @@ import {
   IconCursorText,
   IconLetterT,
   IconMinus,
+  IconNotes,
   IconPhotoPlus,
   IconPlayerPlay,
   IconPlus,
@@ -1043,6 +1044,25 @@ export default function PptxPane({ id, content, registerSave }: PaneProps) {
 
 /* ─────────────────────────────── Slide list ────────────────────────────── */
 
+/**
+ * Nothing drawn: no elements, or only empty see-through text boxes (the
+ * "Double-click to add text" placeholders, which thumbnails leave out).
+ */
+function isBlankSlide(slide: Slide) {
+  return slide.elements.every(
+    (el) => el.type === "text" && !el.text.trim() && !el.fill,
+  );
+}
+
+/**
+ * Thumbnail resolution: about 320 CSS px wide (wider than the list usually
+ * is) at the screen's density, so thumbnails stay sharp on HiDPI displays.
+ */
+function thumbPixelRatio() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  return Math.min(1, (320 / SLIDE_WIDTH) * dpr);
+}
+
 type PptxSlideRowProps = {
   slide: Slide;
   /** Zero-based position in the deck; shown as `index + 1`. */
@@ -1072,15 +1092,18 @@ type PptxSlideRowProps = {
 };
 
 /**
- * One slide in the list: its number and a live thumbnail. Click opens it,
- * drag reorders (dnd-kit sortable; Space + arrows from the keyboard). The
- * open slide shows duplicate and delete buttons over its corner.
+ * One slide in the list: its number and a live thumbnail (rendered at the
+ * screen's density). Click opens it, drag reorders (dnd-kit sortable;
+ * Space + arrows from the keyboard). Duplicate / delete float over the
+ * corner on hover or focus (touch: a row under the open slide). Blank
+ * slides are labelled; slides with speaker notes get a badge.
  *
  * Test ids: `pptx-slide-row-<id>-item`, `-button`,
- * `-duplicate-button`, `-delete-button`.
+ * `-duplicate-button`, `-delete-button`, `-notes-badge`.
  *
  * CSS: `pptx-pane__slide` (+ `--dragging`), `__slide-number` and
- * `__slide-button` (+ `--selected`), `__thumb`, `__slide-actions`.
+ * `__slide-button` (+ `--selected`), `__thumb`, `__thumb-empty`,
+ * `__thumb-badge`, `__slide-actions`.
  */
 function PptxSlideRow({
   slide,
@@ -1101,8 +1124,12 @@ function PptxSlideRow({
     transition,
     isDragging,
   } = useSortable({ id: slide.id });
+  const canHover = !useCoarsePointer();
   const thumb = React.useMemo(
-    () => renderSlideCanvas(slide, images, 0.3).toDataURL("image/png"),
+    () =>
+      renderSlideCanvas(slide, images, thumbPixelRatio()).toDataURL(
+        "image/png",
+      ),
     // `imageTick` stands for "the pictures in `images` changed".
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [slide, images, imageTick],
@@ -1112,7 +1139,8 @@ function PptxSlideRow({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        "pptx-pane__slide",
+        // `group/slide`: the actions fade in while the row is hovered.
+        "pptx-pane__slide group/slide",
         isDragging && "pptx-pane__slide--dragging",
       )}
       data-testid={`pptx-slide-row-${slide.id}-item`}
@@ -1145,8 +1173,22 @@ function PptxSlideRow({
           alt=""
           draggable={false}
         />
+        {isBlankSlide(slide) ? (
+          <span className="pptx-pane__thumb-empty">Empty slide</span>
+        ) : null}
+        {slide.notes.trim() ? (
+          <span
+            className="pptx-pane__thumb-badge"
+            title="Has speaker notes"
+            data-testid={`pptx-slide-row-${slide.id}-notes-badge`}
+          >
+            <IconNotes aria-hidden />
+          </span>
+        ) : null}
       </button>
-      {selected ? (
+      {/* Mouse: every row, revealed on hover / focus. Touch: the open
+          slide only (finger-sized buttons on every row would crowd it). */}
+      {selected || canHover ? (
         <div className="pptx-pane__slide-actions">
           <Button
             type="button"

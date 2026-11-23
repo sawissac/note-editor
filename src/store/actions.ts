@@ -19,7 +19,13 @@ import {
   toArrayBuffer,
 } from "@/lib/storage";
 import { type FsNode, fsActions, type NodeType } from "@/store/fs-slice";
-import type { AppThunk } from "@/store";
+import {
+  type AppThunk,
+  type PersistedWorkspace,
+  suspendPersist,
+  WORKSPACE_KEY,
+} from "@/store";
+import type { BackupFile, WorkspaceBackup } from "@/lib/workspace-backup";
 import {
   collator,
   getAncestorIds,
@@ -204,7 +210,9 @@ function addEntry(
         kind === "json" ||
         kind === "sql" ||
         kind === "regex" ||
+        kind === "math" ||
         kind === "diff" ||
+        kind === "link" ||
         kind === "qr" ||
         kind === "timer" ||
         kind === "bookmark" ||
@@ -809,6 +817,149 @@ export function exportWorkspace(): AppThunk<Promise<number>> {
   };
 }
 
+export type WorkspaceImportMode = "merge" | "replace";
+
+/** A backup file's content as storage holds it. */
+async function backupContent(file: BackupFile): Promise<FileContent> {
+  if (file.encoding === "utf8") return file.data;
+  const { fromBase64 } = await import("@/lib/workspace-backup");
+  return fromBase64(file.data);
+}
+
+/**
+ * Brings a workspace backup (from {@link exportWorkspace}) back in.
+ *
+ * - `merge`: the backup's tree lands in a new root folder named after its
+ *   date, with fresh ids, next to everything already here. Tabs, sidebar
+ *   and localStorage stay as they are. Resolves to the file count.
+ * - `replace`: the backup becomes the workspace — tree, tabs, every file's
+ *   content and localStorage — then the page reloads to boot from it.
+ *   Contents are written before the tree is swapped, so a failure part way
+ *   leaves the current tree in place.
+ *
+ * Failures show in the explorer notice and resolve to -1.
+ */
+export function importWorkspace(
+  backup: WorkspaceBackup,
+  mode: WorkspaceImportMode,
+): AppThunk<Promise<number>> {
+  return async (dispatch, getState) => {
+    const source = backup.workspace;
+    const fileCount = Object.values(source.fs.nodes).filter(
+      (n) => n.type === "file",
+    ).length;
+    if (mode === "replace") {
+      const resume = suspendPersist();
+      try {
+        for (const [id, file] of Object.entries(backup.files)) {
+          if (source.fs.nodes[id]?.type !== "file") continue;
+          await storage.setContent(id, await backupContent(file));
+        }
+        const isFile = (id: string | null) =>
+          id !== null && source.fs.nodes[id]?.type === "file";
+        const tabs = source.tabs;
+        const openIds = (Array.isArray(tabs.openIds) ? tabs.openIds : []).filter(
+          isFile,
+        );
+        const payload: PersistedWorkspace = {
+          version: 1,
+          fs: {
+            nodes: source.fs.nodes,
+            expanded: source.fs.expanded,
+            selectedId:
+              source.fs.selectedId && source.fs.nodes[source.fs.selectedId]
+                ? source.fs.selectedId
+                : null,
+          },
+          tabs: {
+            ...tabs,
+            openIds,
+            activeId: openIds.includes(tabs.activeId ?? "")
+              ? tabs.activeId
+              : (openIds[0] ?? null),
+            modes: tabs.modes ?? {},
+            split: tabs.split ?? null,
+          },
+          sidebarOpen: source.sidebarOpen,
+        };
+        await storage.setMeta(WORKSPACE_KEY, payload);
+        // The tree is swapped: what's left over belongs to no file now.
+        for (const id of await storage.contentKeys()) {
+          if (!backup.files[id]) await storage.removeContent(id);
+        }
+        try {
+          localStorage.clear();
+          for (const [key, value] of Object.entries(backup.localStorage)) {
+            localStorage.setItem(key, value);
+          }
+        } catch {
+          // Storage blocked or full — the workspace itself is restored.
+        }
+        window.location.reload();
+        return fileCount;
+      } catch (error) {
+        console.error(error);
+        resume();
+        dispatch(
+          uiActions.explorerNoticeSet(
+            "Workspace import failed — your current workspace was kept. See the console for details.",
+          ),
+        );
+        return -1;
+      }
+    }
+
+    try {
+      const ids = new Map<string, string>();
+      for (const id of Object.keys(source.fs.nodes)) ids.set(id, newId());
+      const stamp = backup.exportedAt ? new Date(backup.exportedAt) : new Date();
+      const { format } = await import("date-fns");
+      const folder = makeNode(
+        uniqueName(
+          getState().fs.nodes,
+          null,
+          `Imported ${format(Number.isNaN(stamp.getTime()) ? new Date() : stamp, "yyyy-MM-dd HHmm")}`,
+        ),
+        "folder",
+        null,
+      );
+      const created: FsNode[] = [folder];
+      for (const node of Object.values(source.fs.nodes)) {
+        const id = ids.get(node.id)!;
+        const file = backup.files[node.id];
+        // Never-saved files have no content in the backup, nor here.
+        if (node.type === "file" && file) {
+          await storage.setContent(id, await backupContent(file));
+        }
+        created.push({
+          ...node,
+          id,
+          parentId: node.parentId ? ids.get(node.parentId)! : folder.id,
+        });
+      }
+      dispatch(fsActions.nodesAdded(created));
+      dispatch(
+        fsActions.expandedMany([
+          folder.id,
+          ...Object.keys(source.fs.expanded)
+            .map((id) => ids.get(id))
+            .filter((id): id is string => id !== undefined),
+        ]),
+      );
+      dispatch(fsActions.selected(folder.id));
+      return fileCount;
+    } catch (error) {
+      console.error(error);
+      dispatch(
+        uiActions.explorerNoticeSet(
+          "Workspace import failed — see the console for details.",
+        ),
+      );
+      return -1;
+    }
+  };
+}
+
 export function saveContent(
   id: string,
   value: string | ArrayBuffer | Uint8Array,
@@ -858,6 +1009,7 @@ Everything you write here is saved in this browser (IndexedDB), automatically.
 | \`.env\` | Environment variables editor with error checking |
 | \`.regex\` | Regex tester — live matches, explanation, autocomplete |
 | \`.diff\` | Compare two files of the same type side by side |
+| \`.link\` | Keep \`.json\` / \`.yaml\` / \`.yml\` / \`.toml\` / \`.env\` files generated from one source file, automatically |
 | \`.qr\` | QR code designer — download as PNG, SVG, JPEG or WebP |
 | \`.img\` | Image editor — import any image, crop, resize, adjust, convert |
 | \`.timer\` | Multiple timers — run them together or as a queue |

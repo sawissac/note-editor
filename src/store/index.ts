@@ -15,14 +15,29 @@ const rootReducer = combineReducers({ fs, tabs, ui });
 
 export type RootState = ReturnType<typeof rootReducer>;
 
-type PersistedWorkspace = {
+export type PersistedWorkspace = {
   version: 1;
   fs: Pick<FsState, "nodes" | "expanded" | "selectedId">;
   tabs: TabsState;
   sidebarOpen: boolean;
 };
 
-const WORKSPACE_KEY = "workspace";
+export const WORKSPACE_KEY = "workspace";
+
+/** Set by {@link suspendPersist}: no more workspace writes this session. */
+let persistSuspended = false;
+
+/**
+ * Stops the store from writing the workspace back, pending writes included —
+ * a full restore writes its own and reloads, and must not be overwritten.
+ * Returns a function that resumes writing (for a restore that failed).
+ */
+export function suspendPersist() {
+  persistSuspended = true;
+  return () => {
+    persistSuspended = false;
+  };
+}
 
 /** Saved tabs over today's defaults; a split whose files are gone is dropped. */
 function restoreTabs(saved: Partial<TabsState>): TabsState {
@@ -67,12 +82,14 @@ function persist(store: { getState(): RootState; subscribe(cb: () => void): () =
   let last: unknown[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   store.subscribe(() => {
+    if (persistSuspended) return;
     const s = store.getState();
     const next = [s.fs.nodes, s.fs.expanded, s.fs.selectedId, s.tabs, s.ui.sidebarOpen];
     if (next.every((v, i) => v === last[i])) return;
     last = next;
     clearTimeout(timer);
     timer = setTimeout(() => {
+      if (persistSuspended) return;
       const payload: PersistedWorkspace = {
         version: 1,
         fs: {

@@ -18,34 +18,49 @@
     @apply bg-app-panel flex h-full min-h-0 flex-col gap-2 p-2;
   }
   .pptx-pane__slide-list {
-    @apply m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-0;
+    /* Padding keeps the selected slide's offset ring clear of the clip. */
+    @apply m-0 flex min-h-0 flex-1 list-none flex-col gap-3 overflow-y-auto px-1 py-1.5;
   }
   /* On touch screens the open slide's actions wrap onto their own row
    * (finger-sized buttons would cover the whole thumbnail). */
   .pptx-pane__slide {
-    @apply relative flex shrink-0 gap-1 pointer-coarse:flex-wrap;
+    @apply relative flex shrink-0 gap-1.5 pointer-coarse:flex-wrap;
   }
   .pptx-pane__slide--dragging {
     @apply z-10 opacity-60;
   }
   .pptx-pane__slide-number {
-    @apply text-app-dim w-4 shrink-0 pt-0.5 text-right font-mono text-[10px];
+    @apply text-app-dim w-4 shrink-0 pt-0.5 text-right font-mono text-[11px] tabular-nums;
   }
   .pptx-pane__slide-number--selected {
     @apply text-app-accent font-semibold;
   }
+  /* A sheet of paper: hairline edge and a soft shadow that lifts on hover. */
   .pptx-pane__slide-button {
-    @apply border-app-border bg-app-bg hover:border-app-border-accent focus-visible:ring-app-accent block min-w-0 flex-1 cursor-pointer overflow-hidden rounded-md border p-0 outline-none focus-visible:ring-2;
+    @apply border-app-border bg-app-bg hover:border-app-border-accent focus-visible:ring-app-accent focus-visible:ring-offset-app-panel relative block min-w-0 flex-1 cursor-pointer overflow-hidden rounded-sm border p-0 shadow-sm transition-[box-shadow,border-color,translate] duration-(--motion-duration-fast) ease-out outline-none hover:-translate-y-px hover:shadow-md focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0;
   }
+  /* The open slide: accent ring set off from the edge, so the slide's own
+     colours stay readable inside it. */
   .pptx-pane__slide-button--selected {
-    @apply border-app-accent ring-app-accent/40 ring-2;
+    @apply border-app-accent ring-app-accent ring-offset-app-panel ring-2 ring-offset-2 hover:border-app-accent;
   }
   .pptx-pane__thumb {
     @apply pointer-events-none block aspect-video w-full select-none;
   }
-  /* Duplicate / delete, over the open slide's thumbnail corner. */
+  /* Label on a slide with nothing on it, so it does not read as a glitch. */
+  .pptx-pane__thumb-empty {
+    @apply text-app-dim pointer-events-none absolute inset-0 flex items-center justify-center text-[9px] font-medium tracking-[0.12em] uppercase;
+  }
+  /* "Has speaker notes", bottom-left corner. */
+  .pptx-pane__thumb-badge {
+    @apply bg-app-panel/85 text-app-dim pointer-events-auto absolute bottom-1 left-1 flex size-4 items-center justify-center rounded-sm shadow-xs backdrop-blur-sm [&_svg]:size-3;
+  }
+  /* Duplicate / delete: a small floating pill in the bottom-right corner,
+     shown while the row is hovered or has keyboard focus, so a resting
+     thumbnail is never covered. Touch (no hover): only the open slide
+     renders them, as a row of its own under the thumbnail. */
   .pptx-pane__slide-actions {
-    @apply bg-app-panel border-app-border absolute top-1 right-1 flex rounded-md border pointer-coarse:static pointer-coarse:basis-full pointer-coarse:justify-end pointer-coarse:gap-1 pointer-coarse:border-0 pointer-coarse:bg-transparent;
+    @apply bg-app-panel/90 border-app-border pointer-events-none absolute right-1 bottom-1 flex gap-px rounded-md border p-px opacity-0 shadow-sm backdrop-blur-sm transition-opacity duration-(--motion-duration-fast) group-focus-within/slide:pointer-events-auto group-focus-within/slide:opacity-100 group-hover/slide:pointer-events-auto group-hover/slide:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:static pointer-coarse:basis-full pointer-coarse:justify-end pointer-coarse:gap-1 pointer-coarse:border-0 pointer-coarse:bg-transparent pointer-coarse:opacity-100 pointer-coarse:shadow-none pointer-coarse:backdrop-blur-none;
   }
 
   /* ── Slide being edited ───────────────────────────────────────────── */

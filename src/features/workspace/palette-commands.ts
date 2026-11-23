@@ -3,6 +3,7 @@ import {
   IconCopy,
   IconCopyPlus,
   IconDatabaseExport,
+  IconDatabaseImport,
   IconDownload,
   IconFileExport,
   IconFilePlus,
@@ -115,6 +116,14 @@ export function buildCommands(
       icon: IconDatabaseExport,
       keywords: "backup save download everything json data state",
       run: () => void dispatch(exportWorkspace()),
+    },
+    {
+      id: "import-workspace",
+      label: "Import workspace backup…",
+      group: "Workspace",
+      icon: IconDatabaseImport,
+      keywords: "restore backup load json data state",
+      run: () => dispatch(uiActions.workspaceImportSet(true)),
     },
     {
       id: "toggle-sidebar",

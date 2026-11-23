@@ -1,6 +1,7 @@
 import * as React from "react"
 import { FileBarSlot } from "@/features/editors/file-bar-slot"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
+import { ScrollRow } from "@/components/scroll-row"
 import "@/styles/office-touch.css"
 import {
   useRegisterDocumentBytes,
@@ -1466,7 +1467,7 @@ function EditorToolbar({
         </TooltipProvider>
       </FileBarSlot>
       <TooltipProvider>
-        <div className="flex min-h-12 flex-wrap items-center gap-2 border-b bg-background px-3 py-2">
+        <ScrollRow className="min-h-12 border-b bg-background px-3 py-2" contentClassName="gap-2" label="formatting toolbar" testId="xlsx-format-toolbar">
           <ToolbarGroups separators={[ToolbarSeparator, Separator]}>
           <div className="flex shrink-0 items-center gap-1">
             <ToolbarTooltip label="Undo">
@@ -1867,7 +1868,7 @@ function EditorToolbar({
             </ToolbarTooltip>
           </div>
           </ToolbarGroups>
-        </div>
+        </ScrollRow>
         <div className="border-t bg-background px-2 py-1.5">
           {/* One joined strip in the app's toolbar style: a narrow cell
               reference, the fx marker, and the formula field taking the rest. */}

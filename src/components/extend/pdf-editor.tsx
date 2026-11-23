@@ -1,5 +1,6 @@
 import * as React from "react"
-import { FileBarSlot } from "@/features/editors/file-bar-slot"
+import { FileBarSlot, useInFileBar } from "@/features/editors/file-bar-slot"
+import { ScrollRow } from "@/components/scroll-row"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
 import { createPluginRegistration } from "@embedpdf/core"
 import {
@@ -1648,6 +1649,36 @@ function PdfEditorModeSwitch({
     </div>
   )
 }
+/**
+ * Sideways scroller for the main toolbar's controls. In the app's file bar
+ * the bar itself already scrolls (with arrows and fades), so a second
+ * scroller there would collapse to a sliver with its own scrollbar — the
+ * controls are laid out plainly instead.
+ */
+function ToolbarScroller({
+  inFileBar,
+  className,
+  viewportClassName,
+  children,
+}: {
+  inFileBar: boolean
+  className?: string
+  viewportClassName?: string
+  children: React.ReactNode
+}) {
+  if (inFileBar) return <>{children}</>
+  return (
+    <InlineScrollArea2
+      orientation="horizontal"
+      scrollFade
+      scrollbarOverflowOnly
+      className={className}
+      viewportClassName={viewportClassName}
+    >
+      {children}
+    </InlineScrollArea2>
+  )
+}
 /* -------------------------------------------------------------------------- */
 /* Side panel shells                                                          */
 /* -------------------------------------------------------------------------- */
@@ -1996,6 +2027,10 @@ function PdfEditorInner({
     rightPanelOverlaysRef.current = coarsePointer && !rightInline
   }, [coarsePointer, rightInline])
   const compactToolbar = shellWidth > 0 && shellWidth <= TOOLBAR_STACK_MAX_WIDTH
+  // In the app's file bar the toolbar scrolls with the bar instead of
+  // stacking onto two rows.
+  const inFileBar = useInFileBar()
+  const stackToolbar = compactToolbar && !inFileBar
   const activePage = scrollState.currentPage
   const numPages = pdfDocument?.pageCount ?? 0
   const controlsDisabled = !numPages
@@ -3239,13 +3274,13 @@ function PdfEditorInner({
                     data-slot="pdf-editor-toolbar"
                     className={cn(
                       "bg-background flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-3 py-2",
-                      compactToolbar && "gap-0 px-0 py-0"
+                      stackToolbar && "gap-0 px-0 py-0"
                     )}
                   >
                     <div
                       className={cn(
                         "flex min-w-0 items-center gap-2",
-                        compactToolbar && "w-full px-3 py-2"
+                        stackToolbar && "w-full px-3 py-2"
                       )}
                     >
                       <PdfEditorToolButton
@@ -3263,20 +3298,18 @@ function PdfEditorInner({
                         onPageChange={(pageNumber) => scrollToPage(pageNumber)}
                       />
                     </div>
-                    <InlineScrollArea2
-                      orientation="horizontal"
-                      scrollFade
-                      scrollbarOverflowOnly
+                    <ToolbarScroller
+                      inFileBar={inFileBar}
                       className={cn(
                         "min-w-0 flex-1",
-                        compactToolbar && "h-12 w-full flex-none border-t"
+                        stackToolbar && "h-12 w-full flex-none border-t"
                       )}
-                      viewportClassName={cn(compactToolbar && "px-3 py-2")}
+                      viewportClassName={cn(stackToolbar && "px-3 py-2")}
                     >
                       <div
                         className={cn(
                           "flex w-max min-w-full items-center gap-1",
-                          compactToolbar ? "justify-start" : "justify-end"
+                          stackToolbar ? "justify-start" : "justify-end"
                         )}
                       >
                         <ToolbarGroups separators={[PdfEditorToolbarSeparator]}>
@@ -3530,7 +3563,7 @@ function PdfEditorInner({
                           </DropdownMenu>
                         </ToolbarGroups>
                       </div>
-                    </InlineScrollArea2>
+                    </ToolbarScroller>
                   </FileBarSlot>
                   <div
                     data-slot="pdf-editor-ribbon"
@@ -3543,16 +3576,14 @@ function PdfEditorInner({
                       onModeChange={setMode}
                     />
                     <PdfEditorToolbarSeparator className="mx-1.5" />
-                    <InlineScrollArea2
-                      orientation="horizontal"
-                      scrollFade
-                      scrollbarOverflowOnly
-                      className="min-w-0 flex-1 self-stretch"
+                    <ScrollRow
+                      className="min-w-0 flex-1"
+                      contentClassName="gap-1.5 py-0.5"
+                      label="tools"
+                      testId="pdf-editor-ribbon"
                     >
-                      <div className="flex w-max min-w-full items-center gap-1.5 py-0.5">
-                        {ribbon}
-                      </div>
-                    </InlineScrollArea2>
+                      {ribbon}
+                    </ScrollRow>
                   </div>
                 </fieldset>
               </TooltipProvider>

@@ -8,6 +8,8 @@
 @import "./styles/tab-bar.css";
 @import "./styles/editor-split.css";
 @import "./styles/unfold.css";
+@import "./styles/scroll-row.css";
+@import "./styles/workspace-import.css";
 @import "./styles/quick-open.css";
 @import "./styles/pane-controls.css";
 @import "./styles/timer-dock.css";
@@ -100,7 +102,8 @@ body {
    one hairline frame, merged seams, only outer corners rounded. */
 .app-mdx .md-toolbar {
   gap: 6px;
-  flex-wrap: wrap;
+  /* One line: the groups scroll inside a ScrollRow (MarkdownEditor.tsx). */
+  flex-wrap: nowrap;
   height: auto;
   overflow: visible;
 }

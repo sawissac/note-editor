@@ -11,6 +11,7 @@ import { DesktopGate } from "@/features/workspace/DesktopGate";
 import { NotAvailable } from "@/features/workspace/NotAvailable";
 import { applyAppTheme } from "@/lib/color-themes";
 import { isDesktopDevice, NOT_DESKTOP_QUERY } from "@/lib/desktop-only";
+import { installLinkSync } from "@/lib/link-sync";
 import { installTouchDrag } from "@/lib/touch-drag";
 import { installViewportReset } from "@/lib/viewport-reset";
 import { createAppStore } from "@/store";
@@ -67,6 +68,8 @@ async function boot() {
   installViewportReset();
   const { store, isFirstRun } = await createAppStore();
   if (isFirstRun) await store.dispatch(seedWorkspace());
+  // `.link` files re-write their targets whenever their source changes.
+  installLinkSync(store);
   await Promise.all([appStylesReady(), splashDone]);
 
   createRoot(document.getElementById("root")!).render(

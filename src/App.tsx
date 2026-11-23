@@ -24,6 +24,11 @@ import { uiActions } from "@/store/ui-slice";
 const ImportDialog = lazy(() =>
   import("@/features/explorer/ImportDialog").then((m) => ({ default: m.ImportDialog })),
 );
+const WorkspaceImportDialog = lazy(() =>
+  import("@/features/explorer/WorkspaceImportDialog").then((m) => ({
+    default: m.WorkspaceImportDialog,
+  })),
+);
 const UnifiedExportDialog = lazy(() =>
   import("@/features/export/UnifiedExportDialog").then((m) => ({
     default: m.UnifiedExportDialog,
@@ -54,6 +59,7 @@ function LazyDialog({
 
 const isImportOpen = (s: RootState) => s.ui.importParentId !== undefined;
 const isExportOpen = (s: RootState) => s.ui.unifiedExportOpen;
+const isWorkspaceImportOpen = (s: RootState) => s.ui.workspaceImportOpen;
 
 const BASE_TITLE = document.title;
 
@@ -169,6 +175,7 @@ export default function App() {
       <DeleteDialog />
       <LazyDialog isOpen={isImportOpen} component={ImportDialog} />
       <LazyDialog isOpen={isExportOpen} component={UnifiedExportDialog} />
+      <LazyDialog isOpen={isWorkspaceImportOpen} component={WorkspaceImportDialog} />
       <TimerDock />
     </div>
   );

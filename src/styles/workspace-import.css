@@ -1,0 +1,36 @@
+/* WorkspaceImportDialog — BEM block `workspace-import`
+ * (src/features/explorer/WorkspaceImportDialog.tsx).
+ *
+ * Pick a workspace backup, see what it holds, then add it as a folder or
+ * replace the workspace with it. Imported from `src/index.css`, so `@apply`
+ * resolves the app-* theme. */
+
+@layer components {
+  .workspace-import__body {
+    @apply flex flex-col gap-4;
+  }
+  .workspace-import__summary {
+    @apply flex min-w-0 flex-col gap-0.5 rounded-md border border-app-border bg-app-hover px-3.5 py-3;
+  }
+  .workspace-import__file-name {
+    @apply min-w-0 truncate font-title text-[12px] font-semibold text-app-bright;
+  }
+  .workspace-import__meta {
+    @apply font-mono text-[11px] text-app-dim;
+  }
+  .workspace-import__help {
+    @apply font-description text-[11px] leading-snug text-app-dim;
+  }
+  .workspace-import__strong {
+    @apply font-semibold text-app-bright;
+  }
+  .workspace-import__warning {
+    @apply flex items-start gap-2 rounded-md border border-app-error/40 bg-app-error/10 px-3.5 py-3 font-description text-[11px] leading-snug text-app-dim;
+  }
+  .workspace-import__warning-icon {
+    @apply mt-px size-3.5 shrink-0 text-app-error;
+  }
+  .workspace-import__error {
+    @apply font-description text-[11px] text-app-error;
+  }
+}

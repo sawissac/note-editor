@@ -109,6 +109,7 @@ const SHAPES: Record<Exclude<FileKind, "markdown">, Shape> = {
   toml: code,
   apikeys: code,
   prompt: code,
+  math: code,
   csv: (mode) => (mode === "view" ? <TableShape /> : code(mode)),
   schema: (mode) => (mode === "view" ? <SchemaShape /> : code(mode)),
   mermaid: (mode) =>
@@ -136,6 +137,7 @@ const SHAPES: Record<Exclude<FileKind, "markdown">, Shape> = {
   sql: SqlShape,
   regex: RegexShape,
   diff: DiffShape,
+  link: AppInfoShape,
   pdf: (mode) => <DocumentShape tools={mode === "edit" ? 5 : 3} />,
   docx: () => <DocumentShape tools={6} />,
   xlsx: SheetShape,

@@ -110,3 +110,102 @@ export async function buildWorkspaceBackup(input: {
 export function backupFileName(date = new Date()) {
   return `bento-backup-${format(date, "yyyy-MM-dd-HHmm")}.json`;
 }
+
+/** Bytes of a base64 string. */
+export function fromBase64(data: string): ArrayBuffer {
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * Parses and checks a backup made by {@link buildWorkspaceBackup}. Throws an
+ * `Error` with a message fit for the user when the file is not one.
+ */
+export function parseWorkspaceBackup(text: string): WorkspaceBackup {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error("This file is not valid JSON.");
+  }
+  if (!isRecord(raw) || raw.format !== BACKUP_FORMAT) {
+    throw new Error("This file is not a Bento workspace backup.");
+  }
+  if (typeof raw.version !== "number" || raw.version > BACKUP_VERSION) {
+    throw new Error(
+      "This backup was made by a newer version of Bento — update the app first.",
+    );
+  }
+  const ws = raw.workspace;
+  if (!isRecord(ws) || !isRecord(ws.fs) || !isRecord(ws.fs.nodes)) {
+    throw new Error("This backup has no workspace tree.");
+  }
+  for (const [id, node] of Object.entries(ws.fs.nodes)) {
+    if (
+      !isRecord(node) ||
+      node.id !== id ||
+      typeof node.name !== "string" ||
+      (node.type !== "file" && node.type !== "folder") ||
+      (node.parentId !== null && typeof node.parentId !== "string")
+    ) {
+      throw new Error("This backup's workspace tree is damaged.");
+    }
+  }
+  // A row whose folder is missing would never show: lift it to the root.
+  const nodes = ws.fs.nodes as Record<string, FsNode>;
+  for (const node of Object.values(nodes)) {
+    if (node.parentId !== null && nodes[node.parentId]?.type !== "folder") {
+      node.parentId = null;
+    }
+  }
+  const files = isRecord(raw.files) ? raw.files : {};
+  for (const file of Object.values(files)) {
+    if (
+      !isRecord(file) ||
+      typeof file.data !== "string" ||
+      (file.encoding !== "utf8" && file.encoding !== "base64")
+    ) {
+      throw new Error("This backup's file contents are damaged.");
+    }
+  }
+  return {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: typeof raw.exportedAt === "string" ? raw.exportedAt : "",
+    workspace: {
+      fs: {
+        nodes,
+        expanded: isRecord(ws.fs.expanded)
+          ? (ws.fs.expanded as Record<string, true>)
+          : {},
+        selectedId:
+          typeof ws.fs.selectedId === "string" ? ws.fs.selectedId : null,
+      },
+      tabs: (isRecord(ws.tabs) ? ws.tabs : {}) as TabsState,
+      sidebarOpen: ws.sidebarOpen !== false,
+    },
+    files: files as Record<string, BackupFile>,
+    localStorage: isRecord(raw.localStorage)
+      ? (Object.fromEntries(
+          Object.entries(raw.localStorage).filter(
+            ([, v]) => typeof v === "string",
+          ),
+        ) as Record<string, string>)
+      : {},
+  };
+}
+
+/** What a backup holds, for the import dialog's summary. */
+export function summarizeBackup(backup: WorkspaceBackup) {
+  const nodes = Object.values(backup.workspace.fs.nodes);
+  return {
+    files: nodes.filter((n) => n.type === "file").length,
+    folders: nodes.filter((n) => n.type === "folder").length,
+    exportedAt: backup.exportedAt ? new Date(backup.exportedAt) : null,
+  };
+}

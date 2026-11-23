@@ -7,7 +7,6 @@ import {
   IconCheck,
   IconCopy,
   IconCrop,
-  IconDeviceFloppy,
   IconDownload,
   IconFilePlus,
   IconFlipHorizontal,
@@ -293,11 +292,11 @@ function ImageEditor({
   const historyRef = React.useRef(history);
   const [adjust, setAdjustState] = React.useState<Adjustments>(NO_ADJUSTMENTS);
   const adjustRef = React.useRef(adjust);
-  const [saved, setSavedState] = React.useState<{
+  // Last state written to the file — autosave skips when nothing changed.
+  const savedRef = React.useRef<{
     snap: Snapshot | null;
     adjust: Adjustments;
   }>({ snap: null, adjust: NO_ADJUSTMENTS });
-  const savedRef = React.useRef(saved);
   // Edits are written in the image's own format, or PNG when the browser
   // can't write that one (HEIC, AVIF in some browsers).
   const [saveFormat, setSaveFormat] = React.useState<ImageFormat>(format);
@@ -328,16 +327,12 @@ function ImageEditor({
   };
   const setSaved = (next: { snap: Snapshot | null; adjust: Adjustments }) => {
     savedRef.current = next;
-    setSavedState(next);
   };
 
   const current = history ? history.stack[history.index] : null;
   const width = current?.canvas.width ?? 0;
   const height = current?.canvas.height ?? 0;
   const pristine = Boolean(current?.original) && isIdentity(adjust);
-  const dirty =
-    current !== null &&
-    !(saved.snap === current && sameAdjustments(saved.adjust, adjust));
   const zoom = zoomSetting === "fit" ? fit : zoomSetting;
 
   /* ── Load ─────────────────────────────────────────────────────────── */
@@ -994,18 +989,6 @@ function ImageEditor({
           )}
           {copied ? "Copied" : "Copy"}
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          className={ui.paneToolbarSolidBtn}
-          data-testid="image-pane-save-button"
-          disabled={!dirty}
-          title={`Save edits to ${name} as ${IMAGE_FORMATS[saveFormat].label} (⌘S)`}
-          onClick={() => void save()}
-        >
-          <IconDeviceFloppy aria-hidden className="pane-icon" />
-          Save
-        </Button>
       </FileBarSlot>
 
       <div
@@ -1249,14 +1232,14 @@ function ImageEditor({
                       testId="image-pane-flip-horizontal-button"
                       onClick={() => transform((c) => flip(c, "horizontal"))}
                     >
-                      <IconFlipVertical aria-hidden className="pane-icon" />
+                      <IconFlipHorizontal aria-hidden className="pane-icon" />
                       Flip H
                     </ToolButton>
                     <ToolButton
                       testId="image-pane-flip-vertical-button"
                       onClick={() => transform((c) => flip(c, "vertical"))}
                     >
-                      <IconFlipHorizontal aria-hidden className="pane-icon" />
+                      <IconFlipVertical aria-hidden className="pane-icon" />
                       Flip V
                     </ToolButton>
                     <ToolButton testId="image-pane-trim-button" onClick={trim}>

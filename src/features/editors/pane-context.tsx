@@ -69,6 +69,11 @@ export async function saveOpenEditors(ids: Iterable<string>) {
   }
 }
 
+/** Saves every editor currently on screen (before a reload, say). */
+export function saveAllOpenEditors() {
+  return saveOpenEditors([...openEditorSaves.keys()]);
+}
+
 /** Night-mode toggle the Extend editors expose, seeded from the app theme. */
 export function useDocumentDark(isDark: boolean) {
   const [dark, setDark] = React.useState(isDark);

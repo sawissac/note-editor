@@ -21,6 +21,15 @@ export function FileBarSlotProvider({
 }
 
 /**
+ * True when a {@link FileBarSlot} here would portal into the file bar. The
+ * file bar already scrolls sideways (ScrollRow), so a bar rendered there
+ * should not wrap its controls in a scroller of its own.
+ */
+export function useInFileBar() {
+  return React.useContext(FileBarSlotContext) !== null;
+}
+
+/**
  * An editor's own top bar, merged into the app's file bar. Inside a pane the
  * children are portalled into the file bar's slot (so the pane shows one bar
  * instead of two stacked ones); anywhere else they render in place inside a

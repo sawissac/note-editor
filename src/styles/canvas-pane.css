@@ -9,8 +9,7 @@
  *   style   — left edge, only while a drawing tool or a selection is active
  *   view    — bottom left (history, zoom)
  *   export  — bottom right
- * The dot grid's size / offset are set inline so it pans and zooms with
- * the board. */
+ * The board itself is plain white in every theme (ink paints near-black). */
 
 @layer components {
   .canvas-pane {
@@ -19,12 +18,7 @@
 
   /* ── Board ────────────────────────────────────────────────────────── */
   .canvas-pane__stage {
-    @apply bg-app-bg absolute inset-0 cursor-crosshair touch-none outline-none select-none;
-    background-image: radial-gradient(
-      circle,
-      var(--app-border-mid) 1px,
-      transparent 1.2px
-    );
+    @apply absolute inset-0 cursor-crosshair touch-none bg-white outline-none select-none;
   }
   .canvas-pane__stage--select {
     @apply cursor-default;
@@ -48,16 +42,16 @@
     @apply pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 p-8 text-center;
   }
   .canvas-pane__empty-icon {
-    @apply text-app-border-mid mb-1 size-10 stroke-[1.25];
+    @apply mb-1 size-10 stroke-[1.25] text-neutral-300;
   }
   .canvas-pane__empty-title {
-    @apply font-title text-app-bright m-0 text-sm font-semibold;
+    @apply font-title m-0 text-sm font-semibold text-neutral-800;
   }
   .canvas-pane__empty-text {
-    @apply font-description text-app-dim m-0 max-w-xs text-[12px] leading-relaxed;
+    @apply font-description m-0 max-w-xs text-[12px] leading-relaxed text-neutral-500;
   }
   .canvas-pane__kbd {
-    @apply border-app-border bg-app-panel text-app-text inline-flex h-4.5 min-w-4.5 items-center justify-center rounded border px-1 font-mono text-[10px] leading-none;
+    @apply inline-flex h-4.5 min-w-4.5 border-neutral-300 bg-neutral-100 text-neutral-700 items-center justify-center rounded border px-1 font-mono text-[10px] leading-none;
   }
 
   /* ── Islands ──────────────────────────────────────────────────────── */
@@ -187,7 +181,7 @@
     @apply flex h-full flex-col items-center justify-center gap-3 p-6 text-center;
   }
   .canvas-pane__error-title {
-    @apply font-title text-app-bright m-0 text-sm font-semibold;
+    @apply font-title m-0 text-sm font-semibold text-neutral-800;
   }
   .canvas-pane__error-text {
     @apply font-description text-app-dim m-0 max-w-md text-[12px] leading-snug;

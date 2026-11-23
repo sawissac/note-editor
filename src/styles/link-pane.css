@@ -1,0 +1,205 @@
+@reference "../index.css";
+/* LinkPane (`.link` files) — BEM blocks `link-pane` (source →
+ * targets overview) and `link-picker` (choosing the files).
+ *
+ * The summary and the Files / Generate buttons are portalled into the
+ * file bar. */
+@layer components {
+  /* ── link-pane: file bar ──────────────────────────────────────── */
+  .link-pane__summary {
+    @apply font-description text-app-dim shrink-0 pr-1 text-[11px];
+  }
+  .link-pane__summary--error {
+    @apply text-app-error font-semibold;
+  }
+
+  /* ── link-pane: body ──────────────────────────────────────────── */
+  .link-pane {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-auto;
+  }
+  .link-pane__body {
+    @apply mx-auto flex w-full max-w-2xl flex-col items-stretch gap-2 px-4 py-8;
+  }
+  .link-pane__section {
+    @apply flex flex-col gap-1.5;
+  }
+  .link-pane__label {
+    @apply font-title text-app-dim m-0 text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .link-pane__arrow {
+    @apply text-app-dim size-4 self-center;
+  }
+  .link-pane__list {
+    @apply m-0 flex list-none flex-col gap-1.5 p-0;
+  }
+  .link-pane__file {
+    @apply border-app-border bg-app-panel flex min-h-10 min-w-0 items-center gap-2 rounded-md border pr-1.5 pointer-coarse:min-h-12;
+  }
+  .link-pane__file--source {
+    @apply border-app-accent/50;
+  }
+  .link-pane__file-main {
+    @apply text-app-text hover:text-app-bright focus-visible:text-app-bright flex min-w-0 flex-1 items-center gap-2 self-stretch border-0 bg-transparent px-3 text-left outline-none;
+  }
+  .link-pane__file-path {
+    @apply font-description truncate text-[12px] hover:underline;
+  }
+  .link-pane__format {
+    @apply bg-app-hover text-app-dim shrink-0 rounded-sm px-1 font-mono text-[10px] leading-4;
+  }
+  .link-pane__status {
+    @apply text-app-dim flex max-w-56 min-w-0 shrink-0 items-center gap-1.5 font-mono text-[10px];
+  }
+  .link-pane__status--same {
+    @apply text-app-success;
+  }
+  .link-pane__status--error {
+    @apply text-app-error;
+  }
+  .link-pane__status-text {
+    @apply font-description truncate text-[11px];
+  }
+  .link-pane__count {
+    @apply font-semibold tabular-nums;
+  }
+  .link-pane__count--added {
+    @apply text-app-success;
+  }
+  .link-pane__count--removed {
+    @apply text-app-error;
+  }
+  .link-pane__remove {
+    @apply text-app-dim shrink-0;
+  }
+  .link-pane__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .link-pane__hint {
+    @apply font-description text-app-dim m-0 mt-3 flex items-center gap-1.5 text-[11px];
+  }
+
+  /* ── link-picker ──────────────────────────────────────────────── */
+  .link-picker {
+    @apply bg-app-bg flex h-full min-h-0 items-start justify-center overflow-auto px-4 py-10;
+  }
+  .link-picker__card {
+    @apply border-app-border bg-app-panel flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-lg border shadow-sm;
+  }
+  .link-picker__head {
+    @apply flex h-10 shrink-0 items-center gap-2 px-3;
+  }
+  .link-picker__head-icon {
+    @apply text-app-accent size-4 shrink-0;
+  }
+  .link-picker__title {
+    @apply font-title text-app-bright m-0 text-[13px] font-semibold;
+  }
+  .link-picker__filter {
+    @apply text-app-dim ml-auto truncate font-mono text-[10px];
+  }
+  .link-picker__notice {
+    @apply font-description bg-app-warn/10 text-app-warn m-0 px-3 py-1.5 text-[11px];
+  }
+
+  /* Source ↓ Generate. */
+  .link-picker__slots {
+    @apply flex shrink-0 flex-col items-stretch gap-1 px-3 pb-2;
+  }
+  .link-picker__slots-arrow {
+    @apply text-app-dim size-3.5 self-center;
+  }
+  .link-picker__slot {
+    @apply border-app-border-mid bg-app-bg flex min-w-0 items-center rounded-md border transition-colors duration-150;
+  }
+  .link-picker__slot--active {
+    @apply border-app-accent ring-app-accent/20 ring-2;
+  }
+  .link-picker__slot-main {
+    @apply flex min-w-0 flex-1 flex-col items-start gap-0.5 border-0 bg-transparent px-2 py-1.5 text-left outline-none;
+  }
+  .link-picker__slot-label {
+    @apply font-title text-[9px] leading-3 font-semibold tracking-[0.1em] uppercase;
+  }
+  .link-picker__slot-label--source {
+    @apply text-app-accent;
+  }
+  .link-picker__slot-label--targets {
+    @apply text-app-success;
+  }
+  .link-picker__slot-file {
+    @apply text-app-bright flex max-w-full min-w-0 items-center gap-1.5;
+  }
+  .link-picker__slot-name {
+    @apply font-description text-app-bright truncate text-[12px] font-semibold;
+  }
+  .link-picker__slot-empty {
+    @apply font-description text-app-dim text-[12px] italic;
+  }
+  .link-picker__slot-clear {
+    @apply text-app-dim mr-1;
+  }
+  .link-picker__icon {
+    @apply size-3.5 shrink-0;
+  }
+
+  /* One-click targets next to the source. */
+  .link-picker__new {
+    @apply border-app-border flex shrink-0 flex-wrap items-center gap-1.5 border-t px-3 py-2;
+  }
+  .link-picker__new-label {
+    @apply font-title text-app-dim mr-1 text-[9px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .link-picker__new-button {
+    @apply font-mono text-[11px];
+  }
+
+  .link-picker__search {
+    @apply border-app-border shrink-0 border-t px-3 py-2;
+  }
+  .link-picker__list {
+    @apply border-app-border m-0 max-h-80 min-h-24 list-none overflow-auto border-t p-1;
+  }
+  .link-picker__option {
+    @apply text-app-text hover:bg-app-hover focus-visible:bg-app-hover flex h-8 w-full items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left outline-none pointer-coarse:h-10;
+  }
+  .link-picker__option--picked {
+    @apply bg-app-selected text-app-bright hover:bg-app-selected;
+  }
+  .link-picker__check {
+    @apply border-app-border-mid flex size-4 shrink-0 items-center justify-center rounded-sm border;
+  }
+  .link-picker__check--on {
+    @apply border-app-accent bg-app-accent text-app-bg;
+  }
+  .link-picker__option-path {
+    @apply font-description min-w-0 flex-1 truncate text-[12px];
+  }
+  .link-picker__option-tag {
+    @apply font-title shrink-0 rounded-sm px-1 text-[9px] leading-4 font-semibold tracking-[0.1em] uppercase;
+  }
+  .link-picker__option-tag--source {
+    @apply bg-app-accent/10 text-app-accent;
+  }
+  .link-picker__option-tag--targets {
+    @apply bg-app-success/10 text-app-success;
+  }
+  .link-picker__empty {
+    @apply font-description text-app-dim p-3 text-center text-[12px];
+  }
+
+  .link-picker__foot {
+    @apply border-app-border bg-app-sidebar flex h-11 shrink-0 items-center gap-2 border-t px-3;
+  }
+  .link-picker__hint {
+    @apply font-description text-app-dim mr-auto min-w-0 truncate text-[11px];
+  }
+}
+
+/* ── generate × compacto ───────────────────────────────────────────────
+ * Unlayered so it outranks the compacto Button's own hover colour. */
+.link-picker__slot-clear {
+  @apply hover:text-app-error;
+}
+.link-pane__remove {
+  @apply hover:text-app-error;
+}

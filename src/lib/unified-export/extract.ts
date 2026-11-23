@@ -17,6 +17,7 @@ import { formatTime, parseCalendar, parseLocal } from "@/lib/calendar";
 import { maskApiKeys } from "@/lib/api-keys";
 import { maskEnv } from "@/lib/data-formats";
 import { comparisonPatch, parseDiffFile } from "@/lib/diff-doc";
+import { parseLink } from "@/lib/link-doc";
 import { parseKanban } from "@/lib/kanban";
 import { parseChat } from "@/lib/chat-doc";
 import { parsePptx, SLIDE_HEIGHT, SLIDE_WIDTH } from "@/lib/pptx-doc";
@@ -141,6 +142,13 @@ export async function toBlocks(
       return codeFileBlocks(text, "json");
     case "diff":
       return diffBlocks(text, pathOf);
+    case "link":
+      return linkBlocks(text, pathOf);
+    case "math": {
+      // math.js loads only when a .math file is exported.
+      const { withAnswers } = await import("@/lib/math-doc");
+      return codeFileBlocks(withAnswers(text), "math");
+    }
     case "env":
       // Secrets stay out of shareable PDFs.
       return codeFileBlocks(maskEnv(text), "env");
@@ -593,6 +601,33 @@ async function diffBlocks(
   return /^@@/m.test(patch)
     ? codeFileBlocks(patch, "diff")
     : [{ type: "note", text: `${leftPath} and ${rightPath} are identical.` }];
+}
+
+/* ─────────────────────────────── Link ─────────────────────────────── */
+
+/** A `.link` file prints as a table: the source, then each file it writes. */
+function linkBlocks(
+  text: string,
+  pathOf?: (id: string) => string | undefined,
+): Block[] {
+  const doc = parseLink(text);
+  const source = doc.source ? pathOf?.(doc.source) : undefined;
+  const targets = doc.targets
+    .map((id) => pathOf?.(id))
+    .filter((p): p is string => Boolean(p));
+  if (!source && !targets.length) {
+    return [{ type: "note", text: "This link has no files picked." }];
+  }
+  return [
+    {
+      type: "table",
+      header: ["Role", "File"],
+      rows: [
+        ["Source", source ?? "(none)"],
+        ...targets.map((path) => ["Generates", path]),
+      ],
+    },
+  ];
 }
 
 /* ───────────────────────────── Kanban ───────────────────────────── */

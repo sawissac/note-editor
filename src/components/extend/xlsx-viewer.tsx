@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
+import { ScrollRow } from "@/components/scroll-row"
 import {
   useXlsxViewer,
   useXlsxViewerController,
@@ -876,7 +877,7 @@ function WorkbookToolbar({
     setZoomScale(100)
   }, [setZoomScale, workbookIdentity])
   return (
-    <div className="flex min-h-12 flex-wrap items-center justify-end gap-2 border-b bg-background px-3 py-2">
+    <ScrollRow className="min-h-12 border-b bg-background px-3 py-2" contentClassName="gap-2" align="end" label="toolbar" testId="xlsx-viewer-toolbar">
       <TooltipProvider>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
           <ToolbarGroups separators={[Separator]}>
@@ -965,7 +966,7 @@ function WorkbookToolbar({
           </ToolbarGroups>
         </div>
       </TooltipProvider>
-    </div>
+    </ScrollRow>
   )
 }
 function WorkbookStandaloneToolbar({
@@ -978,7 +979,7 @@ function WorkbookStandaloneToolbar({
   toolbarActions?: React.ReactNode
 }) {
   return (
-    <div className="flex min-h-12 flex-wrap items-center justify-end gap-2 border-b bg-background px-3 py-2">
+    <ScrollRow className="min-h-12 border-b bg-background px-3 py-2" contentClassName="gap-2" align="end" label="toolbar" testId="xlsx-viewer-toolbar">
       <TooltipProvider>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
           <ToolbarGroups separators={[Separator]}>
@@ -1001,7 +1002,7 @@ function WorkbookStandaloneToolbar({
           </ToolbarGroups>
         </div>
       </TooltipProvider>
-    </div>
+    </ScrollRow>
   )
 }
 type WorkbookSheetTab = {

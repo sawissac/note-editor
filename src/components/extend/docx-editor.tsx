@@ -3,6 +3,7 @@
 import * as React from "react"
 import { FileBarSlot } from "@/features/editors/file-bar-slot"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
+import { ScrollRow } from "@/components/scroll-row"
 import {
   useRegisterDocumentBytes,
   useReportDocumentChange,
@@ -1177,7 +1178,7 @@ function DocxEditorToolbar({
           </ToolbarGroups>
         </FileBarSlot>
 
-        <div className="flex min-h-12 flex-wrap items-center gap-2 border-b px-3 py-2">
+        <ScrollRow className="min-h-12 border-b px-3 py-2" contentClassName="gap-2" label="formatting toolbar" testId="docx-format-toolbar">
           <ToolbarGroups separators={[ToolbarSeparator, Separator]}>
           <div className="flex shrink-0 items-center gap-1">
             <ToolbarIconButton
@@ -1676,7 +1677,7 @@ function DocxEditorToolbar({
             </ToolbarIconButton>
           </div>
           </ToolbarGroups>
-        </div>
+        </ScrollRow>
       </TooltipProvider>
     </div>
   )

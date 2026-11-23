@@ -29,16 +29,19 @@ function lastModified(): string | undefined {
  * any editor opens offline even if it was never visited online.
  *
  * - Manifest stays hand-written in public/manifest.webmanifest.
- * - registerType "prompt" with no UI: a new version installs in the
- *   background and takes over on the next launch (all tabs closed), so an
- *   open editor is never reloaded under the user mid-edit.
+ * - registerType "prompt": a new version installs in the background and
+ *   waits. The status bar then shows an "Update" button (UpdateButton.tsx,
+ *   which registers the worker itself — hence `injectRegister: false`);
+ *   clicking it saves open editors and reloads every tab onto the new
+ *   build. Ignored, it takes over on the next launch as before, so an open
+ *   editor is never reloaded under the user mid-edit.
  * - Third-party assets (Google Fonts, PDF stamp manifest) are cached at
  *   runtime the first time they load online.
  */
 function bentoPwa(): Plugin[] {
   return VitePWA({
     registerType: "prompt",
-    injectRegister: "script-defer",
+    injectRegister: false,
     manifest: false,
     includeAssets: ["favicon.ico", "icon.svg", "apple-touch-icon.png", "manifest.webmanifest"],
     workbox: {

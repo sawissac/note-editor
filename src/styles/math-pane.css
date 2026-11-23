@@ -1,0 +1,311 @@
+@reference "../index.css";
+
+/* MathPane (`.math` files) — BEM block `math-pane`.
+ *
+ * Three stacked layers share one grid of 26px rows (`LINE` / `PAD` /
+ * `PAD_X` in MathPane.tsx — change them together):
+ *   1. `__highlight` — the coloured text, in normal flow (sizes the sheet);
+ *   2. `__input`     — the real textarea on top, its text transparent;
+ *   3. `__answers`   — the `// answer: …` comments above both, click-through
+ *                      except for the copy buttons.
+ * The file-bar controls are portalled into the file bar. */
+
+@layer components {
+  .math-pane {
+    @apply bg-app-editor relative flex h-full min-h-0 flex-1;
+  }
+  /* The editor | guide split. While the Guide toggle runs, the panels'
+   * flex sizes ease instead of jumping (the library sets them inline). */
+  .math-pane__panels--gliding {
+    @apply [&>[data-panel]]:transition-[flex-grow] [&>[data-panel]]:duration-(--motion-duration-slow) [&>[data-panel]]:ease-(--motion-ease-standard);
+  }
+  .math-pane__scroller {
+    @apply relative size-full overflow-auto overscroll-contain;
+  }
+  .math-pane__sheet {
+    @apply relative flex min-h-full w-max min-w-full;
+  }
+
+  /* ── Gutter ───────────────────────────────────────────────────────── */
+  .math-pane__gutter {
+    @apply bg-app-editor border-app-border/60 sticky left-0 z-30 w-12 shrink-0 border-r py-4 select-none;
+  }
+  .math-pane__gutter-line {
+    @apply text-app-dim/60 hover:text-app-text relative h-[26px] cursor-pointer pr-2.5 text-right font-mono text-[11px] leading-[26px] transition-colors duration-200;
+  }
+  .math-pane__gutter-line--active {
+    @apply text-app-bright;
+  }
+  .math-pane__dot {
+    @apply absolute top-[calc(50%-3px)] left-2 size-1.5 rounded-full;
+  }
+  .math-pane__dot--value {
+    @apply bg-app-accent;
+  }
+  .math-pane__dot--stale {
+    @apply bg-app-dim/50;
+  }
+  .math-pane__dot--error {
+    @apply bg-app-error;
+  }
+  /* Spans the block around the caret; motion slides it between blocks. */
+  .math-pane__block-bar {
+    @apply bg-app-accent pointer-events-none absolute top-0 right-0 w-[2px] rounded-full;
+  }
+
+  /* ── Code column: the three layers ───────────────────────────────── */
+  .math-pane__code {
+    @apply relative min-w-0 flex-1;
+  }
+  .math-pane__highlight,
+  .math-pane__input,
+  .math-pane__answers {
+    @apply py-4 pr-24 pl-5 font-mono text-[13px] leading-[26px] tracking-normal whitespace-pre;
+    tab-size: 2;
+    font-variant-ligatures: none;
+  }
+  .math-pane__highlight {
+    @apply text-app-text pointer-events-none relative;
+  }
+  .math-pane__input {
+    @apply caret-app-accent selection:bg-app-accent/25 absolute inset-0 z-10 m-0 size-full resize-none overflow-hidden rounded-none border-0 bg-transparent text-transparent outline-none;
+    -webkit-text-fill-color: transparent;
+  }
+  .math-pane__answers {
+    @apply pointer-events-none absolute inset-0 z-20;
+  }
+
+  /* Bleeds into the column's side padding so the active row spans it. */
+  .math-pane__line {
+    @apply -mr-24 -ml-5 h-[26px] pr-24 pl-5 transition-colors duration-300;
+  }
+  .math-pane__line--active {
+    @apply bg-app-hover/60;
+  }
+  .math-pane__line--answers {
+    @apply flex items-center bg-transparent;
+  }
+  .math-pane__spacer {
+    @apply shrink-0 text-transparent;
+  }
+  .math-pane__measure {
+    @apply invisible absolute top-0 left-0;
+  }
+  .math-pane__placeholder {
+    @apply text-app-dim/70 absolute top-4 left-5 italic;
+  }
+
+  /* ── Syntax colours ───────────────────────────────────────────────── */
+  .math-pane__token--number {
+    @apply text-app-bright font-medium;
+  }
+  .math-pane__token--operator,
+  .math-pane__token--paren {
+    @apply text-app-dim;
+  }
+  .math-pane__token--function {
+    @apply text-fuchsia-500;
+  }
+  .math-pane__token--variable {
+    @apply text-app-accent font-medium;
+  }
+  .math-pane__token--constant {
+    @apply text-amber-500;
+  }
+  .math-pane__token--unit {
+    @apply text-app-success;
+  }
+  .math-pane__token--keyword {
+    @apply text-app-dim italic;
+  }
+  .math-pane__token--string {
+    @apply text-app-success;
+  }
+  .math-pane__token--comment {
+    @apply text-app-dim/80 italic;
+  }
+  .math-pane__token--heading {
+    @apply text-app-bright font-semibold;
+  }
+
+  /* ── The answer comment ──────────────────────────────────────────── */
+  .math-pane__answer {
+    @apply text-app-dim ml-[3ch] inline-flex shrink-0 items-center gap-1.5 text-[12.5px];
+  }
+  .math-pane__answer--stale {
+    @apply italic;
+  }
+  .math-pane__answer--error {
+    @apply text-app-error/90;
+  }
+  .math-pane__slashes {
+    @apply opacity-50;
+  }
+  .math-pane__label {
+    @apply text-app-dim;
+  }
+  .math-pane__value {
+    @apply bg-app-accent/10 text-app-accent hover:bg-app-accent/20 hover:ring-app-accent/30 active:bg-app-accent/25 pointer-events-auto relative inline-flex h-5 cursor-copy items-center rounded-md px-1.5 font-semibold ring-1 ring-transparent transition-[background-color,box-shadow] duration-200;
+  }
+  .math-pane__value--copied {
+    @apply bg-app-success/15 text-app-success ring-app-success/30;
+  }
+  .math-pane__copied {
+    @apply bg-app-success text-app-on-solid pointer-events-none absolute -top-5 left-0 inline-flex items-center gap-0.5 rounded-sm px-1 font-sans text-[10px] leading-4 font-semibold whitespace-nowrap shadow-sm;
+  }
+  .math-pane__copied-icon {
+    @apply size-2.5;
+  }
+  .math-pane__error-icon {
+    @apply size-3.5 shrink-0;
+  }
+  .math-pane__error-text {
+    @apply italic;
+  }
+
+  /* A value that rolls to its next text (answers, totals, scope). */
+  .math-pane__roll {
+    @apply relative inline-flex overflow-hidden;
+  }
+  .math-pane__roll-item {
+    @apply inline-block whitespace-pre;
+  }
+
+  /* ── File bar ─────────────────────────────────────────────────────── */
+  .math-pane__total {
+    @apply border-app-border text-app-bright hover:bg-app-hover hover:border-app-border-mid inline-flex h-7 shrink-0 cursor-copy items-center gap-1.5 rounded-md border px-2 font-mono text-xs font-semibold whitespace-nowrap transition-colors duration-200;
+  }
+  .math-pane__total--copied {
+    @apply border-app-success/40 text-app-success;
+  }
+  .math-pane__errors {
+    @apply text-app-error hover:bg-app-error/10 inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium whitespace-nowrap transition-colors duration-200;
+  }
+  .math-pane__icon {
+    @apply size-3.5 shrink-0;
+  }
+
+  /* ── Guide panel (right, resizable) ───────────────────────────── */
+  .math-pane__guide {
+    @apply bg-app-panel flex size-full min-w-0 flex-col gap-5 overflow-y-auto p-4;
+  }
+  .math-pane__section {
+    @apply flex flex-col gap-1.5;
+  }
+  .math-pane__heading {
+    @apply font-title text-app-bright m-0 text-[13px] font-semibold;
+  }
+  /* The caret line, typeset. */
+  .math-pane__formula {
+    @apply border-app-border bg-app-editor overflow-x-auto rounded-md border px-3 py-1 text-[15px];
+  }
+  .math-pane__hint {
+    @apply font-description text-app-dim m-0 text-[12px] leading-snug;
+  }
+  .math-pane__code-hint {
+    @apply bg-app-hover text-app-accent rounded px-1 font-mono text-[11px] whitespace-nowrap;
+  }
+  .math-pane__vars {
+    @apply m-0 mt-1 flex list-none flex-col gap-0.5 p-0;
+  }
+  .math-pane__var {
+    @apply hover:bg-app-hover focus-visible:ring-app-accent/40 flex w-full items-center gap-2 rounded-md px-2 py-1 text-left font-mono text-[12px] outline-none focus-visible:ring-2;
+  }
+  .math-pane__var-name {
+    @apply text-app-accent shrink-0 font-semibold;
+  }
+  .math-pane__var-name--function {
+    @apply text-fuchsia-500;
+  }
+  .math-pane__var-value {
+    @apply text-app-text ml-auto min-w-0 truncate text-right;
+  }
+  .math-pane__examples {
+    @apply m-0 mt-1 flex list-none flex-col p-0;
+  }
+  .math-pane__example {
+    @apply hover:bg-app-hover focus-visible:ring-app-accent/40 flex w-full flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-left outline-none transition-colors duration-200 focus-visible:ring-2;
+  }
+  .math-pane__example-label {
+    @apply font-description text-app-text text-[12px];
+  }
+  .math-pane__example-line {
+    @apply text-app-accent font-mono text-[11.5px];
+  }
+  .math-pane__tips {
+    @apply m-0 mt-1 flex list-none flex-col gap-2 p-0;
+  }
+  .math-pane__tip {
+    @apply font-description text-app-dim flex flex-wrap items-center gap-1.5 text-[12px];
+  }
+  .math-pane__tip-keys {
+    @apply text-app-text inline-flex items-center gap-0.5 font-medium;
+  }
+  .math-pane__credit {
+    @apply text-app-dim hover:text-app-accent mt-auto inline-flex items-center gap-1 text-[11px] no-underline transition-colors duration-200;
+  }
+
+  /* ── Suggestions (Ctrl+Space / Ctrl+S) ───────────────────────────── */
+  .math-pane__suggest {
+    @apply bg-app-panel border-app-border-mid absolute z-40 flex w-80 flex-col overflow-hidden rounded-lg border font-sans shadow-xl whitespace-normal;
+  }
+  .math-pane__suggest-list {
+    @apply m-0 max-h-56 list-none overflow-y-auto p-1;
+  }
+  .math-pane__suggest-item {
+    @apply relative flex h-7 cursor-pointer items-center gap-2 rounded-md px-2 font-mono text-[12px];
+  }
+  /* Slides between rows (motion layoutId). */
+  .math-pane__suggest-highlight {
+    @apply bg-app-selected absolute inset-0 rounded-md;
+  }
+  .math-pane__suggest-kind {
+    @apply bg-app-hover text-app-dim relative inline-flex size-4.5 shrink-0 items-center justify-center rounded text-[10px] font-semibold;
+  }
+  .math-pane__suggest-kind--value {
+    @apply bg-app-accent/15 text-app-accent;
+  }
+  .math-pane__suggest-kind--function {
+    @apply bg-fuchsia-500/15 text-fuchsia-500;
+  }
+  .math-pane__suggest-kind--constant {
+    @apply bg-amber-500/15 text-amber-500;
+  }
+  .math-pane__suggest-kind--unit {
+    @apply bg-app-success/15 text-app-success;
+  }
+  .math-pane__suggest-name {
+    @apply text-app-bright relative min-w-0 truncate;
+  }
+  .math-pane__suggest-parens {
+    @apply text-app-dim;
+  }
+  .math-pane__suggest-match {
+    @apply text-app-accent bg-transparent font-bold;
+  }
+  .math-pane__suggest-detail {
+    @apply text-app-dim relative ml-auto shrink-0 truncate pl-2 font-sans text-[11px];
+  }
+  .math-pane__suggest-empty {
+    @apply text-app-dim m-0 px-3 py-2 text-[12px];
+  }
+  .math-pane__suggest-doc {
+    @apply border-app-border flex flex-col gap-1 border-t px-3 py-2;
+  }
+  .math-pane__suggest-syntax {
+    @apply text-app-accent font-mono text-[11.5px] font-semibold;
+  }
+  .math-pane__suggest-description {
+    @apply text-app-text m-0 line-clamp-3 text-[11.5px] leading-snug;
+  }
+  .math-pane__suggest-example {
+    @apply text-app-dim m-0 font-mono text-[11px];
+  }
+  .math-pane__suggest-footer {
+    @apply border-app-border text-app-dim flex items-center gap-1 border-t px-3 py-1.5 text-[10.5px];
+  }
+
+  .math-pane__live {
+    @apply sr-only;
+  }
+}

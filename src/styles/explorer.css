@@ -132,8 +132,10 @@
   @apply h-9 gap-1 pr-1.5 pl-3 pointer-coarse:h-auto pointer-coarse:min-h-11 pointer-coarse:flex-wrap pointer-coarse:gap-y-1 pointer-coarse:py-1;
 }
 /* Brand mark in place of a text label: 20px, 24px on touch. */
+/* Never narrower than the logo: the toolbar gives way (see useHeaderTier)
+   instead of sliding over it. */
 .explorer-header__title {
-  @apply flex items-center;
+  @apply flex min-w-fit items-center;
 }
 .explorer-header__logo {
   @apply size-5 shrink-0 pointer-coarse:size-6;
