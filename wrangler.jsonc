@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "note-editor",
+  "name": "note",
   "compatibility_date": "2025-11-01",
   "routes": [{ "pattern": "note.wauxstudio.men", "custom_domain": true }],
   "assets": {
