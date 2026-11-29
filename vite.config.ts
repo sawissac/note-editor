@@ -49,7 +49,7 @@ function bentoPwa(): Plugin[] {
       // Monaco's TS worker and PDFium wasm are several MB each.
       maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
       navigateFallback: "/index.html",
-      navigateFallbackDenylist: [/^\/(robots\.txt|sitemap\.xml)$/],
+      navigateFallbackDenylist: [/^\/(robots\.txt|sitemap\.xml)$/, /^\/api\//],
       cleanupOutdatedCaches: true,
       runtimeCaching: [
         {
@@ -193,6 +193,41 @@ function nonBlockingEntryCss(): Plugin {
   };
 }
 
+/**
+ * `pnpm dev` has no Worker, so the dev server answers `/api/preview` itself
+ * with the same handler the Worker uses (worker/preview.ts — plain Web APIs,
+ * so it runs under Node as well).
+ */
+function bentoPreviewApi(): Plugin {
+  return {
+    name: "bento-preview-api",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/api/preview", async (req, res) => {
+        try {
+          const { handlePreview } = (await server.ssrLoadModule(
+            "/worker/preview.ts",
+          )) as typeof import("./worker/preview");
+          const headers = new Headers();
+          for (const [key, value] of Object.entries(req.headers)) {
+            if (typeof value === "string") headers.set(key, value);
+          }
+          const url = new URL(req.originalUrl ?? req.url ?? "/", "http://localhost");
+          const response = await handlePreview(
+            new Request(url, { method: req.method, headers }),
+          );
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => res.setHeader(key, value));
+          res.end(Buffer.from(await response.arrayBuffer()));
+        } catch (error) {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ error: (error as Error).message }));
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
   const rawUrl =
@@ -210,6 +245,7 @@ export default defineConfig(({ mode }) => {
       bentoSeo(siteUrl, indexable),
       nonBlockingEntryCss(),
       bentoPwa(),
+      bentoPreviewApi(),
     ],
     resolve: {
       alias: { "@": path.resolve(import.meta.dirname, "src") },

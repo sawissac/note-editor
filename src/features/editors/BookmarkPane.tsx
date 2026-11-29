@@ -1708,7 +1708,7 @@ function BookmarkDialog({
               {editing ? "Edit bookmark" : "Add bookmark"}
             </DialogTitle>
             <DialogDescription className="bookmark-dialog__subtitle">
-              Saved in this file. Previews are fetched through microlink.io.
+              Saved in this file. Previews are read from the site by this app.
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="bookmark-dialog__body">
