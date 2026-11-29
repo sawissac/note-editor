@@ -9,7 +9,14 @@ export function loadKatex(): Promise<Katex> {
   loading ??= Promise.all([
     import("katex"),
     import("katex/dist/katex.min.css"),
-  ]).then(([module]) => module.default);
+  ])
+    .then(([module]) => module.default)
+    .catch((error: unknown) => {
+      // Offline or a stale deploy: forget the failure so a later render
+      // tries again; until then formulas show as source.
+      loading = null;
+      throw error;
+    });
   return loading;
 }
 
@@ -18,9 +25,14 @@ export function useKatex(): Katex | null {
   const [katex, setKatex] = React.useState<Katex | null>(null);
   React.useEffect(() => {
     let live = true;
-    void loadKatex().then((k) => {
-      if (live) setKatex(() => k);
-    });
+    loadKatex().then(
+      (k) => {
+        if (live) setKatex(() => k);
+      },
+      () => {
+        // TexView keeps showing the LaTeX source.
+      },
+    );
     return () => {
       live = false;
     };

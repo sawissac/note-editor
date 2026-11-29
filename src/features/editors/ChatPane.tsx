@@ -5,7 +5,6 @@ import {
   IconCopy,
   IconFileText,
   IconKey,
-  IconMessageChatbot,
   IconPlayerStopFilled,
   IconRefresh,
   IconSend2,
@@ -27,6 +26,8 @@ import {
   serializeChat,
 } from "@/lib/chat-doc";
 import { listModels, streamChat } from "@/lib/chat-providers";
+import { ChatArt } from "@/components/empty-art";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import * as ui from "@/lib/ui-styles";
@@ -499,15 +500,23 @@ export default function ChatPane({
                 className="chat-pane__empty"
                 data-testid="chat-pane-empty-message"
               >
-                <IconMessageChatbot
-                  aria-hidden
-                  className="chat-pane__empty-icon"
-                />
-                <p className="chat-pane__empty-text">
-                  Chat with {providerInfo(doc.provider).label} ·{" "}
-                  {doc.model || "pick a model"}. The conversation is saved in
-                  this file; your key stays in its key file.
-                </p>
+                <EmptyState
+                  art={<ChatArt />}
+                  title={`Ask ${providerInfo(doc.provider).label} anything`}
+                  tips={
+                    coarse
+                      ? [{ icon: IconFileText, label: "Saved in this file" }]
+                      : [
+                          { keys: "⌘/Ctrl ↵", label: "Send" },
+                          { keys: "↵", label: "New line" },
+                          { icon: IconFileText, label: "Saved in this file" },
+                        ]
+                  }
+                >
+                  Talking to {doc.model || "the model you pick"}. The whole
+                  conversation is saved in this file, so you can close it and
+                  pick up later — your API key stays in its own key file.
+                </EmptyState>
               </div>
             ) : null}
 

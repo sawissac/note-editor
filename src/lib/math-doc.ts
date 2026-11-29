@@ -14,9 +14,86 @@ import { all, create, type MathNode } from "mathjs";
 
 const math = create(all, { number: "number" });
 
-// Keep the shared instance intact: an expression could otherwise replace a
-// built-in (`import`) or define a unit that then exists in every file.
 const parse = math.parse;
+/** Most cells a matrix or range may have before evaluation refuses it. */
+const MAX_CELLS = 1_000_000;
+
+class TooBigError extends Error {}
+
+/** Product of the sizes in `args` (`ones(3, 4)`, `zeros([3, 4])`). */
+function requestedCells(args: unknown[]): number {
+  let cells = 1;
+  for (const arg of args) {
+    const value =
+      arg && typeof (arg as { toArray?: unknown }).toArray === "function"
+        ? (arg as { toArray: () => unknown }).toArray()
+        : arg;
+    const sizes = Array.isArray(value) ? value.flat(Infinity) : [value];
+    for (const size of sizes) {
+      const n = Number(size);
+      if (Number.isFinite(n) && n > 0) cells *= n;
+      else if (!Number.isFinite(n) && typeof size !== "string") return Infinity;
+    }
+  }
+  return cells;
+}
+
+/**
+ * Refuses a range that would hold millions of values (`1:1e9`,
+ * `range(0, 1e9)`) before it is built. Its bounds are evaluated on their
+ * own first — they are cheap — so names from the scope work too.
+ */
+function guardRanges(node: MathNode, scope: Map<string, unknown>) {
+  const bounds = (parts: (MathNode | undefined)[]) => {
+    const values = parts.map((part) =>
+      part ? part.compile().evaluate(new Map(scope)) : undefined,
+    );
+    const [start, end, step = 1] = values as number[];
+    if ([start, end, step].every((v) => typeof v === "number")) {
+      if (step === 0 || Math.abs((end - start) / step) > MAX_CELLS) {
+        throw tooBig();
+      }
+    }
+  };
+  node.traverse((child) => {
+    if (child.type === "RangeNode") {
+      const r = child as unknown as {
+        start: MathNode;
+        end: MathNode;
+        step: MathNode | null;
+      };
+      bounds([r.start, r.end, r.step ?? undefined]);
+    } else if (
+      child.type === "FunctionNode" &&
+      (child as unknown as { fn: { name?: string } }).fn.name === "range"
+    ) {
+      bounds((child as unknown as { args: MathNode[] }).args);
+    }
+  });
+}
+
+const tooBig = () =>
+  new TooBigError("Too big — over a million values would freeze the page");
+
+/**
+ * Wraps a matrix builder so a request for millions of cells
+ * (`ones(10000, 10000)`) fails fast instead of freezing or crashing the tab.
+ */
+function guardSize<F extends (...args: never[]) => unknown>(fn: F): F {
+  return ((...args: never[]) => {
+    if (requestedCells(args) > MAX_CELLS) throw tooBig();
+    return fn(...args);
+  }) as F;
+}
+
+const unguarded = {
+  ones: math.ones,
+  zeros: math.zeros,
+  identity: math.identity,
+};
+
+// Keep the shared instance intact (`import` could replace a built-in,
+// `createUnit` would leak into every file) and keep evaluation bounded.
 math.import(
   {
     import: () => {
@@ -25,6 +102,9 @@ math.import(
     createUnit: () => {
       throw new Error("createUnit is disabled in .math files");
     },
+    ones: guardSize(unguarded.ones as never),
+    zeros: guardSize(unguarded.zeros as never),
+    identity: guardSize(unguarded.identity as never),
   },
   { override: true },
 );
@@ -45,10 +125,26 @@ export type MathAnswer = {
   value: unknown;
 };
 
+/**
+ * A curve to draw: `f(x) = …` (a one-parameter function) or any line that
+ * uses an undefined `x` (`sin(x) * x`, `y = 2x + 1`).
+ */
+export type GraphCurve = {
+  /** 0-based line that defines it. */
+  line: number;
+  /** What it is called on the legend: `f`, `y`. */
+  name: string;
+  /** The line as written (`f(x) = x^2 + 1`, `y = sin(x)`). */
+  label: string;
+  /** y for an x; NaN where it is undefined (gaps, poles, complex). */
+  fn: (x: number) => number;
+};
+
 export type LineResult =
   | { type: "none" }
-  | { type: "value"; answer: MathAnswer }
-  | { type: "error"; message: string };
+  | { type: "value"; answer: MathAnswer; curve?: GraphCurve }
+  | { type: "graph"; curve: GraphCurve }
+  | ({ type: "error" } & MathError);
 
 export type ScopeEntry = {
   name: string;
@@ -68,6 +164,8 @@ export type BlockTotal = {
 
 export type MathRun = {
   lines: LineResult[];
+  /** Every drawable line, in file order. */
+  curves: GraphCurve[];
   scope: ScopeEntry[];
   /** One per block, in order. */
   blocks: BlockTotal[];
@@ -145,6 +243,191 @@ function cleanError(error: unknown) {
   return message.replace(/\s*\(char \d+\)\s*$/, "") || "Invalid expression";
 }
 
+/** A one-click repair offered next to an error. */
+export type MathFix =
+  | { kind: "replace"; label: string; from: string; to: string }
+  | { kind: "append"; label: string; text: string };
+
+export type MathError = {
+  /** Plain-words message shown after the line. */
+  message: string;
+  /** What to do about it, when there is something to say. */
+  hint?: string;
+  fix?: MathFix;
+  /** math.js's own wording, for the tooltip. */
+  detail: string;
+};
+
+/** Edit distance, capped: enough to spot a typo (`prise` → `price`). */
+function distance(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cur = row[j];
+      row[j] = Math.min(
+        row[j] + 1,
+        row[j - 1] + 1,
+        prev + (a[i - 1].toLowerCase() === b[j - 1].toLowerCase() ? 0 : 1),
+      );
+      prev = cur;
+    }
+  }
+  return row[b.length];
+}
+
+/** The closest of `names` to `word` (a typo away), or null. */
+function closest(word: string, names: Iterable<string>) {
+  const limit = word.length <= 3 ? 1 : 2;
+  let best: string | null = null;
+  let bestDistance = limit + 1;
+  for (const name of names) {
+    if (name === word) continue;
+    // A name that extends or trims the typo (`sqr` → sqrt) wins ties.
+    const prefix = name.startsWith(word) || word.startsWith(name);
+    const d = distance(word, name) - (prefix ? 0.5 : 0);
+    if (d < bestDistance) {
+      best = name;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
+/** Built-in function names, for "did you mean" on an unknown call. */
+let functionNames: string[] | null = null;
+function builtInFunctions() {
+  functionNames ??= Object.keys(math).filter(
+    (k) =>
+      /^[a-z][A-Za-z0-9]*$/.test(k) && typeof (math as never)[k] === "function",
+  );
+  return functionNames;
+}
+
+const CONSTANT_NAMES = ["pi", "e", "tau", "phi", "i", "Infinity", "NaN"];
+
+/**
+ * math.js's error in plain words, with a hint and — for a typo or a missing
+ * bracket — a fix that can be applied with one click.
+ */
+function explainError(
+  error: unknown,
+  code: string,
+  names: Iterable<string>,
+): MathError {
+  const detail = cleanError(error);
+  if (error instanceof RangeError && /call stack/i.test(error.message)) {
+    return {
+      message: "This keeps calling itself forever",
+      hint: "A function that uses itself needs a case that stops.",
+      detail,
+    };
+  }
+  if (error instanceof TooBigError) {
+    return {
+      message: detail,
+      hint: "Try fewer rows or a smaller range.",
+      detail,
+    };
+  }
+  let m = /^Undefined symbol (\S+)$/.exec(detail);
+  if (m) {
+    const name = m[1];
+    const match =
+      closest(name, names) ??
+      closest(name, CONSTANT_NAMES) ??
+      closest(name, builtInFunctions());
+    return {
+      message: `Unknown name “${name}”`,
+      hint: match ? undefined : `Name it on a line above: ${name} = …`,
+      fix: match
+        ? { kind: "replace", label: `Use ${match}`, from: name, to: match }
+        : undefined,
+      detail,
+    };
+  }
+  m = /^Undefined function (\S+)$/.exec(detail);
+  if (m) {
+    const name = m[1];
+    const match = closest(name, [...names, ...builtInFunctions()]);
+    return {
+      message: `No function called “${name}”`,
+      hint: match ? undefined : `Define it first: ${name}(x) = …`,
+      fix: match
+        ? { kind: "replace", label: `Use ${match}`, from: name, to: match }
+        : undefined,
+      detail,
+    };
+  }
+  if (/^Parenthesis \) expected/.test(detail)) {
+    const open = (code.match(/\(/g) ?? []).length;
+    const close = (code.match(/\)/g) ?? []).length;
+    const missing = Math.max(1, open - close);
+    return {
+      message:
+        missing === 1 ? "Missing a closing )" : `Missing ${missing} closing )`,
+      fix: {
+        kind: "append",
+        label: `Add ${")".repeat(missing)}`,
+        text: ")".repeat(missing),
+      },
+      detail,
+    };
+  }
+  if (/\] expected/.test(detail)) {
+    return {
+      message: "Missing a closing ]",
+      fix: { kind: "append", label: "Add ]", text: "]" },
+      detail,
+    };
+  }
+  if (/^Unexpected end of expression/.test(detail)) {
+    return {
+      message: "The line stops too soon",
+      hint: "Finish the sum after the last sign.",
+      detail,
+    };
+  }
+  if (/^Units do not match/.test(detail)) {
+    return {
+      message: "These units can't be mixed",
+      hint: "Use units of the same kind, like km and mile.",
+      detail,
+    };
+  }
+  m = /^Too (many|few) arguments in function (\S+) \(expected: (\d+)/.exec(
+    detail,
+  );
+  if (m) {
+    const n = Number(m[3]);
+    return {
+      message: `${m[2]} takes ${n} ${n === 1 ? "value" : "values"}`,
+      hint:
+        m[1] === "many" ? "Remove the extra ones." : "Add the missing ones.",
+      detail,
+    };
+  }
+  m = /^Cannot convert "(.*)" to a number$/.exec(detail);
+  if (m) return { message: `“${m[1]}” is text, not a number`, detail };
+  m = /^Unexpected type of argument in function (\S+)/.exec(detail);
+  if (m) {
+    return { message: `${m[1]} can't use this kind of value`, detail };
+  }
+  if (/^(Value expected|Unexpected operator)/.test(detail)) {
+    return {
+      message: "Two signs in a row",
+      hint: "Put a number or name between them.",
+      detail,
+    };
+  }
+  if (/^Unexpected/.test(detail)) {
+    return { message: "Something here doesn't read as math", detail };
+  }
+  return { message: detail, detail };
+}
+
 const ADDABLE = new Set(["number", "BigNumber", "Fraction", "Unit", "Complex"]);
 
 /** A block whose answers cannot be added up (cm + kg). */
@@ -184,6 +467,82 @@ function toAnswer(
   return formatted ? { ...formatted, label, echo, value } : null;
 }
 
+/** A math.js result as a plain number for plotting; NaN when it is not one. */
+function toPlotNumber(value: unknown): number {
+  if (typeof value === "number") return value;
+  switch (math.typeOf(value)) {
+    case "BigNumber":
+    case "Fraction":
+      return math.number(value as never) as number;
+    case "Complex": {
+      const { re, im } = value as { re: number; im: number };
+      return Math.abs(im) < 1e-12 ? re : NaN;
+    }
+    case "boolean":
+      return value ? 1 : 0;
+    default:
+      return NaN;
+  }
+}
+
+/** The curve of `f(x) = …`, calling the function math.js built. */
+function functionCurve(
+  value: unknown,
+  name: string,
+  label: string,
+  line: number,
+): GraphCurve | undefined {
+  if (typeof value !== "function") return undefined;
+  const f = value as (x: number) => unknown;
+  return {
+    line,
+    name,
+    label,
+    fn: (x) => {
+      try {
+        return toPlotNumber(f(x));
+      } catch {
+        return NaN;
+      }
+    },
+  };
+}
+
+/**
+ * The curve of a line that uses `x` (`x^2 - 4`, `y = sin(x)`): evaluated
+ * with the names defined above it and `x` filled in.
+ */
+function expressionCurve(
+  node: MathNode,
+  scope: Map<string, unknown>,
+  label: string,
+  line: number,
+): GraphCurve | null {
+  const assign = node as unknown as { object?: MathNode; value?: MathNode };
+  const isAssign =
+    node.type === "AssignmentNode" && assign.object?.type === "SymbolNode";
+  const body = isAssign ? assign.value! : node;
+  if (body.type === "FunctionAssignmentNode") return null;
+  const name = isAssign
+    ? (assign.object as unknown as { name: string }).name
+    : "y";
+  const compiled = body.compile();
+  const local = new Map(scope);
+  return {
+    line,
+    name,
+    label,
+    fn: (x) => {
+      local.set("x", x);
+      try {
+        return toPlotNumber(compiled.evaluate(local));
+      } catch {
+        return NaN;
+      }
+    },
+  };
+}
+
 /** Evaluates every line of a `.math` file, top to bottom. */
 export function runMath(text: string): MathRun {
   const lines = text.split("\n");
@@ -191,6 +550,7 @@ export function runMath(text: string): MathRun {
   const assigned = new Map<string, number>();
   const results: LineResult[] = [];
   const blocks: BlockTotal[] = [];
+  const curves: GraphCurve[] = [];
   let ans: unknown = undefined;
   let sum: unknown = null;
   let blockStart = 0;
@@ -223,8 +583,10 @@ export function runMath(text: string): MathRun {
     if (!assigned.has("total")) {
       scope.set("total", sum === null || sum === MIXED ? 0 : sum);
     }
+    let node: MathNode | null = null;
     try {
-      const node = parse(code);
+      node = parse(code);
+      guardRanges(node, scope);
       const value = node.compile().evaluate(scope);
       let label = "answer";
       let echo = false;
@@ -246,13 +608,34 @@ export function runMath(text: string): MathRun {
         echo = true;
       }
       const answer = toAnswer(value, label, echo);
-      results.push(answer ? { type: "value", answer } : { type: "none" });
+      const fnNode = node as unknown as { params?: string[]; name?: string };
+      const curve =
+        node.type === "FunctionAssignmentNode" && fnNode.params?.length === 1
+          ? functionCurve(value, fnNode.name ?? "f", code, index)
+          : undefined;
+      if (curve) curves.push(curve);
+      results.push(
+        answer ? { type: "value", answer, curve } : { type: "none" },
+      );
       if (answer && math.typeOf(value) !== "function") {
         ans = value;
         if (!usesName(node, "total")) sum = addInto(sum, value);
       }
     } catch (error) {
-      results.push({ type: "error", message: cleanError(error) });
+      // `sin(x)` with no `x` defined is a curve, not a mistake.
+      const curve =
+        node && !scope.has("x") && /Undefined symbol x$/.test(String(error))
+          ? expressionCurve(node, scope, code, index)
+          : null;
+      if (curve) {
+        curves.push(curve);
+        results.push({ type: "graph", curve });
+      } else {
+        results.push({
+          type: "error",
+          ...explainError(error, code, scope.keys()),
+        });
+      }
     }
   });
   closeBlock(lines.length - 1);
@@ -269,7 +652,7 @@ export function runMath(text: string): MathRun {
     });
   }
   entries.sort((a, b) => a.line - b.line);
-  return { lines: results, scope: entries, blocks };
+  return { lines: results, scope: entries, blocks, curves };
 }
 
 /* ── Syntax colouring ─────────────────────────────────────────────── */
@@ -391,6 +774,7 @@ export function withAnswers(text: string, run: MathRun = runMath(text)) {
   return lines
     .map((line, i) => {
       const result = run.lines[i];
+      if (result?.type === "graph") return `${line.trimEnd()}  // graph`;
       if (result?.type !== "value") return line;
       const base = line.trimEnd();
       return `${base.padEnd(width)}  // ${result.answer.label}: ${result.answer.copy}`;
@@ -625,7 +1009,19 @@ function answerTex(answer: MathAnswer): string {
 }
 
 /** One expression line as an `align*` row: `lhs &= rhs = answer`. */
-function lineTex(code: string, result: LineResult): string | null {
+/**
+ * One line's LaTeX, split where the rows line up: `left = right`. Kept as
+ * two parts so the alignment `&` is only ever added by the caller — a
+ * matrix's own `&` column separators must survive the inline form.
+ */
+type TexRow = { left: string; right: string | null };
+
+/** The row inside an `aligned` environment: `left &= right`. */
+function alignedRow(row: TexRow) {
+  return row.right === null ? `${row.left} &` : `${row.left} &= ${row.right}`;
+}
+
+function lineTex(code: string, result: LineResult): TexRow | null {
   let node: MathNode;
   try {
     node = parse(code);
@@ -639,16 +1035,19 @@ function lineTex(code: string, result: LineResult): string | null {
     const assign = node as unknown as { object: MathNode; value: MathNode };
     const rhs = nodeTex(assign.value);
     const tail = shown && !answer!.echo && shown !== rhs ? ` = ${shown}` : "";
-    return `${nodeTex(assign.object)} &= ${rhs}${tail}`;
+    return { left: nodeTex(assign.object), right: `${rhs}${tail}` };
   }
   if (node.type === "FunctionAssignmentNode") {
     // `\mathrm{f}\left(x\right)=…` — split at the first `=` to align it.
     const tex = nodeTex(node);
     const at = tex.indexOf("=");
-    return at > 0 ? `${tex.slice(0, at)} &= ${tex.slice(at + 1)}` : `${tex} &`;
+    return at > 0
+      ? { left: tex.slice(0, at), right: tex.slice(at + 1) }
+      : { left: tex, right: null };
   }
   const tex = nodeTex(node);
-  return shown && shown !== tex ? `${tex} &= ${shown}` : `${tex} &`;
+  if (result.type === "graph") return { left: "y", right: tex };
+  return { left: tex, right: shown && shown !== tex ? shown : null };
 }
 
 /** The file in reading order: headings, prose notes, runs of math rows. */
@@ -696,7 +1095,8 @@ export function latexParts(text: string, run: MathRun): LatexPart[] {
       rows.push(`% could not read: ${expr}`);
       return;
     }
-    rows.push(note ? `${row} && \\text{${escapeTex(note)}}` : row);
+    const aligned = alignedRow(row);
+    rows.push(note ? `${aligned} && \\text{${escapeTex(note)}}` : aligned);
   });
   flush();
   return parts;
@@ -743,12 +1143,8 @@ export function lineLatex(line: string, result: LineResult): string | null {
   const expr = sugar(splitComment(line).code).trim();
   if (!expr) return null;
   const row = lineTex(expr, result);
-  return row === null
-    ? null
-    : row
-        .replace(/\s*&&\s*/g, "\\quad ")
-        .replace(/\s*&\s*/g, " ")
-        .trim();
+  if (!row) return null;
+  return row.right === null ? row.left : `${row.left} = ${row.right}`;
 }
 
 /** Backslash-escapes characters Markdown would read as formatting. */

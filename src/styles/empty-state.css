@@ -1,0 +1,340 @@
+/* EmptyState — BEM blocks `empty-state` (the "nothing here yet" screen) and
+ * `empty-art` (its looping SVG illustrations). Imported from
+ * `src/index.css`, so `@apply` resolves the app-* theme.
+ *
+ * Art timeline: `<Frame>` (src/components/empty-art.tsx) replays the scene
+ * every round by remounting it. Inside a round each part plays its enter
+ * animation once at `--delay`, holds, then fades out at `--out` — the art
+ * sets `--out` so parts leave in reverse order of arrival. Parts without
+ * `--out` never leave (99s). Enter and leave are separate animations, so
+ * the leave only touches opacity and keeps the part's resting transform.
+ * Under "reduce motion" there are no rounds and no animations: each part
+ * sits in its finished, resting state. */
+
+@keyframes empty-art-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+@keyframes empty-art-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes empty-art-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+/* Ends tilted: the note rests at -3deg. */
+@keyframes empty-art-land {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-8deg) scale(1.08);
+  }
+  to {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes empty-art-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes empty-art-mark {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+/* Glides in from the corner, then "clicks" (a quick squeeze). */
+@keyframes empty-art-cursor {
+  0% {
+    opacity: 0;
+    transform: translate(18px, 16px);
+  }
+  20% {
+    opacity: 1;
+  }
+  65% {
+    transform: none;
+  }
+  80% {
+    transform: scale(0.85);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes empty-art-scan {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  90% {
+    opacity: 1;
+    transform: translateX(144px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(144px);
+  }
+}
+/* Hops along five values, overshoots back and lands on the third. */
+@keyframes empty-art-hop {
+  0%,
+  10% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(28px);
+  }
+  40% {
+    transform: translateX(56px);
+  }
+  55% {
+    transform: translateX(84px);
+  }
+  70% {
+    transform: translateX(112px);
+  }
+  88% {
+    transform: translateX(56px) scale(1.12);
+  }
+  100% {
+    transform: translateX(56px);
+  }
+}
+@keyframes empty-art-count {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes empty-art-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes empty-art-bounce {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes empty-art-bob {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes empty-art-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@layer components {
+  /* ── empty-state ──────────────────────────────────────────────────── */
+  .empty-state {
+    --empty-ink: var(--app-accent);
+    --empty-soft: var(--app-accent-faint);
+    --empty-line: var(--app-border-mid);
+    --empty-card: var(--app-panel);
+    --empty-bright: var(--app-bright);
+    @apply flex w-full flex-col items-center gap-2 px-6 py-8 text-center;
+  }
+  /* On an always-white stage (canvas, graph): fixed light colours. */
+  .empty-state--paper {
+    /* sky-500, slate-300: literal so they need no theme variable. */
+    --empty-ink: #0ea5e9;
+    --empty-soft: rgb(14 165 233 / 0.14);
+    --empty-line: #cbd5e1;
+    --empty-card: #ffffff;
+    --empty-bright: #1e293b;
+  }
+  .empty-state__art {
+    @apply mb-2 w-40;
+  }
+  .empty-state__title {
+    @apply font-title text-app-bright m-0 text-[14px] font-semibold;
+  }
+  .empty-state__text {
+    @apply font-description text-app-dim m-0 max-w-sm text-[12.5px] leading-relaxed;
+  }
+  .empty-state__actions {
+    @apply mt-2 flex flex-wrap justify-center gap-1.5;
+  }
+  .empty-state__tips {
+    @apply m-0 mt-3 flex list-none flex-wrap justify-center gap-x-3 gap-y-1 p-0;
+  }
+  .empty-state__tip {
+    @apply text-app-dim inline-flex items-center gap-1 text-[11px] opacity-80;
+  }
+  .empty-state__tip-icon {
+    @apply size-3.5 shrink-0;
+  }
+  .empty-state__kbd {
+    @apply border-app-border bg-app-panel text-app-text rounded border px-1 font-mono text-[10.5px];
+  }
+  .empty-state__code {
+    @apply bg-app-hover text-app-accent rounded px-1 font-mono text-[11.5px];
+  }
+  .empty-state--paper .empty-state__title {
+    @apply text-slate-800;
+  }
+  .empty-state--paper .empty-state__text {
+    @apply text-slate-500;
+  }
+  .empty-state--paper .empty-state__tip {
+    @apply text-slate-400;
+  }
+  .empty-state--paper .empty-state__kbd {
+    @apply border-slate-200 bg-white text-slate-600;
+  }
+  .empty-state--compact {
+    @apply gap-1.5 px-4 py-5;
+  }
+  .empty-state--compact .empty-state__art {
+    @apply mb-1 w-28;
+  }
+  .empty-state--compact .empty-state__title {
+    @apply text-[13px];
+  }
+  .empty-state--compact .empty-state__text {
+    @apply text-[12px];
+  }
+
+  /* ── empty-art ────────────────────────────────────────────────────── */
+  .empty-art {
+    @apply block h-auto w-full overflow-visible;
+  }
+  .empty-art__part {
+    @apply origin-center [transform-box:fill-box];
+  }
+  .empty-art__part--slide {
+    animation:
+      empty-art-slide 0.5s var(--motion-ease-standard) var(--delay, 0s) both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply motion-reduce:animate-none;
+  }
+  .empty-art__part--drop {
+    animation:
+      empty-art-drop 0.5s var(--motion-ease-spring) var(--delay, 0s) both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply motion-reduce:animate-none;
+  }
+  .empty-art__part--pop {
+    animation:
+      empty-art-pop 0.45s var(--motion-ease-spring) var(--delay, 0s) both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply motion-reduce:animate-none;
+  }
+  .empty-art__part--land {
+    animation:
+      empty-art-land 0.6s var(--motion-ease-spring) var(--delay, 0s) both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply motion-reduce:-rotate-3 motion-reduce:animate-none;
+  }
+  .empty-art__part--draw {
+    animation:
+      empty-art-draw 0.6s var(--motion-ease-standard) var(--delay, 0s) both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply [stroke-dasharray:1] motion-reduce:animate-none;
+  }
+  .empty-art__part--mark {
+    animation:
+      empty-art-mark 0.35s var(--motion-ease-standard) var(--delay, 0s) both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply origin-left motion-reduce:animate-none;
+  }
+  /* Scales from the pointer's tip, so the "click" squeezes toward it. */
+  .empty-art__part--cursor {
+    animation:
+      empty-art-cursor 1.1s var(--motion-ease-standard) var(--delay, 0s) both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply origin-top-left motion-reduce:animate-none;
+  }
+  .empty-art__part--hop {
+    animation:
+      empty-art-hop 2.4s var(--motion-ease-standard) var(--delay, 0s) both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply motion-reduce:translate-x-14 motion-reduce:animate-none;
+  }
+  /* Loops: periods divide the 4s round, so a replay never jumps. */
+  .empty-art__part--bounce {
+    animation:
+      empty-art-bounce 0.8s ease-in-out var(--delay, 0s) infinite both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply motion-reduce:animate-none;
+  }
+  .empty-art__part--bob {
+    animation:
+      empty-art-bob 2s ease-in-out var(--delay, 0s) infinite both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply motion-reduce:animate-none;
+  }
+  .empty-art__part--scan {
+    @apply animate-[empty-art-scan_1.6s_linear_var(--delay,0s)_both] motion-reduce:animate-none motion-reduce:opacity-0;
+  }
+  .empty-art__part--count {
+    @apply animate-[empty-art-count_4s_linear_infinite] [stroke-dasharray:1] motion-reduce:animate-none;
+  }
+  /* Pivots on the hand's inner end (the dial's centre). */
+  .empty-art__part--spin {
+    @apply origin-bottom animate-[empty-art-spin_4s_linear_infinite] motion-reduce:animate-none;
+  }
+
+  .empty-art__card {
+    @apply fill-(--empty-card) stroke-(--empty-line) [stroke-width:1.25];
+  }
+  .empty-art__fill {
+    @apply fill-(--empty-soft) stroke-(--empty-ink) [stroke-width:1.25];
+  }
+  .empty-art__soft {
+    @apply fill-(--empty-soft);
+  }
+  .empty-art__line {
+    @apply stroke-(--empty-line) [stroke-width:3] [stroke-linecap:round];
+  }
+  .empty-art__line--faint {
+    @apply opacity-60;
+  }
+  .empty-art__ink {
+    @apply fill-none stroke-(--empty-ink) [stroke-width:2.5] [stroke-linecap:round] [stroke-linejoin:round];
+  }
+  .empty-art__ring {
+    @apply fill-none stroke-(--empty-ink) [stroke-width:2];
+  }
+  .empty-art__track {
+    @apply fill-none stroke-(--empty-line) [stroke-width:5] opacity-50;
+  }
+  /* A sticky note: tinted paper. */
+  .empty-art__note {
+    @apply fill-(--empty-soft) stroke-(--empty-line) [stroke-width:1.25];
+  }
+  /* Dashed selection frame around a picked shape. */
+  .empty-art__select {
+    @apply fill-none stroke-(--empty-ink) [stroke-width:1.25] [stroke-dasharray:4_3];
+  }
+  .empty-art__pointer {
+    @apply fill-(--empty-card) stroke-(--empty-bright) [stroke-width:1.5] [stroke-linejoin:round];
+  }
+  .empty-art__dot {
+    @apply fill-(--empty-ink);
+  }
+}

@@ -48,6 +48,10 @@
   .math-pane__dot--error {
     @apply bg-app-error;
   }
+  /* Coloured inline to match its curve. */
+  .math-pane__dot--graph {
+    @apply ring-app-editor ring-2;
+  }
   /* Spans the block around the caret; motion slides it between blocks. */
   .math-pane__block-bar {
     @apply bg-app-accent pointer-events-none absolute top-0 right-0 w-[2px] rounded-full;
@@ -147,11 +151,27 @@
   .math-pane__value {
     @apply bg-app-accent/10 text-app-accent hover:bg-app-accent/20 hover:ring-app-accent/30 active:bg-app-accent/25 pointer-events-auto relative inline-flex h-5 cursor-copy items-center rounded-md px-1.5 font-semibold ring-1 ring-transparent transition-[background-color,box-shadow] duration-200;
   }
+  .math-pane__value-swatch {
+    @apply mr-1 inline-block h-1 w-2.5 rounded-full;
+  }
+  /* `// graph: drawn` — opens the graph. */
+  .math-pane__graph-chip {
+    @apply bg-app-hover text-app-text hover:bg-app-selected pointer-events-auto inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200;
+  }
+  .math-pane__graph-glyph {
+    @apply h-2.5 w-5 fill-none [stroke-linecap:round] [stroke-width:2];
+  }
+  .math-pane__value--failed {
+    @apply bg-app-error/10 text-app-error ring-app-error/30;
+  }
   .math-pane__value--copied {
     @apply bg-app-success/15 text-app-success ring-app-success/30;
   }
   .math-pane__copied {
     @apply bg-app-success text-app-on-solid pointer-events-none absolute -top-5 left-0 inline-flex items-center gap-0.5 rounded-sm px-1 font-sans text-[10px] leading-4 font-semibold whitespace-nowrap shadow-sm;
+  }
+  .math-pane__copied--failed {
+    @apply bg-app-error;
   }
   .math-pane__copied-icon {
     @apply size-2.5;
@@ -161,6 +181,17 @@
   }
   .math-pane__error-text {
     @apply italic;
+  }
+  /* One-click repair after an error ("Use price", "Add )"). */
+  .math-pane__fix {
+    @apply border-app-error/30 bg-app-panel text-app-text hover:border-app-accent/50 hover:bg-app-accent-faint hover:text-app-accent pointer-events-auto ml-1 inline-flex h-5 cursor-pointer items-center gap-1 rounded-md border px-1.5 font-sans text-[11px] font-semibold not-italic shadow-xs transition-colors duration-200;
+  }
+  .math-pane__fix-icon {
+    @apply size-3 shrink-0;
+  }
+  /* What to do, when there is no automatic fix. */
+  .math-pane__hint-inline {
+    @apply text-app-dim ml-1 font-sans text-[11px] not-italic;
   }
 
   /* A value that rolls to its next text (answers, totals, scope). */
@@ -178,11 +209,60 @@
   .math-pane__total--copied {
     @apply border-app-success/40 text-app-success;
   }
+  .math-pane__total--failed {
+    @apply border-app-error/40 text-app-error;
+  }
   .math-pane__errors {
     @apply text-app-error hover:bg-app-error/10 inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium whitespace-nowrap transition-colors duration-200;
   }
   .math-pane__icon {
     @apply size-3.5 shrink-0;
+  }
+  /* Graph | Guide: one segmented control, sized like the pane's Edit | View. */
+  .math-pane__switch {
+    @apply border-app-border bg-app-bg inline-flex h-7 shrink-0 items-center gap-0.5 rounded-md border p-0.5;
+  }
+  .math-pane__switch-item {
+    @apply font-title text-app-dim hover:text-app-bright focus-visible:ring-app-accent/40 relative inline-flex h-full items-center gap-1 rounded-[5px] px-2 text-[11px] font-semibold tracking-[0.06em] uppercase outline-none transition-colors duration-200 focus-visible:ring-2;
+  }
+  .math-pane__switch-item--active {
+    @apply text-app-accent hover:text-app-accent;
+  }
+  /* Slides between the two items (motion layoutId). */
+  .math-pane__switch-pill {
+    @apply bg-app-selected absolute inset-0 rounded-[5px] shadow-xs;
+  }
+  .math-pane__switch-icon {
+    @apply relative size-3.5 shrink-0;
+  }
+  .math-pane__switch-label {
+    @apply relative;
+  }
+  /* How many curves the graph holds. */
+  .math-pane__switch-count {
+    @apply bg-app-hover text-app-dim relative inline-flex h-4 min-w-4 items-center justify-center rounded px-1 font-mono text-[10px] tracking-normal transition-colors duration-200;
+  }
+  .math-pane__switch-count--active {
+    @apply bg-app-accent/15 text-app-accent;
+  }
+  .math-pane__graph {
+    @apply bg-app-panel size-full min-h-0;
+  }
+  /* While Mafs downloads: the white stage, breathing. */
+  .math-pane__graph-loading {
+    @apply size-full animate-pulse bg-white;
+  }
+  .math-pane__graph-error {
+    @apply flex size-full flex-col items-center justify-center gap-2 p-6 text-center;
+  }
+  .math-pane__graph-error-icon {
+    @apply text-app-error size-5;
+  }
+  .math-pane__graph-error-title {
+    @apply font-title text-app-bright m-0 text-[14px] font-semibold;
+  }
+  .math-pane__graph-error-text {
+    @apply font-description text-app-dim m-0 max-w-60 text-[12px] leading-snug;
   }
 
   /* ── Guide panel (right, resizable) ───────────────────────────── */

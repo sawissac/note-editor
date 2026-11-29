@@ -6,7 +6,7 @@
  * changes. The converters load only once a workspace has a `.link` file.
  */
 import { kindOf } from "@/lib/file-types";
-import { type LinkDoc, isGeneratable, parseLink } from "@/lib/link-doc";
+import { type LinkDoc, isLinkable, parseLink } from "@/lib/link-doc";
 import { storage } from "@/lib/storage";
 import type { AppStore } from "@/store";
 import type { FsNode } from "@/store/fs-slice";
@@ -15,8 +15,8 @@ import { getPath } from "@/store/selectors";
 /** Quiet time after the last file change before generating. */
 const SETTLE_MS = 150;
 
-const isDataFile = (node: FsNode | undefined): node is FsNode =>
-  Boolean(node && node.type === "file" && isGeneratable(node.name));
+const isLinkFile = (node: FsNode | undefined): node is FsNode =>
+  Boolean(node && node.type === "file" && isLinkable(node.name));
 
 export function installLinkSync(store: AppStore) {
   /** Parsed `.link` files, re-read when their `updatedAt` moves. */
@@ -52,8 +52,8 @@ export function installLinkSync(store: AppStore) {
       const doc = await docOf(gen);
       const now = store.getState().fs.nodes;
       const source = doc.source ? now[doc.source] : undefined;
-      const targets = doc.targets.map((t) => now[t]).filter(isDataFile);
-      if (!isDataFile(source) || !targets.length) {
+      const targets = doc.targets.map((t) => now[t]).filter(isLinkFile);
+      if (!isLinkFile(source) || !targets.length) {
         ran.delete(gen.id);
         continue;
       }

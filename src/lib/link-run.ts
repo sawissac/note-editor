@@ -1,12 +1,12 @@
 /**
  * The work behind a `.link` file: convert its source into each target's
  * format and write the targets that differ. Loaded on demand (it pulls in
- * the YAML / TOML / CSV converters) by the link pane and by the
+ * the YAML / TOML / math.js converters) by the link pane and by the
  * background sync in `link-sync.ts`.
  */
 import { convertFile } from "@/lib/data-convert";
 import { countLineChanges } from "@/lib/diff-doc";
-import { generateFormat } from "@/lib/link-doc";
+import { isMirror, linkFormat, targetFormatsOf } from "@/lib/link-doc";
 import { storage } from "@/lib/storage";
 import type { AppDispatch } from "@/store";
 import { saveContent } from "@/store/actions";
@@ -35,15 +35,25 @@ export async function buildPlan(
     content: await storage.getContent(source.id),
     path: path(source.id),
   };
+  const from = linkFormat(source.name);
   const entries = await Promise.all(
     targets.map(async (target): Promise<[string, TargetPlan]> => {
-      const format = generateFormat(target.name);
-      if (!format) {
-        return [target.id, { status: "error", message: "Not a data file." }];
+      const to = linkFormat(target.name);
+      if (
+        !from ||
+        !to ||
+        to === "math" ||
+        !targetFormatsOf(from).includes(to)
+      ) {
+        const message = from
+          ? `A .${from} file can't generate .${to ?? "this type"}.`
+          : "The source can't generate files.";
+        return [target.id, { status: "error", message }];
       }
       try {
         const [output, current] = await Promise.all([
-          convertFile(input, format),
+          // `.md` → `.md` is a straight copy; the converter would re-flow it.
+          isMirror(from, to) ? input.content : convertFile(input, to),
           storage.getContent(target.id),
         ]);
         const next = textOf(output);

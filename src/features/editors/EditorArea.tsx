@@ -152,7 +152,6 @@ const HAS_MODES: ReadonlySet<FileKind> = new Set([
   "schema",
   "mermaid",
   "random",
-  "math",
 ]);
 /**
  * Kinds whose bytes come from the editor on demand (autosaved through
@@ -747,7 +746,7 @@ function FilePane({
         body = <RegexPane {...props} />;
         break;
       case "math":
-        body = <MathPane {...props} mode={mode} />;
+        body = <MathPane {...props} />;
         break;
       case "diff":
         body = <DiffPane {...props} />;

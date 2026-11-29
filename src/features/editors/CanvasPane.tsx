@@ -9,6 +9,7 @@ import {
   IconCopy,
   IconEraser,
   IconFocusCentered,
+  IconHandMove,
   IconHandStop,
   IconLetterT,
   IconLine,
@@ -21,11 +22,14 @@ import {
   IconStackBack,
   IconStackFront,
   IconTrash,
+  IconZoomIn,
   type Icon,
 } from "@tabler/icons-react";
 import Konva from "konva";
 import * as React from "react";
 
+import { BoardArt } from "@/components/empty-art";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import {
   CANVAS_COLORS,
@@ -236,7 +240,14 @@ export default function CanvasPane({
   const shapesRef = React.useRef(shapes);
   const viewRef = React.useRef(view);
   const history = React.useRef<History>({ past: [], future: [] });
-  const live = React.useRef({ tool, color, strokeWidth, fill, isDark, selected });
+  const live = React.useRef({
+    tool,
+    color,
+    strokeWidth,
+    fill,
+    isDark,
+    selected,
+  });
   live.current = { tool, color, strokeWidth, fill, isDark, selected };
 
   const save = useDebouncedSave(
@@ -414,13 +425,15 @@ export default function CanvasPane({
     ctx.drawImage(art, 0, 0);
     out.toBlob((blob) => {
       if (!blob) return;
-      void blob.arrayBuffer().then((bytes) =>
-        downloadFile(
-          `${name.slice(0, baseNameLength(name))}.png`,
-          bytes,
-          "image/png",
-        ),
-      );
+      void blob
+        .arrayBuffer()
+        .then((bytes) =>
+          downloadFile(
+            `${name.slice(0, baseNameLength(name))}.png`,
+            bytes,
+            "image/png",
+          ),
+        );
     }, "image/png");
   }, [name]);
 
@@ -472,7 +485,8 @@ export default function CanvasPane({
     );
     resize.observe(host);
 
-    const boardPoint = () => stage.getRelativePointerPosition() ?? { x: 0, y: 0 };
+    const boardPoint = () =>
+      stage.getRelativePointerPosition() ?? { x: 0, y: 0 };
     const shapeOf = (node: Konva.Node | null) =>
       node && node.name() === "shape" ? node : null;
 
@@ -552,7 +566,9 @@ export default function CanvasPane({
             const sel = live.current.selected;
             if (e.evt.shiftKey) {
               setSelected(
-                sel.includes(sid) ? sel.filter((s) => s !== sid) : [...sel, sid],
+                sel.includes(sid)
+                  ? sel.filter((s) => s !== sid)
+                  : [...sel, sid],
               );
             } else if (!sel.includes(sid)) {
               setSelected([sid]);
@@ -561,7 +577,13 @@ export default function CanvasPane({
           }
           if (!e.evt.shiftKey) setSelected([]);
           marqueeFrom = p;
-          marquee.setAttrs({ x: p.x, y: p.y, width: 0, height: 0, visible: true });
+          marquee.setAttrs({
+            x: p.x,
+            y: p.y,
+            width: 0,
+            height: 0,
+            visible: true,
+          });
           return;
         }
         case "eraser":
@@ -577,7 +599,11 @@ export default function CanvasPane({
             const existing = target as Konva.Text;
             pendingText = () => {
               setTool("select");
-              setEditing({ id: existing.id(), value: existing.text(), isNew: false });
+              setEditing({
+                id: existing.id(),
+                value: existing.text(),
+                isNew: false,
+              });
             };
             return;
           }
@@ -740,7 +766,11 @@ export default function CanvasPane({
         strokeWidth,
       };
       let shape: CanvasShape | null = null;
-      if (tool === "pen" && draft instanceof Konva.Line && !(draft instanceof Konva.Arrow)) {
+      if (
+        tool === "pen" &&
+        draft instanceof Konva.Line &&
+        !(draft instanceof Konva.Arrow)
+      ) {
         const pts = draft.points();
         const ox = Math.min(...pts.filter((_, i) => i % 2 === 0));
         const oy = Math.min(...pts.filter((_, i) => i % 2 === 1));
@@ -752,7 +782,8 @@ export default function CanvasPane({
           points: pts.map((n, i) => n - (i % 2 === 0 ? ox : oy)),
         };
       } else if (tool === "rect" || tool === "ellipse") {
-        const dragged = Math.abs(p.x - start.x) > 4 || Math.abs(p.y - start.y) > 4;
+        const dragged =
+          Math.abs(p.x - start.x) > 4 || Math.abs(p.y - start.y) > 4;
         shape = {
           ...base,
           type: tool,
@@ -794,7 +825,11 @@ export default function CanvasPane({
     stage.on("dblclick dbltap", (e) => {
       const target = shapeOf(e.target);
       if (live.current.tool === "select" && target?.className === "Text") {
-        setEditing({ id: target.id(), value: (target as Konva.Text).text(), isNew: false });
+        setEditing({
+          id: target.id(),
+          value: (target as Konva.Text).text(),
+          isNew: false,
+        });
       }
     });
 
@@ -923,13 +958,18 @@ export default function CanvasPane({
     for (const shape of shapesRef.current) {
       if (!selected.includes(shape.id)) continue;
       const p: Record<string, unknown> = { ...patch };
-      if ("fill" in patch && shape.type !== "rect" && shape.type !== "ellipse") {
+      if (
+        "fill" in patch &&
+        shape.type !== "rect" &&
+        shape.type !== "ellipse"
+      ) {
         delete p.fill;
       }
       if ("strokeWidth" in patch && shape.type === "text") {
         p.fontSize = fontSizeFor(patch.strokeWidth as number);
       }
-      if (Object.keys(p).length) patches.set(shape.id, p as Partial<CanvasShape>);
+      if (Object.keys(p).length)
+        patches.set(shape.id, p as Partial<CanvasShape>);
     }
     if (patches.size) patchShapes(patches);
   };
@@ -1033,7 +1073,10 @@ export default function CanvasPane({
 
   if (parseError) {
     return (
-      <div data-testid="canvas-pane-error-message" className="canvas-pane__error">
+      <div
+        data-testid="canvas-pane-error-message"
+        className="canvas-pane__error"
+      >
         <p className="canvas-pane__error-title">
           This canvas file could not be read
         </p>
@@ -1067,7 +1110,8 @@ export default function CanvasPane({
   const isBox = (s: CanvasShape) => s.type === "rect" || s.type === "ellipse";
   const shownColor = lead ? lead.color : color;
   const shownWidth = lead ? lead.strokeWidth : strokeWidth;
-  const shownFill = lead && isBox(lead) ? (lead as { fill: boolean }).fill : fill;
+  const shownFill =
+    lead && isBox(lead) ? (lead as { fill: boolean }).fill : fill;
   const showStyles =
     !editing && (DRAWING_TOOLS.has(tool) || selectedShapes.length > 0);
   const showFill =
@@ -1084,15 +1128,25 @@ export default function CanvasPane({
       />
 
       {!shapes.length && !editing && !drawing ? (
-        <div data-testid="canvas-pane-empty-message" className="canvas-pane__empty">
-          <IconChalkboard aria-hidden className="canvas-pane__empty-icon" />
-          <p className="canvas-pane__empty-title">An empty board</p>
-          <p className="canvas-pane__empty-text">
-            Pick a tool above — or press <kbd className="canvas-pane__kbd">P</kbd>{" "}
-            to draw, <kbd className="canvas-pane__kbd">R</kbd> for a box,{" "}
-            <kbd className="canvas-pane__kbd">T</kbd> for text. Scroll to pan,
-            ⌘/Ctrl + scroll to zoom.
-          </p>
+        <div
+          data-testid="canvas-pane-empty-message"
+          className="canvas-pane__empty"
+        >
+          <EmptyState
+            paper
+            art={<BoardArt />}
+            title="A blank board, ready for ideas"
+            tips={[
+              { keys: "P", label: "Draw" },
+              { keys: "R", label: "Box" },
+              { keys: "T", label: "Text" },
+              { icon: IconHandMove, label: "Scroll to pan" },
+              { icon: IconZoomIn, label: "⌘/Ctrl + scroll to zoom" },
+            ]}
+          >
+            Sketch, box out a plan or jot notes with the tools above. Everything
+            you place is saved into this file as you go.
+          </EmptyState>
         </div>
       ) : null}
 

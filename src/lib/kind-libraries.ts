@@ -41,6 +41,7 @@ const LIB = {
   heic2any: { name: "heic2any", pkg: "heic2any" },
   mathjs: { name: "math.js", pkg: "mathjs" },
   katex: { name: "KaTeX", pkg: "katex" },
+  mafs: { name: "Mafs", pkg: "mafs" },
 } satisfies Record<string, Library>;
 
 /**
@@ -66,9 +67,9 @@ export const KIND_LIBRARIES: Record<FileKind, Library[]> = {
   apikeys: [LIB.monaco],
   prompt: [LIB.monaco],
   regex: [LIB.monaco, LIB.regexpp, LIB.regexpTree],
-  math: [LIB.mathjs, LIB.katex],
+  math: [LIB.mathjs, LIB.katex, LIB.mafs],
   diff: [LIB.pierreDiffs, LIB.jsdiff],
-  link: [LIB.yaml, LIB.smolToml, LIB.jsdiff],
+  link: [LIB.yaml, LIB.smolToml, LIB.mathjs, LIB.jsdiff],
   qr: [LIB.qrStyling],
   timer: [LIB.dndKit],
   random: [LIB.papaparse, LIB.monaco],

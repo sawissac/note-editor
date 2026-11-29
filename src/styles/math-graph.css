@@ -1,0 +1,165 @@
+@reference "../index.css";
+
+/* MathGraph — BEM block `math-graph`: the `.math` graph (Mafs canvas,
+ * tools overlay, legend). Mafs's own SVG is themed through its CSS
+ * variables on `.MafsView`, reached from `__stage`. */
+
+/* A new curve sweeps in from the left. */
+@keyframes math-graph-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@layer components {
+  .math-graph {
+    @apply flex size-full min-h-0 flex-col;
+  }
+  /* Always white, light or dark theme — a sheet of paper for the curves. */
+  .math-graph__stage {
+    @apply relative min-h-0 flex-1 overflow-hidden bg-white;
+  }
+  /* Draws in once when a curve appears (pathLength = 1). */
+  .math-graph__curve {
+    @apply animate-[math-graph-draw_0.9s_var(--motion-ease-standard)_both] transition-[stroke-width,stroke-opacity] duration-(--motion-duration-base) ease-(--motion-ease-standard) motion-reduce:animate-none;
+  }
+
+  .math-graph__tools {
+    @apply pointer-events-none absolute top-2 right-2 flex items-center gap-2;
+  }
+  /* Fixed light colours: they sit on the white stage in either theme. */
+  .math-graph__hint {
+    @apply rounded-md bg-white/85 px-1.5 py-0.5 text-[10.5px] text-slate-500 backdrop-blur-sm;
+  }
+  .math-graph__tool {
+    @apply pointer-events-auto inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 shadow-sm transition-colors duration-200 hover:bg-slate-50 hover:text-slate-900;
+  }
+  .math-graph__icon {
+    @apply size-3.5 shrink-0;
+  }
+
+  /* ── Legend ───────────────────────────────────────────────────────── */
+  .math-graph__legend {
+    @apply border-app-border m-0 flex max-h-44 shrink-0 list-none flex-col gap-0.5 overflow-y-auto border-t p-2;
+  }
+  .math-graph__entry {
+    @apply hover:bg-app-hover flex min-h-8 items-center gap-1 rounded-md pr-2 transition-colors duration-200;
+  }
+  .math-graph__entry--active {
+    @apply bg-app-hover;
+  }
+  .math-graph__entry--hidden {
+    @apply opacity-50;
+  }
+  .math-graph__swatch-button {
+    @apply text-app-dim hover:text-app-bright inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 transition-colors duration-200;
+  }
+  .math-graph__swatch {
+    @apply inline-block h-1 w-4 rounded-full;
+  }
+  .math-graph__label {
+    @apply text-app-bright min-w-0 flex-1 overflow-x-auto py-1 text-left text-[13px] whitespace-nowrap;
+  }
+  /* "Too slow to draw" / "No real values" beside a legend entry. */
+  .math-graph__note {
+    @apply text-app-warn inline-flex shrink-0 items-center gap-1 text-[11px] font-medium;
+  }
+  .math-graph__code {
+    @apply bg-app-hover text-app-accent rounded px-1 font-mono text-[11.5px];
+  }
+
+  /* ── Empty ────────────────────────────────────────────────────────── */
+  .math-graph__empty {
+    @apply flex size-full flex-col items-center justify-center gap-2 overflow-y-auto p-6 text-center;
+  }
+  /* Live preview card: one starter curve at a time, on a faint grid. */
+  .math-graph__preview {
+    @apply m-0 mb-2 flex w-full max-w-64 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+  .math-graph__preview-svg {
+    @apply block h-auto w-full bg-slate-50/60;
+  }
+  .math-graph__preview-grid {
+    @apply stroke-slate-200 [stroke-width:0.5];
+  }
+  .math-graph__preview-axis {
+    @apply stroke-slate-400 [stroke-width:1];
+  }
+  .math-graph__preview-curve {
+    @apply fill-none stroke-sky-500 [stroke-width:2.5] [stroke-linecap:round] [stroke-linejoin:round];
+  }
+  .math-graph__preview-dot {
+    @apply fill-white stroke-sky-600 [stroke-width:2];
+  }
+  .math-graph__preview-caption {
+    @apply flex h-9 items-center justify-center border-t border-slate-100 px-2;
+  }
+  .math-graph__preview-label {
+    @apply inline-flex min-w-0 items-center gap-1.5 text-[11.5px] whitespace-nowrap;
+  }
+  .math-graph__preview-note {
+    @apply truncate text-slate-500;
+  }
+  .math-graph__empty-title {
+    @apply font-title m-0 text-[14px] font-semibold text-slate-800;
+  }
+  .math-graph__empty-text {
+    @apply font-description m-0 max-w-64 text-[12px] leading-relaxed text-slate-500;
+  }
+  .math-graph__starters {
+    @apply mt-2 flex flex-col items-center gap-1.5;
+  }
+  .math-graph__starters-label {
+    @apply m-0 text-[11px] text-slate-400;
+  }
+  .math-graph__starter-list {
+    @apply flex flex-wrap justify-center gap-1.5;
+  }
+  .math-graph__starter {
+    @apply relative inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white py-1 pr-2.5 pl-2 font-mono text-[11.5px] text-slate-600 transition-colors duration-200 hover:text-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500;
+  }
+  .math-graph__starter--active {
+    @apply border-sky-300 text-sky-700;
+  }
+  /* Slides between starters as the preview changes (shared layoutId). */
+  .math-graph__starter-pill {
+    @apply absolute inset-0 rounded-full bg-sky-50;
+  }
+  .math-graph__starter-icon {
+    @apply relative size-3 shrink-0 opacity-60;
+  }
+  .math-graph__starter-text {
+    @apply relative;
+  }
+  .math-graph__tips {
+    @apply m-0 mt-3 flex list-none flex-wrap justify-center gap-x-3 gap-y-1 p-0;
+  }
+  .math-graph__tip {
+    @apply inline-flex items-center gap-1 text-[11px] text-slate-400;
+  }
+}
+
+/* Mafs theme. Mafs's stylesheet is unlayered and sets these variables on
+ * `.MafsView` itself, so they can only be overridden from outside the
+ * component layers, by a more specific selector. White paper, solid black
+ * axes, no grid (its lines are transparent; the labels stay). */
+.math-graph__stage .MafsView {
+  --mafs-bg: #ffffff;
+  --mafs-fg: #1e293b;
+  --mafs-origin-color: #334155;
+  --mafs-line-color: transparent;
+  --grid-line-subdivision-color: transparent;
+  --mafs-line-stroke-dash-style: none;
+  cursor: grab;
+}
+.math-graph__stage .MafsView:active {
+  cursor: grabbing;
+}
+/* Axis numbers (Mafs gives them no class and no size; our own labels
+ * carry a `font-size` attribute and keep it). */
+.math-graph__stage .MafsView text:not([font-size]) {
+  font-size: 11px;
+}

@@ -2,11 +2,14 @@ import type { DataTargetId } from "@/lib/convert-targets";
 import { extensionOf, isEnvName, kindOf } from "@/lib/file-types";
 
 /**
- * A `.link` file keeps one data file in step with others: it names a
- * **source** (`.env`, `.json`, `.toml`, `.yaml`, `.yml`) and any number of
- * **targets** of those same types, by file id. Whenever the source changes, every
- * target is re-written from it, converted to the target's own format — so one
- * `config.json` can feed `config.yaml`, `config.toml` and `.env` at once.
+ * A `.link` file keeps one file in step with others: it names a **source**
+ * and any number of **targets**, by file id. Whenever the source changes,
+ * every target is re-written from it, converted to the target's own format:
+ *
+ * - `.env` / `.json` / `.toml` / `.yaml` / `.yml` feed one another — one
+ *   `config.json` can keep `config.yaml`, `config.toml` and `.env` current;
+ * - a `.math` sheet writes `.md` files: every expression and its answer;
+ * - a `.md` file writes `.md` copies of itself.
  */
 export type LinkDoc = {
   /** File id of the file everything is generated from. */
@@ -45,12 +48,29 @@ export function parseLink(text: string): LinkDoc {
   }
 }
 
+/** What a target can be written as. */
+export type LinkTargetFormat = DataTargetId | "md";
+/** What a `.link` file reads or writes; `.math` is a source only. */
+export type LinkFormat = LinkTargetFormat | "math";
+
+/** The data formats — any one of them generates any other. */
+export const DATA_FORMATS: readonly DataTargetId[] = [
+  "json",
+  "yaml",
+  "yml",
+  "toml",
+  "env",
+];
+
+const isDataFormat = (format: LinkFormat): format is DataTargetId =>
+  (DATA_FORMATS as readonly string[]).includes(format);
+
 /**
  * The format a file is written in, or null when it is not one a `.link` file
  * reads or writes. `.yml` and `.yaml` stay apart so a target keeps its own
  * extension's flavour.
  */
-export function generateFormat(name: string): DataTargetId | null {
+export function linkFormat(name: string): LinkFormat | null {
   if (isEnvName(name)) return "env";
   switch (kindOf(name)) {
     case "env":
@@ -61,21 +81,47 @@ export function generateFormat(name: string): DataTargetId | null {
       return "toml";
     case "yaml":
       return extensionOf(name) === "yml" ? "yml" : "yaml";
+    case "markdown":
+      return "md";
+    case "math":
+      return "math";
     default:
       return null;
   }
 }
 
-/** `.env`, `.json`, `.toml`, `.yaml`, `.yml` — what a `.link` file can use. */
-export function isGeneratable(name: string) {
-  return generateFormat(name) !== null;
+/** Whether a `.link` file can use `name` as a source or a target. */
+export function isLinkable(name: string) {
+  return linkFormat(name) !== null;
 }
 
-/** Every format a target can take, in the order "New target" offers them. */
-export const GENERATE_FORMATS: readonly DataTargetId[] = [
-  "json",
-  "yaml",
-  "yml",
-  "toml",
-  "env",
-];
+/**
+ * Target formats a source of `format` generates, in the order "New target"
+ * offers them: data files feed one another, a `.math` sheet becomes
+ * Markdown (every expression and its answer), a `.md` file is mirrored.
+ */
+export function targetFormatsOf(
+  format: LinkFormat | null,
+): readonly LinkTargetFormat[] {
+  if (!format) return [];
+  if (isDataFormat(format)) return DATA_FORMATS;
+  return ["md"];
+}
+
+/** Whether a file named `target` can be generated from one named `source`. */
+export function canGenerate(source: string, target: string) {
+  const to = linkFormat(target);
+  return (
+    to !== null &&
+    to !== "math" &&
+    targetFormatsOf(linkFormat(source)).includes(to)
+  );
+}
+
+/** Whether a target is a verbatim copy of its source (`.md` → `.md`). */
+export function isMirror(source: LinkFormat, target: LinkTargetFormat) {
+  return source === target && !isDataFormat(source);
+}
+
+/** Every file type a `.link` file can use, as the picker lists them. */
+export const LINKABLE_EXTENSIONS = ".env .json .toml .yaml .yml .math .md";

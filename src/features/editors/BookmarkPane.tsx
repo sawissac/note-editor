@@ -3,7 +3,9 @@ import {
   IconAlertTriangle,
   IconBookmarks,
   IconCheck,
+  IconClipboard,
   IconCopy,
+  IconDragDrop,
   IconFolder,
   IconFolderPlus,
   IconInbox,
@@ -41,6 +43,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
+import { BookmarksArt } from "@/components/empty-art";
+import { EmptyState } from "@/components/empty-state";
 import {
   Select,
   SelectContent,
@@ -1116,19 +1120,39 @@ export default function BookmarkPane({
                       </Button>
                     </>
                   ) : (
-                    <>
-                      <IconBookmarks
-                        aria-hidden
-                        className="bookmark-pane__empty-icon"
-                      />
-                      <p className="bookmark-pane__empty-text">
-                        {doc.bookmarks.length
-                          ? `No bookmarks in ${scopeLabel} yet.`
-                          : "No bookmarks yet."}{" "}
-                        Paste a link anywhere here, drop one from your browser,
-                        or press Add.
-                      </p>
-                    </>
+                    <EmptyState
+                      art={<BookmarksArt />}
+                      title={
+                        doc.bookmarks.length
+                          ? `Nothing saved in ${scopeLabel} yet`
+                          : "Save the links you keep coming back to"
+                      }
+                      actions={
+                        <Button
+                          type="button"
+                          size="sm"
+                          data-testid="bookmark-pane-empty-add-button"
+                          onClick={() => openAdd()}
+                        >
+                          <IconPlus aria-hidden />
+                          Add a bookmark
+                        </Button>
+                      }
+                      tips={[
+                        {
+                          icon: IconClipboard,
+                          label: "Paste a link anywhere here",
+                        },
+                        {
+                          icon: IconDragDrop,
+                          label: "Drop one from your browser",
+                        },
+                        { icon: IconTag, label: "Tag them to filter later" },
+                      ]}
+                    >
+                      Each one keeps a title, a site preview and your tags —
+                      search by any of them to find it again.
+                    </EmptyState>
                   )}
                 </m.div>
               )}
@@ -1210,9 +1234,7 @@ function BookmarkFolderRow({
   // The rename field unmounts without a blur event; re-read where focus is.
   React.useEffect(() => {
     if (!renaming) {
-      setFocused(
-        Boolean(rowRef.current?.querySelector(":focus-visible")),
-      );
+      setFocused(Boolean(rowRef.current?.querySelector(":focus-visible")));
     }
   }, [renaming]);
   return (

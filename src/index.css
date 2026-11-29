@@ -20,6 +20,7 @@
 @import "./styles/app-shell.css";
 @import "./styles/touch.css";
 @import "./styles/not-available.css";
+@import "./styles/empty-state.css";
 
 @custom-variant dark (&:is(.dark *));
 

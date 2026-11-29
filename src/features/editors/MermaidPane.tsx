@@ -15,6 +15,8 @@ import {
   TransformWrapper,
 } from "react-zoom-pan-pinch";
 
+import { DiagramArt } from "@/components/empty-art";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -235,12 +237,18 @@ function MermaidPreview({
       ) : (
         <div className="min-h-0 flex-1 overflow-auto p-8">
           {state.status === "idle" ? (
-            <p
-              data-testid="mermaid-pane-empty-message"
-              className="font-description text-app-dim pt-16 text-center text-[12px]"
+            <EmptyState
+              testId="mermaid-pane-empty-message"
+              art={<DiagramArt />}
+              title="Your diagram draws here"
+              tips={[
+                { icon: IconZoomIn, label: "Zoom in to inspect" },
+                { icon: IconFileTypeSvg, label: "Export as SVG or PNG" },
+              ]}
             >
-              Nothing to render yet — write a diagram in Edit mode.
-            </p>
+              Write Mermaid in Edit mode — a flowchart, sequence, class or Gantt
+              diagram — and it renders here as soon as it parses.
+            </EmptyState>
           ) : null}
         </div>
       )}
@@ -364,7 +372,9 @@ export default function MermaidPane({
   useSaveHandler(registerSave, () => dispatch(saveContent(id, text)));
   // A tablet held upright is too narrow for source | preview side by side:
   // stack them (source above). Orientation only, so both stay mounted.
-  const stacked = useMediaQuery(`${BREAKPOINT.compact} and ${BREAKPOINT.coarse}`);
+  const stacked = useMediaQuery(
+    `${BREAKPOINT.compact} and ${BREAKPOINT.coarse}`,
+  );
 
   const actions = (
     <FileBarSlot>

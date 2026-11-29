@@ -16,6 +16,8 @@ import {
   ResizablePanel,
 } from "@/components/ui/resizable";
 import { Kbd } from "@/components/ui/kbd";
+import { MatchArt } from "@/components/empty-art";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -667,17 +669,28 @@ function RegexExplain({
   invalid: boolean;
   onShow: (part: RegexPart) => void;
 }) {
+  if (!pattern) {
+    return (
+      <EmptyState
+        compact
+        testId="regex-explain-empty-message"
+        art={<MatchArt />}
+        title="Type a pattern above"
+      >
+        Each part of it is explained here in plain words, in the order it runs —
+        or pick a ready-made pattern to start from.
+      </EmptyState>
+    );
+  }
   if (!parts?.length) {
     return (
       <p
         className="regex-pane__empty"
         data-testid="regex-explain-empty-message"
       >
-        {!pattern
-          ? "Type a pattern above. Each part of it is explained here, in order."
-          : invalid
-            ? "Fix the error above to see the pattern explained."
-            : "This pattern uses syntax that cannot be explained here."}
+        {invalid
+          ? "Fix the error above to see the pattern explained."
+          : "This pattern uses syntax that cannot be explained here."}
       </p>
     );
   }
@@ -738,13 +751,25 @@ function RegexMatches({
   onShow: (match: RegexMatch) => void;
 }) {
   let empty: string | null = null;
-  if (!pattern) empty = "Matches are listed here once there is a pattern.";
-  else if (!valid) empty = "Nothing to run until the pattern is valid.";
+  if (!valid) empty = "Nothing to run until the pattern is valid.";
   else if (timedOut) {
     empty = `Stopped after ${TIMEOUT_MS / 1000} seconds — see Suggestions.`;
   } else if (!run) empty = "Matching…";
   else if (run.total === 0) empty = "No match in the text.";
 
+  if (!pattern) {
+    return (
+      <EmptyState
+        compact
+        testId="regex-matches-empty-message"
+        art={<MatchArt />}
+        title="Matches show up here"
+      >
+        Once there is a pattern, every match in your text is listed in order —
+        pick one to see it in the text.
+      </EmptyState>
+    );
+  }
   if (empty || !run) {
     return (
       <p

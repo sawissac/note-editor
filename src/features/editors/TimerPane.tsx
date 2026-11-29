@@ -1,9 +1,5 @@
 import "@/styles/timer-pane.css";
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-} from "@dnd-kit/core";
+import { closestCenter, DndContext, type DragEndEvent } from "@dnd-kit/core";
 import {
   arrayMove,
   SortableContext,
@@ -30,6 +26,8 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
+import { TimerArt } from "@/components/empty-art";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { useDragSensors } from "@/lib/dnd-sensors";
 import { cn } from "@/lib/cn";
@@ -377,7 +375,7 @@ export default function TimerPane({ id, content, registerSave }: PaneProps) {
                 className="timer-pane__empty"
                 data-testid="timer-pane-empty-message"
               >
-                No timers yet — add one below.
+                Your timers will be listed here.
               </p>
             )}
 
@@ -439,7 +437,10 @@ function Countdown({
   if (hero.kind === "empty") {
     return (
       <div className="timer-pane__hero" data-testid="timer-pane-countdown">
-        <p className="timer-pane__empty">Add a timer to start.</p>
+        <EmptyState compact art={<TimerArt />} title="No timers yet">
+          Add one from the lengths below, then press play. If you switch to
+          another file, it keeps counting in a corner toast.
+        </EmptyState>
       </div>
     );
   }

@@ -8,6 +8,8 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
+import { DrawArt } from "@/components/empty-art";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import {
   ResizableGroup,
@@ -83,9 +85,7 @@ type Phase =
 
 /** What React renders from; the frame loop works from {@link Phase}. */
 type View =
-  | { kind: "float" }
-  | { kind: "drawing" }
-  | { kind: "result"; picks: number[] };
+  { kind: "float" } | { kind: "drawing" } | { kind: "result"; picks: number[] };
 
 type Slot = { x: number; y: number; s: number };
 
@@ -193,11 +193,11 @@ function float(c: Chip, dt: number, width: number, height: number) {
   const hw = (c.w * c.s) / 2;
   const hh = (c.h * c.s) / 2;
   if (width <= hw * 2) c.x = width / 2;
-  else if (c.x < hw) (c.x = hw), (c.vx = Math.abs(c.vx));
-  else if (c.x > width - hw) (c.x = width - hw), (c.vx = -Math.abs(c.vx));
+  else if (c.x < hw) ((c.x = hw), (c.vx = Math.abs(c.vx)));
+  else if (c.x > width - hw) ((c.x = width - hw), (c.vx = -Math.abs(c.vx)));
   if (height <= hh * 2) c.y = height / 2;
-  else if (c.y < hh) (c.y = hh), (c.vy = Math.abs(c.vy));
-  else if (c.y > height - hh) (c.y = height - hh), (c.vy = -Math.abs(c.vy));
+  else if (c.y < hh) ((c.y = hh), (c.vy = Math.abs(c.vy)));
+  else if (c.y > height - hh) ((c.y = height - hh), (c.vy = -Math.abs(c.vy)));
 }
 
 function readCount(id: string) {
@@ -259,7 +259,10 @@ function RandomStage({
   pickCountRef.current = pickCount;
 
   const changeCount = (next: number) => {
-    const n = Math.max(1, Math.min(Number.isFinite(next) ? next : 1, total || 1));
+    const n = Math.max(
+      1,
+      Math.min(Number.isFinite(next) ? next : 1, total || 1),
+    );
     setCount(n);
     writeCount(id, n);
   };
@@ -479,12 +482,16 @@ function RandomStage({
           );
         })}
         {total === 0 ? (
-          <p
-            className="random-pane__empty"
-            data-testid="random-pane-empty-message"
-          >
-            {emptyHint}
-          </p>
+          <div className="random-pane__empty">
+            <EmptyState
+              compact
+              testId="random-pane-empty-message"
+              art={<DrawArt />}
+              title="Nothing to pick from yet"
+            >
+              {emptyHint}
+            </EmptyState>
+          </div>
         ) : null}
       </div>
 
@@ -634,7 +641,7 @@ export default function RandomPane({
           id={id}
           values={values}
           onResult={setPicks}
-          emptyHint="Nothing to draw yet — list values in Edit mode, separated by commas or new lines."
+          emptyHint="List names, numbers or options in Edit mode — one per line or separated by commas — then Draw picks some at random."
         />
       </>
     );
@@ -665,7 +672,7 @@ export default function RandomPane({
             id={id}
             values={values}
             onResult={setPicks}
-            emptyHint="Write values on the left, separated by commas or new lines."
+            emptyHint="List names, numbers or options on the left — one per line or separated by commas — then Draw picks some at random."
           />
         </ResizablePanel>
       </ResizableGroup>

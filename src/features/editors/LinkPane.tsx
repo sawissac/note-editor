@@ -14,15 +14,18 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
-import { type DataTargetId, convertedName } from "@/lib/convert-targets";
+import { convertedName } from "@/lib/convert-targets";
 import { FileIcon } from "@/lib/file-icons";
 import {
   type LinkDoc,
-  GENERATE_FORMATS,
-  generateFormat,
-  isGeneratable,
+  type LinkTargetFormat,
+  canGenerate,
+  isLinkable,
+  LINKABLE_EXTENSIONS,
+  linkFormat,
   parseLink,
   serializeLink,
+  targetFormatsOf,
 } from "@/lib/link-doc";
 import type { TargetPlan } from "@/lib/link-run";
 import * as ui from "@/lib/ui-styles";
@@ -38,21 +41,22 @@ import {
 
 type Slot = "source" | "targets";
 
-/** A live, generatable file node — deleted or renamed-away picks drop out. */
-function useGenerateNode(id: string | null) {
+/** A live, linkable file node — deleted or renamed-away picks drop out. */
+function useLinkNode(id: string | null) {
   return useAppSelector((s) => {
     const node = id ? s.fs.nodes[id] : undefined;
-    return node && node.type === "file" && isGeneratable(node.name)
+    return node && node.type === "file" && isLinkable(node.name)
       ? node
       : undefined;
   });
 }
 
 /**
- * Editor for `.link` files. Pick one source file (`.env`, `.json`,
- * `.toml`, `.yaml`, `.yml`) and any number of target files of those types;
- * whenever the source changes, every target is re-written from it,
- * converted to the target's own format (see `link-sync.ts` — this runs
+ * Editor for `.link` files. Pick one source file and any number of target
+ * files it can generate (data files feed one another, `.math` writes `.md`,
+ * `.md` writes `.md` copies — see `link-doc.ts`); whenever the source
+ * changes, every target is re-written from it, converted to the target's
+ * own format (see `link-sync.ts` — this runs
  * whether or not the `.link` file is open). Each target shows whether it is up
  * to date or why it cannot be generated.
  *
@@ -84,14 +88,14 @@ export default function LinkPane({ id, content, registerSave }: PaneProps) {
   );
 
   const nodes = useAppSelector((s) => s.fs.nodes);
-  const source = useGenerateNode(doc.source);
+  const source = useLinkNode(doc.source);
   const targets = React.useMemo(
     () =>
       doc.targets
         .map((t) => nodes[t])
         .filter(
           (n): n is FsNode =>
-            Boolean(n) && n!.type === "file" && isGeneratable(n!.name),
+            Boolean(n) && n!.type === "file" && isLinkable(n!.name),
         ),
     [doc.targets, nodes],
   );
@@ -296,7 +300,7 @@ function LinkView({
 }
 
 function FormatBadge({ name }: { name: string }) {
-  const format = generateFormat(name);
+  const format = linkFormat(name);
   return format ? <span className="link-pane__format">.{format}</span> : null;
 }
 
@@ -343,15 +347,25 @@ const SLOT_LABEL: Record<Slot, string> = {
   targets: "Generate",
 };
 
-/** Name a new target of `format` takes next to `source`. */
-function newTargetName(source: FsNode, format: DataTargetId) {
-  return format === "env" ? ".env" : convertedName(source.name, format);
+/**
+ * Name a new target of `format` takes next to `source`; a copy in the
+ * source's own format (`notes.md` → `notes-copy.md`) gets a suffix.
+ */
+function newTargetName(source: FsNode, format: LinkTargetFormat) {
+  if (format === "env") return ".env";
+  const name = convertedName(source.name, format);
+  if (format !== "md" || name.toLowerCase() !== source.name.toLowerCase()) {
+    return name;
+  }
+  return name.replace(/\.md$/i, "-copy.md");
 }
 
 /**
- * One card: a Source slot and a Generate slot over a single list of data
- * files. With Source highlighted a click picks the source (then moves on to
- * Generate); with Generate highlighted clicks add and remove targets. Below
+ * One card: a Source slot and a Generate slot over a single list of
+ * linkable files. With Source highlighted a click picks the source (then
+ * moves on to Generate, dropping targets it can't write); with Generate
+ * highlighted the list narrows to what the source can generate, and clicks
+ * add and remove targets. Below
  * the slots, one-click buttons create a missing target next to the source.
  */
 function LinkPicker({
@@ -379,16 +393,22 @@ function LinkPicker({
   const files = React.useMemo(
     () =>
       Object.values(nodes)
-        .filter((n) => n.type === "file" && isGeneratable(n.name))
+        .filter((n) => n.type === "file" && isLinkable(n.name))
         .map((node) => ({ node, path: getPath(nodes, node.id).join("/") }))
         .sort((a, b) => a.path.localeCompare(b.path)),
     [nodes],
   );
+  const sourceNode = source ? nodes[source] : undefined;
   const needle = query.trim().toLowerCase();
   const shown = files.filter(
-    (f) => !needle || f.path.toLowerCase().includes(needle),
+    (f) =>
+      (!needle || f.path.toLowerCase().includes(needle)) &&
+      // Picking targets: only what the source can generate (and the source).
+      (active === "source" ||
+        !sourceNode ||
+        f.node.id === source ||
+        canGenerate(sourceNode.name, f.node.name)),
   );
-  const sourceNode = source ? nodes[source] : undefined;
 
   const choose = (fileId: string) => {
     if (fileId === source) {
@@ -397,8 +417,13 @@ function LinkPicker({
       return;
     }
     if (active === "source") {
+      const name = nodes[fileId]?.name ?? "";
       setSource(fileId);
-      setTargets((prev) => prev.filter((t) => t !== fileId));
+      setTargets((prev) =>
+        prev.filter(
+          (t) => t !== fileId && canGenerate(name, nodes[t]?.name ?? ""),
+        ),
+      );
       setActive("targets");
       return;
     }
@@ -410,7 +435,7 @@ function LinkPicker({
   };
 
   /** Picks the sibling with that name, or creates it (empty) first. */
-  const addNew = async (format: DataTargetId) => {
+  const addNew = async (format: LinkTargetFormat) => {
     if (!sourceNode) return;
     const name = newTargetName(sourceNode, format);
     const existing = Object.values(nodes).find(
@@ -430,7 +455,7 @@ function LinkPicker({
   };
 
   const newFormats = sourceNode
-    ? GENERATE_FORMATS.filter((format) => {
+    ? targetFormatsOf(linkFormat(sourceNode.name)).filter((format) => {
         const name = newTargetName(sourceNode, format).toLowerCase();
         return !Object.values(nodes).some(
           (n) =>
@@ -442,7 +467,11 @@ function LinkPicker({
       })
     : [];
 
-  const ready = Boolean(source && targets.length);
+  const ready = Boolean(
+    sourceNode &&
+    targets.length &&
+    targets.every((t) => canGenerate(sourceNode.name, nodes[t]?.name ?? "")),
+  );
   const done = () => ready && onDone({ source, targets });
 
   return (
@@ -451,9 +480,7 @@ function LinkPicker({
         <header className="link-picker__head">
           <IconWand aria-hidden className="link-picker__head-icon" />
           <h2 className="link-picker__title">Generate files</h2>
-          <span className="link-picker__filter">
-            .env .json .toml .yaml .yml
-          </span>
+          <span className="link-picker__filter">{LINKABLE_EXTENSIONS}</span>
         </header>
 
         {missing ? (
@@ -590,7 +617,7 @@ function LinkPicker({
           {shown.length === 0 ? (
             <li className="link-picker__empty">
               {files.length === 0
-                ? "No .env, .json, .toml, .yaml or .yml files yet."
+                ? "No .env, .json, .toml, .yaml, .yml, .math or .md files yet."
                 : "No matching files."}
             </li>
           ) : (

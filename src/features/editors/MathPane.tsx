@@ -1,5 +1,4 @@
 import "@/styles/math-pane.css";
-import "@/styles/math-preview.css";
 import {
   IconAlertTriangle,
   IconCheck,
@@ -9,14 +8,17 @@ import {
   IconMarkdown,
   IconMathFunction,
   IconExternalLink,
-  IconLayoutSidebarRight,
+  IconBulb,
+  IconChartLine,
   IconSum,
+  IconWand,
 } from "@tabler/icons-react";
 import { AnimatePresence, LayoutGroup, m } from "motion/react";
 import * as React from "react";
 import type { PanelImperativeHandle } from "react-resizable-panels";
 
 import { Button } from "@/components/ui/button";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,23 +27,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TexView } from "@/components/tex-view";
+import type { GraphSeries } from "@/features/editors/MathGraph";
 import { Kbd } from "@/components/ui/kbd";
 import {
   ResizableGroup,
   ResizableHandle,
   ResizablePanel,
 } from "@/components/ui/resizable";
-import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/cn";
 import { convertedName } from "@/lib/convert-targets";
 import { baseNameLength } from "@/lib/file-types";
 import { fuzzyMatch } from "@/lib/fuzzy";
 import {
-  alignedTex,
-  type LatexPart,
-  latexParts,
   lineLatex,
   type LineResult,
+  type MathFix,
+  type MathRun,
+  splitComment,
   type MathAnswer,
   MATH_EXAMPLES,
   runMath,
@@ -57,8 +59,8 @@ import {
 import { exit, glide, quick } from "@/lib/motion";
 import { BREAKPOINT, useMediaQuery } from "@/lib/use-media-query";
 import { createSiblingFile, saveContent } from "@/store/actions";
+import { uiActions } from "@/store/ui-slice";
 import { useAppDispatch } from "@/store";
-import type { TabMode } from "@/store/tabs-slice";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
 import {
   type PaneProps,
@@ -71,6 +73,8 @@ const LINE = 26;
 const PAD = 16;
 /** Left padding of the code column (`--math-pad-x`). */
 const PAD_X = 20;
+/** Opening width of the Graph / Guide panel (px); drag the handle to change it. */
+const PANEL_WIDTH = 700;
 /** An error waits this long after the last keystroke before it shows. */
 const SETTLE_MS = 650;
 const COPIED_MS = 1200;
@@ -156,9 +160,64 @@ function rankSuggestions(word: string, scope: ScopeEntry[]): Ranked[] {
 
 /** What the comment after a line shows right now. */
 type AnswerView =
-  | { kind: "value"; answer: MathAnswer; stale: boolean }
-  | { kind: "error"; message: string }
+  | { kind: "value"; answer: MathAnswer; stale: boolean; color?: string }
+  | { kind: "graph"; color: string }
+  | {
+      kind: "error";
+      message: string;
+      detail: string;
+      hint?: string;
+      fix?: MathFix;
+    }
   | null;
+
+/** Curve colours, handed out per line and kept while the line lives. */
+const GRAPH_COLORS = [
+  "#0ea5e9",
+  "#d946ef",
+  "#10b981",
+  "#f97316",
+  "#8b5cf6",
+  "#ef4444",
+  "#eab308",
+  "#14b8a6",
+];
+
+// Mafs (the graph) only loads once the Graph panel shows it.
+// A fresh lazy component per attempt: React caches a failed import, so
+// "Try again" after a dropped connection needs a new one.
+const lazyGraph = () =>
+  React.lazy(() => import("@/features/editors/MathGraph"));
+type GraphComponent = ReturnType<typeof lazyGraph>;
+
+type PanelTab = "graph" | "guide";
+
+/**
+ * {@link runMath} that never takes the pane down: if the evaluator itself
+ * throws (a math.js bug, a browser quirk), every line reports it instead.
+ */
+function safeRun(text: string): MathRun {
+  try {
+    return runMath(text);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return {
+      lines: text.split("\n").map((line) =>
+        line.trim()
+          ? {
+              type: "error" as const,
+              message: "Couldn't work this out",
+              hint: "Edit the file and it will try again.",
+              detail,
+            }
+          : { type: "none" as const },
+      ),
+      curves: [],
+      scope: [],
+      blocks: [],
+    };
+  }
+}
 
 /**
  * Stable ids for the lines of a changing text, so an edit only re-animates
@@ -214,17 +273,61 @@ function useSettled<T>(value: T, delay: number) {
 }
 
 /** Copies `text`; `copied` names the last thing copied for a moment. */
+/**
+ * Puts `text` on the clipboard: the async Clipboard API, else (an insecure
+ * origin, a denied permission) the old hidden-textarea `copy` command.
+ * Focus goes back to where it was. Resolves false when both fail.
+ */
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to the legacy path.
+  }
+  const previous = document.activeElement as HTMLElement | null;
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.append(area);
+  area.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  area.remove();
+  previous?.focus?.();
+  return ok;
+}
+
+/**
+ * Copies `text`; for a moment `copied` names what was copied — or `failed`
+ * names what could not be, so every copy control can say so.
+ */
 function useCopy() {
-  const [copied, setCopied] = React.useState<string | null>(null);
+  const [state, setState] = React.useState<{ key: string; ok: boolean } | null>(
+    null,
+  );
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   React.useEffect(() => () => clearTimeout(timer.current), []);
   const copy = React.useCallback((key: string, text: string) => {
-    void navigator.clipboard?.writeText(text).catch(() => {});
-    setCopied(key);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(null), COPIED_MS);
+    void writeClipboard(text).then((ok) => {
+      setState({ key, ok });
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setState(null), ok ? COPIED_MS : 2400);
+    });
   }, []);
-  return { copied, copy };
+  return {
+    copied: state?.ok ? state.key : null,
+    failed: state && !state.ok ? state.key : null,
+    copy,
+  };
 }
 
 /** Inserts `text` at the caret as one undoable edit. */
@@ -260,8 +363,10 @@ function lineStart(lines: string[], line: number) {
  *   and a Copy menu: the text with answers, the LaTeX equations
  *   (`toLatexEquations`) or Markdown with ```math blocks (`toMarkdownMath`),
  *   which can also be saved as a `.md` file next to this one.
- * - View mode typesets the whole file with KaTeX; in Edit mode the Guide
- *   shows the caret line typeset ("This line").
+ * - Graph: every `f(x) = …` and every line using an undefined `x`
+ *   (`sin(x)`, `y = 2x + 1`) is drawn in the Graph panel (Mafs, see
+ *   MathGraph); its answer reads `// graph: drawn` in the curve's colour.
+ * - The Guide shows the caret line typeset with KaTeX ("This line").
  * - Ctrl+Space (Ctrl+S on a Mac) suggests names, functions, constants and
  *   units for the word at the caret, with each function's docs.
  * - The Guide side panel (resizable, collapsible) lists the file's named
@@ -270,9 +375,10 @@ function lineStart(lines: string[], line: number) {
  * Test ids: `math-pane`, `math-pane-source-input`, `math-pane-answer-<line>-button`,
  * `math-pane-total-button`, `math-pane-errors-button`, `math-pane-copy-button`,
  * `math-pane-copy-answers-item`, `math-pane-copy-latex-item`, `math-pane-copy-markdown-item`,
- * `math-pane-save-markdown-item`, `math-pane-line-formula`, `math-pane-preview`,
+ * `math-pane-save-markdown-item`, `math-pane-line-formula`,
  * `math-pane-suggest-list`, `math-pane-suggest-<name>-option`,
  * `math-pane-guide-toggle`, `math-pane-guide-panel`, `math-pane-value-<name>-button`,
+ * `math-pane-graph-toggle`, `math-pane-graph-panel`, `math-pane-graph-<line>-button`,
  * `math-pane-example-<index>-button`.
  *
  * CSS block: `math-pane` (`src/styles/math-pane.css`).
@@ -283,11 +389,12 @@ export default function MathPane({
   content,
   autoFocus,
   registerSave,
-  mode,
-}: PaneProps & { mode: TabMode }) {
+}: PaneProps) {
   const dispatch = useAppDispatch();
-  const [text, setText] = React.useState(
-    typeof content === "string" ? content : "",
+  // Windows line endings would shift the colouring off the textarea (which
+  // reports \n only), so the file is read with \n throughout.
+  const [text, setText] = React.useState(() =>
+    typeof content === "string" ? content.replace(/\r\n?/g, "\n") : "",
   );
   const [focusOnMount] = React.useState(autoFocus);
   const [caretLine, setCaretLine] = React.useState(0);
@@ -297,6 +404,18 @@ export default function MathPane({
   // Seeded once: the side panel starts open on wide screens only.
   const [startOpen] = React.useState(wide);
   const [guideOpen, setGuideOpen] = React.useState(startOpen);
+  // A file that already draws something opens on its graph.
+  const [panelTab, setPanelTab] = React.useState<PanelTab>(() =>
+    runMath(typeof content === "string" ? content : "").curves.length
+      ? "graph"
+      : "guide",
+  );
+  const [hiddenCurves, setHiddenCurves] = React.useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const curveColors = React.useRef(new Map<string, string>());
+  const [MathGraph, setMathGraph] = React.useState<GraphComponent>(lazyGraph);
+  const retryGraph = () => setMathGraph(() => lazyGraph());
   const guideRef = React.useRef<PanelImperativeHandle | null>(null);
   // True for a moment after the toggle, so the panel glides open / shut
   // (dragging the handle stays 1:1).
@@ -309,9 +428,40 @@ export default function MathPane({
     glideTimer.current = setTimeout(() => setGliding(false), 360);
     // Let the transition class land before the sizes change.
     requestAnimationFrame(() => {
-      if (open) guideRef.current?.expand();
-      else guideRef.current?.collapse();
+      const panel = guideRef.current;
+      if (!open) {
+        panel?.collapse();
+        return;
+      }
+      panel?.expand();
+      // A panel that started closed has no width to return to — it would
+      // open at its minimum; give it the full default width instead.
+      if (panel && panel.getSize().inPixels < PANEL_WIDTH * 0.9) {
+        panel.resize(PANEL_WIDTH);
+      }
     });
+  };
+  /** Shows or hides one curve on the graph. */
+  const toggleCurve = (key: string) =>
+    setHiddenCurves((hidden) => {
+      const next = new Set(hidden);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  /** File-bar Graph / Guide: open the panel on that tab, or close it. */
+  const showPanel = (tab: PanelTab) => {
+    if (guideOpen && panelTab === tab) {
+      toggleGuide(false);
+      return;
+    }
+    setPanelTab(tab);
+    if (!guideOpen) toggleGuide(true);
+  };
+  /** Opens the graph without closing it when it is already up. */
+  const revealGraph = () => {
+    setPanelTab("graph");
+    if (!guideOpen) toggleGuide(true);
   };
   /** Open suggestion list and its highlighted row. */
   const [suggest, setSuggest] = React.useState<{ index: number } | null>(null);
@@ -323,7 +473,7 @@ export default function MathPane({
     const span = charRef.current;
     if (span) setCharWidth(span.getBoundingClientRect().width / 10);
   }, []);
-  const { copied, copy } = useCopy();
+  const { copied, failed, copy } = useCopy();
 
   const save = useDebouncedSave(
     (value) => void dispatch(saveContent(id, value)),
@@ -332,7 +482,7 @@ export default function MathPane({
 
   const lines = React.useMemo(() => text.split("\n"), [text]);
   const ids = useLineIds(lines);
-  const run = React.useMemo(() => runMath(text), [text]);
+  const run = React.useMemo(() => safeRun(text), [text]);
   const settled = useSettled(text, SETTLE_MS);
   const settledLines = React.useMemo(
     () => new Set(settled.split("\n")),
@@ -352,9 +502,19 @@ export default function MathPane({
       lastGood.current.set(lineId, result.answer);
       return { kind: "value", answer: result.answer, stale: false };
     }
+    if (result.type === "graph") {
+      lastGood.current.delete(lineId);
+      return { kind: "graph", color: "currentColor" };
+    }
     if (result.type === "error") {
       if (settledLines.has(line)) {
-        return { kind: "error", message: result.message };
+        return {
+          kind: "error",
+          message: result.message,
+          detail: result.detail,
+          hint: result.hint,
+          fix: result.fix,
+        };
       }
       const last = lastGood.current.get(lineId);
       return last ? { kind: "value", answer: last, stale: true } : null;
@@ -362,6 +522,44 @@ export default function MathPane({
     lastGood.current.delete(lineId);
     return null;
   });
+
+  // One series per curve; a colour sticks to its line while the line lives.
+  const series = React.useMemo<GraphSeries[]>(() => {
+    const colors = curveColors.current;
+    const live = new Set(run.curves.map((c) => String(ids[c.line])));
+    for (const key of [...colors.keys()])
+      if (!live.has(key)) colors.delete(key);
+    return run.curves.map((curve) => {
+      const key = String(ids[curve.line]);
+      let color = colors.get(key);
+      if (!color) {
+        const used = new Set(colors.values());
+        color =
+          GRAPH_COLORS.find((c) => !used.has(c)) ??
+          GRAPH_COLORS[colors.size % GRAPH_COLORS.length];
+        colors.set(key, color);
+      }
+      return {
+        key,
+        line: curve.line,
+        label: curve.label,
+        tex: lineLatex(lines[curve.line] ?? "", run.lines[curve.line]),
+        color,
+        fn: curve.fn,
+        hidden: hiddenCurves.has(key),
+      };
+    });
+  }, [run, ids, lines, hiddenCurves]);
+  const colorOfLine = new Map(series.map((s) => [s.line, s.color]));
+  for (let i = 0; i < views.length; i++) {
+    const view = views[i];
+    const color = colorOfLine.get(i);
+    if (view?.kind === "value" && color) views[i] = { ...view, color };
+    if (run.lines[i]?.type === "graph" && color) {
+      views[i] = { kind: "graph", color };
+    }
+  }
+  const activeCurveKey = series.find((s) => s.line === caretLine)?.key ?? null;
 
   const errorLines = views.flatMap((view, i) =>
     view?.kind === "error" ? [i] : [],
@@ -391,8 +589,15 @@ export default function MathPane({
   /** Title of exported copies: the file name without its extension. */
   const title = name.slice(0, baseNameLength(name));
   /** Saves `output` as `<name>.<ext>` next to this file and opens it. */
-  const saveCopy = (ext: "md", output: string) =>
-    void dispatch(createSiblingFile(id, convertedName(name, ext), output));
+  const saveCopy = (ext: "md", output: string) => {
+    const target = convertedName(name, ext);
+    dispatch(createSiblingFile(id, target, output)).catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message : String(error);
+      dispatch(
+        uiActions.explorerNoticeSet(`Could not save ${target}: ${reason}`),
+      );
+    });
+  };
 
   const update = (value: string) => {
     setText(value);
@@ -442,6 +647,34 @@ export default function MathPane({
       input.setSelectionRange(inside, inside);
     }
     setSuggest(null);
+    syncCaret();
+  };
+
+  /**
+   * Applies an error's one-click fix to `line` through the textarea, so it
+   * is a single undoable edit: a typo swapped for the suggested name (the
+   * first whole-word match), or missing brackets added before any comment.
+   */
+  const applyFix = (line: number, fix: MathFix) => {
+    const input = inputRef.current;
+    const source = lines[line];
+    if (!input || source === undefined) return;
+    const start = lineStart(lines, line);
+    const code = splitComment(source).code;
+    if (fix.kind === "replace") {
+      const name = fix.from.replace(/[$]/g, "\\$&");
+      const at = new RegExp(`(^|[^\\w$])${name}(?![\\w$])`).exec(code);
+      if (!at) return;
+      const from = start + at.index + at[1].length;
+      input.focus();
+      input.setSelectionRange(from, from + fix.from.length);
+      insertText(input, fix.to);
+    } else {
+      const end = start + code.trimEnd().length;
+      input.focus();
+      input.setSelectionRange(end, end);
+      insertText(input, fix.text);
+    }
     syncCaret();
   };
 
@@ -504,6 +737,8 @@ export default function MathPane({
     [lines, variables],
   );
 
+  const menuFailed =
+    failed === "file" || failed === "latex" || failed === "markdown";
   const copyMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -515,18 +750,24 @@ export default function MathPane({
           title="Copy or save the sums with their answers"
           data-testid="math-pane-copy-button"
         >
-          {copied === "file" || copied === "latex" || copied === "markdown" ? (
+          {menuFailed ? (
+            <IconAlertTriangle className="text-app-error size-3.5" />
+          ) : copied === "file" ||
+            copied === "latex" ||
+            copied === "markdown" ? (
             <IconCheck className="size-3.5" />
           ) : (
             <IconCopy className="size-3.5" />
           )}
-          {copied === "file"
-            ? "Copied"
-            : copied === "latex"
-              ? "Copied LaTeX"
-              : copied === "markdown"
-                ? "Copied Markdown"
-                : "Copy"}
+          {menuFailed
+            ? "Copy failed"
+            : copied === "file"
+              ? "Copied"
+              : copied === "latex"
+                ? "Copied LaTeX"
+                : copied === "markdown"
+                  ? "Copied Markdown"
+                  : "Copy"}
           <IconChevronDown className="size-3" />
         </Button>
       </DropdownMenuTrigger>
@@ -564,18 +805,10 @@ export default function MathPane({
     </DropdownMenu>
   );
 
-  if (mode === "view") {
-    return (
-      <>
-        <FileBarSlot>{copyMenu}</FileBarSlot>
-        <MathPreview title={title} parts={latexParts(text, run)} />
-      </>
-    );
-  }
-
   return (
     <>
       <FileBarSlot>
+        {copyMenu}
         <AnimatePresence initial={false}>
           {errorLines.length > 0 && (
             <m.button
@@ -601,11 +834,14 @@ export default function MathPane({
               className={cn(
                 "math-pane__total",
                 copied === "total" && "math-pane__total--copied",
+                failed === "total" && "math-pane__total--failed",
               )}
               title={
-                activeBlock?.answer
-                  ? `Sum of lines ${activeBlock.start + 1}–${activeBlock.end + 1} — click to copy`
-                  : "Sum of the last block — click to copy"
+                failed === "total"
+                  ? "Couldn't reach the clipboard — select the text and copy it instead"
+                  : activeBlock?.answer
+                    ? `Sum of lines ${activeBlock.start + 1}–${activeBlock.end + 1} — click to copy`
+                    : "Sum of the last block — click to copy"
               }
               data-testid="math-pane-total-button"
               initial={{ opacity: 0, scale: 0.9 }}
@@ -616,6 +852,8 @@ export default function MathPane({
             >
               {copied === "total" ? (
                 <IconCheck className="math-pane__icon" />
+              ) : failed === "total" ? (
+                <IconAlertTriangle className="math-pane__icon" />
               ) : (
                 <IconSum className="math-pane__icon" />
               )}
@@ -623,17 +861,13 @@ export default function MathPane({
             </m.button>
           )}
         </AnimatePresence>
-        {copyMenu}
-        <Toggle
-          size="sm"
-          pressed={guideOpen}
-          onPressedChange={toggleGuide}
-          title="Show or hide your values, examples and tips"
-          data-testid="math-pane-guide-toggle"
-        >
-          <IconLayoutSidebarRight />
-          Guide
-        </Toggle>
+        <PanelSwitch
+          paneId={id}
+          open={guideOpen}
+          tab={panelTab}
+          curveCount={series.length}
+          onPick={showPanel}
+        />
       </FileBarSlot>
 
       <div className="math-pane" data-testid="math-pane">
@@ -786,8 +1020,16 @@ export default function MathPane({
                         line={line}
                         index={i}
                         view={views[i]}
-                        copied={copied === `line:${ids[i]}`}
+                        copied={
+                          copied === `line:${ids[i]}`
+                            ? "ok"
+                            : failed === `line:${ids[i]}`
+                              ? "failed"
+                              : null
+                        }
+                        onFix={(fix) => applyFix(i, fix)}
                         onCopy={(value) => copy(`line:${ids[i]}`, value)}
+                        onShowGraph={revealGraph}
                       />
                     ))}
                   </div>
@@ -818,13 +1060,34 @@ export default function MathPane({
             panelRef={guideRef}
             collapsible
             collapsedSize={0}
-            defaultSize={startOpen ? 280 : 0}
-            minSize={220}
+            defaultSize={startOpen ? PANEL_WIDTH : 0}
+            minSize={320}
             maxSize="60%"
             onResize={(size) => setGuideOpen(size.inPixels > 0)}
           >
-            <AnimatePresence initial={false}>
-              {guideOpen && (
+            <AnimatePresence initial={false} mode="wait">
+              {guideOpen && panelTab === "graph" && (
+                <m.div
+                  key="graph"
+                  className="math-pane__graph"
+                  data-testid="math-pane-graph-panel"
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 16, transition: exit }}
+                  transition={glide}
+                >
+                  <GraphBoundary onRetry={retryGraph}>
+                    <MathGraph
+                      series={series}
+                      activeKey={focused ? activeCurveKey : null}
+                      onToggle={toggleCurve}
+                      onPickLine={selectLine}
+                      onInsertLine={insertLine}
+                    />
+                  </GraphBoundary>
+                </m.div>
+              )}
+              {guideOpen && panelTab === "guide" && (
                 <GuidePanel
                   key="guide"
                   lineTex={caretTex}
@@ -909,11 +1172,17 @@ function GutterLine({
   const tone =
     view?.kind === "error"
       ? "error"
-      : view?.kind === "value"
-        ? view.stale
-          ? "stale"
-          : "value"
-        : null;
+      : view?.kind === "graph"
+        ? "graph"
+        : view?.kind === "value"
+          ? view.stale
+            ? "stale"
+            : "value"
+          : null;
+  const dotColor =
+    view?.kind === "graph" || (view?.kind === "value" && view.color)
+      ? view.color
+      : undefined;
   return (
     <div
       className={cn(
@@ -931,6 +1200,7 @@ function GutterLine({
             // Remounts when the answer changes, so the dot pulses.
             key={view?.kind === "value" ? `v:${view.answer.display}` : tone}
             className={cn("math-pane__dot", `math-pane__dot--${tone}`)}
+            style={dotColor ? { backgroundColor: dotColor } : undefined}
             initial={{ scale: 2.4, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0, transition: exit }}
@@ -949,12 +1219,16 @@ function AnswerLine({
   view,
   copied,
   onCopy,
+  onShowGraph,
+  onFix,
 }: {
   line: string;
   index: number;
   view: AnswerView;
-  copied: boolean;
+  copied: "ok" | "failed" | null;
   onCopy: (value: string) => void;
+  onShowGraph: () => void;
+  onFix: (fix: MathFix) => void;
 }) {
   return (
     <div className="math-pane__line math-pane__line--answers">
@@ -984,29 +1258,77 @@ function AnswerLine({
               tabIndex={-1}
               className={cn(
                 "math-pane__value",
-                copied && "math-pane__value--copied",
+                copied === "ok" && "math-pane__value--copied",
+                copied === "failed" && "math-pane__value--failed",
               )}
               title="Copy this answer"
               data-testid={`math-pane-answer-${index}-button`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onCopy(view.answer.copy)}
             >
+              {view.color && (
+                <span
+                  className="math-pane__value-swatch"
+                  style={{ backgroundColor: view.color }}
+                />
+              )}
               <RollingValue value={view.answer.display} />
               <AnimatePresence>
                 {copied && (
                   <m.span
-                    key="copied"
-                    className="math-pane__copied"
+                    key={copied}
+                    className={cn(
+                      "math-pane__copied",
+                      copied === "failed" && "math-pane__copied--failed",
+                    )}
                     initial={{ opacity: 0, y: 4, scale: 0.9 }}
                     animate={{ opacity: 1, y: -2, scale: 1 }}
                     exit={{ opacity: 0, y: -10, transition: exit }}
                     transition={glide}
                   >
-                    <IconCheck className="math-pane__copied-icon" />
-                    Copied
+                    {copied === "ok" ? (
+                      <IconCheck className="math-pane__copied-icon" />
+                    ) : (
+                      <IconAlertTriangle className="math-pane__copied-icon" />
+                    )}
+                    {copied === "ok" ? "Copied" : "Couldn't copy"}
                   </m.span>
                 )}
               </AnimatePresence>
+            </button>
+          </m.span>
+        )}
+        {view?.kind === "graph" && (
+          <m.span
+            key="graph"
+            className="math-pane__answer"
+            initial={{ opacity: 0, x: -10, filter: "blur(4px)" }}
+            animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, x: -6, filter: "blur(3px)", transition: exit }}
+            transition={glide}
+          >
+            <span className="math-pane__slashes">//</span>
+            <span className="math-pane__label">graph:</span>
+            <button
+              type="button"
+              tabIndex={-1}
+              className="math-pane__graph-chip"
+              title="Show it on the graph"
+              data-testid={`math-pane-graph-${index}-button`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onShowGraph}
+            >
+              <svg
+                className="math-pane__graph-glyph"
+                viewBox="0 0 20 10"
+                aria-hidden
+              >
+                <path
+                  d="M1 8 C 5 -2, 9 -2, 10 5 S 15 12, 19 2"
+                  style={{ stroke: view.color }}
+                />
+              </svg>
+              drawn
             </button>
           </m.span>
         )}
@@ -1014,7 +1336,7 @@ function AnswerLine({
           <m.span
             key="error"
             className="math-pane__answer math-pane__answer--error"
-            title={view.message}
+            title={view.detail}
             initial={{ opacity: 0, x: -4 }}
             animate={{ opacity: 1, x: [-4, 3, -2, 1, 0] }}
             exit={{ opacity: 0, transition: exit }}
@@ -1023,6 +1345,27 @@ function AnswerLine({
             <span className="math-pane__slashes">//</span>
             <IconAlertTriangle className="math-pane__error-icon" />
             <span className="math-pane__error-text">{view.message}</span>
+            {view.fix ? (
+              <m.button
+                type="button"
+                tabIndex={-1}
+                className="math-pane__fix"
+                title="Fix this line (undo with ⌘/Ctrl+Z)"
+                data-testid={`math-pane-fix-${index}-button`}
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ ...glide, delay: 0.15 }}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onFix(view.fix!)}
+              >
+                <IconWand className="math-pane__fix-icon" />
+                {view.fix.label}
+              </m.button>
+            ) : (
+              view.hint && (
+                <span className="math-pane__hint-inline">{view.hint}</span>
+              )
+            )}
           </m.span>
         )}
       </AnimatePresence>
@@ -1343,38 +1686,153 @@ function GuidePanel({
   );
 }
 
-/** View mode: the whole file typeset with KaTeX, a block at a time. */
-function MathPreview({ title, parts }: { title: string; parts: LatexPart[] }) {
+const PANEL_TABS: ReadonlyArray<{
+  tab: PanelTab;
+  label: string;
+  Icon: typeof IconChartLine;
+  show: string;
+  hide: string;
+}> = [
+  {
+    tab: "graph",
+    label: "Graph",
+    Icon: IconChartLine,
+    show: "Show the graph of every line that uses x",
+    hide: "Hide the graph",
+  },
+  {
+    tab: "guide",
+    label: "Guide",
+    Icon: IconBulb,
+    show: "Show your values, examples and tips",
+    hide: "Hide the guide",
+  },
+];
+
+/**
+ * File-bar switch for the side panel — Graph | Guide as one segmented
+ * control. A pill slides to the open tab; picking the open tab again closes
+ * the panel (the pill fades out). Graph carries the number of curves.
+ */
+function PanelSwitch({
+  paneId,
+  open,
+  tab,
+  curveCount,
+  onPick,
+}: {
+  paneId: string;
+  open: boolean;
+  tab: PanelTab;
+  curveCount: number;
+  onPick: (tab: PanelTab) => void;
+}) {
   return (
-    <div className="math-preview" data-testid="math-pane-preview">
-      <article className="math-preview__page">
-        <h1 className="math-preview__title">{title}</h1>
-        {parts.length === 0 && (
-          <p className="math-preview__empty">
-            Nothing to show yet — write some sums in Edit mode.
+    <LayoutGroup id={`math-switch-${paneId}`}>
+      <div className="math-pane__switch" role="group" aria-label="Side panel">
+        {PANEL_TABS.map(({ tab: item, label, Icon, show, hide }) => {
+          const active = open && tab === item;
+          return (
+            <button
+              key={item}
+              type="button"
+              className={cn(
+                "math-pane__switch-item",
+                active && "math-pane__switch-item--active",
+              )}
+              aria-pressed={active}
+              title={active ? hide : show}
+              data-testid={`math-pane-${item}-toggle`}
+              onClick={() => onPick(item)}
+            >
+              <AnimatePresence initial={false}>
+                {active && (
+                  <m.span
+                    key="pill"
+                    layoutId="pill"
+                    className="math-pane__switch-pill"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: exit }}
+                    transition={glide}
+                  />
+                )}
+              </AnimatePresence>
+              <Icon className="math-pane__switch-icon" />
+              <span className="math-pane__switch-label">{label}</span>
+              {item === "graph" && curveCount > 0 && (
+                <span
+                  className={cn(
+                    "math-pane__switch-count",
+                    active && "math-pane__switch-count--active",
+                  )}
+                >
+                  <RollingValue value={String(curveCount)} />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </LayoutGroup>
+  );
+}
+
+/**
+ * Loading and failure states around the lazily loaded graph: a soft
+ * placeholder while Mafs downloads, and — if the download fails (offline,
+ * a stale deploy) or drawing throws — a message with "Try again" instead
+ * of losing the whole pane.
+ */
+function GraphBoundary({
+  onRetry,
+  children,
+}: {
+  onRetry: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <ErrorBoundary
+      fallback={(error, reset) => (
+        <div
+          className="math-pane__graph-error"
+          role="alert"
+          data-testid="math-pane-graph-error"
+        >
+          <IconAlertTriangle className="math-pane__graph-error-icon" />
+          <p className="math-pane__graph-error-title">
+            Couldn't draw the graph
           </p>
-        )}
-        {parts.map((part, i) => (
-          <m.div
-            key={i}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...glide, delay: Math.min(i, 12) * 0.04 }}
+          <p className="math-pane__graph-error-text">
+            {navigator.onLine
+              ? error.message || "Something went wrong while drawing."
+              : "You're offline — the graph loads once you're back online."}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 text-xs"
+            data-testid="math-pane-graph-retry-button"
+            onClick={() => {
+              onRetry();
+              reset();
+            }}
           >
-            {part.type === "heading" ? (
-              <h2 className="math-preview__heading">{part.text}</h2>
-            ) : part.type === "note" ? (
-              <p className="math-preview__note">{part.text}</p>
-            ) : (
-              <TexView
-                tex={alignedTex(part.rows)}
-                display
-                className="math-preview__math"
-              />
-            )}
-          </m.div>
-        ))}
-      </article>
-    </div>
+            Try again
+          </Button>
+        </div>
+      )}
+    >
+      <React.Suspense
+        fallback={
+          <div
+            className="math-pane__graph-loading"
+            aria-label="Loading the graph"
+          />
+        }
+      >
+        {children}
+      </React.Suspense>
+    </ErrorBoundary>
   );
 }

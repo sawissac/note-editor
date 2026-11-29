@@ -39,19 +39,7 @@
 
   /* ── Empty board ──────────────────────────────────────────────────── */
   .canvas-pane__empty {
-    @apply pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 p-8 text-center;
-  }
-  .canvas-pane__empty-icon {
-    @apply mb-1 size-10 stroke-[1.25] text-neutral-300;
-  }
-  .canvas-pane__empty-title {
-    @apply font-title m-0 text-sm font-semibold text-neutral-800;
-  }
-  .canvas-pane__empty-text {
-    @apply font-description m-0 max-w-xs text-[12px] leading-relaxed text-neutral-500;
-  }
-  .canvas-pane__kbd {
-    @apply inline-flex h-4.5 min-w-4.5 border-neutral-300 bg-neutral-100 text-neutral-700 items-center justify-center rounded border px-1 font-mono text-[10px] leading-none;
+    @apply pointer-events-none absolute inset-0 flex items-center justify-center;
   }
 
   /* ── Islands ──────────────────────────────────────────────────────── */
@@ -59,7 +47,7 @@
     @apply border-app-border bg-app-panel/95 absolute z-10 flex rounded-xl border p-1 shadow-lg shadow-black/5 backdrop-blur-sm;
   }
   .canvas-pane__island--tools {
-    @apply top-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto [scrollbar-width:none];
+    @apply top-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto;
   }
   .canvas-pane__island--style {
     @apply top-[4.25rem] left-3 max-h-[calc(100%-8.5rem)] w-38 flex-col gap-3 overflow-y-auto p-2.5 pointer-coarse:top-[4.75rem] pointer-coarse:w-44;
@@ -100,7 +88,7 @@
     @apply grid grid-cols-4 gap-1.5;
   }
   .canvas-pane__swatch {
-    @apply focus-visible:outline-app-accent aspect-square w-full cursor-pointer rounded-md border-0 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] outline-none transition-transform duration-(--motion-duration-fast) hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
+    @apply focus-visible:outline-app-accent aspect-square w-full cursor-pointer rounded-md border-0 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-transform duration-(--motion-duration-fast) outline-none hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
   }
   .canvas-pane__swatch--active {
     @apply outline-app-accent outline-2 outline-offset-2 outline-solid hover:scale-100;
@@ -150,7 +138,7 @@
       @apply gap-0;
     }
     .canvas-pane__island--style {
-      @apply top-auto right-3 bottom-[4.25rem] w-auto max-h-none flex-row items-center gap-2.5 overflow-x-auto overflow-y-hidden p-1.5 [scrollbar-width:none] pointer-coarse:top-auto pointer-coarse:bottom-[4.75rem] pointer-coarse:w-auto;
+      @apply top-auto right-3 bottom-[4.25rem] max-h-none w-auto [scrollbar-width:none] flex-row items-center gap-2.5 overflow-x-auto overflow-y-hidden p-1.5 pointer-coarse:top-auto pointer-coarse:bottom-[4.75rem] pointer-coarse:w-auto;
     }
     .canvas-pane__section {
       @apply shrink-0;

@@ -104,13 +104,7 @@
 
   /* ── chat-pane: empty states ──────────────────────────────────────── */
   .chat-pane__empty {
-    @apply flex flex-col items-center gap-2 py-10 text-center;
-  }
-  .chat-pane__empty-icon {
-    @apply text-app-accent size-6;
-  }
-  .chat-pane__empty-text {
-    @apply font-description text-app-dim m-0 max-w-md text-[12px] leading-relaxed;
+    @apply flex justify-center py-4;
   }
 
   /* ── chat-pane: messages ──────────────────────────────────────────
@@ -142,7 +136,7 @@
     @apply mt-px size-3.5 shrink-0;
   }
   .chat-pane__tools {
-    @apply text-app-dim flex h-5 items-center gap-0 opacity-70 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 pointer-coarse:h-9 pointer-coarse:gap-1 pointer-coarse:opacity-100;
+    @apply text-app-dim flex h-5 items-center gap-0 opacity-70 transition-opacity duration-150 focus-within:opacity-100 hover:opacity-100 pointer-coarse:h-9 pointer-coarse:gap-1 pointer-coarse:opacity-100;
   }
   .chat-pane__meta {
     @apply text-app-dim mr-1 font-mono text-[10px];

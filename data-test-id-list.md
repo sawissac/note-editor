@@ -441,6 +441,7 @@
 - `bookmark-pane-parse-error-message` — BookmarkPane / invalid file
 - `bookmark-pane-notice-message` / `bookmark-pane-notice-undo-button` / `bookmark-pane-notice-dismiss-button` — BookmarkPane / status notice, undo delete
 - `bookmark-pane-list` / `bookmark-pane-empty-message` / `bookmark-pane-clear-filters-button` — BookmarkPane / cards, empty state
+- `bookmark-pane-empty-add-button` — BookmarkPane / empty state: open the Add bookmark dialog
 
 ## BookmarkFolderRow
 - `bookmark-folder-row-<id>-item` / `-button` — BookmarkFolderRow / row, open folder (double-click renames; drop a card to move it)
@@ -557,7 +558,23 @@
 - `math-pane-copy-markdown-item` — MathPane / Copy menu: Markdown with ```math blocks
 - `math-pane-save-markdown-item` — MathPane / Copy menu: save a `.md` copy next to the file
 - `math-pane-line-formula` — MathPane / Guide "This line": caret line typeset with KaTeX
-- `math-pane-preview` — MathPane / View mode: whole file typeset with KaTeX
+- `math-pane-graph-toggle` — MathPane / Graph panel toggle (file bar), shows the curve count
+- `math-pane-graph-panel` — MathPane / Graph side panel
+- `math-pane-graph-<line>-button` — MathPane / `// graph: drawn` chip, opens the graph
+- `math-pane-fix-<line>-button` — MathPane / one-click fix after an error ("Use price", "Add )")
+- `math-pane-graph-error` — MathPane / graph failed to load or draw
+- `math-pane-graph-retry-button` — MathPane / "Try again" on the graph error
+
+## MathGraph (.math graph, Mafs)
+- `math-graph` — MathGraph / root
+- `math-graph-canvas` — MathGraph / plot area (white stage)
+- `math-graph-fit-button` — MathGraph / fit the curves in view
+- `math-graph-legend` — MathGraph / legend list
+- `math-graph-toggle-<line>-button` — MathGraph / legend: show / hide a curve
+- `math-graph-curve-<line>-button` — MathGraph / legend: go to the curve's line
+- `math-graph-empty` — MathGraph / empty state (no curves yet)
+- `math-graph-preview` — MathGraph / empty state: live starter preview
+- `math-graph-starter-<index>-button` — MathGraph / empty state: add a starter line
 
 ## MathBlockEditor (Markdown ```math fence)
 - `math-block` — MathBlockEditor / root
