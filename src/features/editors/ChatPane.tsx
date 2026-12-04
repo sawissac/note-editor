@@ -381,6 +381,22 @@ export default function ChatPane({
     void sendText(text);
   };
 
+  /**
+   * A prompt chip was pressed: sends its text followed by whatever is typed
+   * in the message box (then clears the box), or the prompt alone if empty.
+   */
+  const sendPrompt = (promptText: string) => {
+    if (!canSend) return;
+    const typed = draft.trim();
+    if (!typed) {
+      void sendText(promptText);
+      return;
+    }
+    setDraft("");
+    composerRef.current?.clear();
+    void sendText(`${promptText.trim()}\n\n${draft}`);
+  };
+
   /** Removes a prompt; a chat using it as its system prompt drops it too. */
   const deletePrompt = async (p: PromptChoice) => {
     await promptLibrary.remove(p);
@@ -653,7 +669,7 @@ export default function ChatPane({
                   prompts={prompts}
                   disabled={!canSend}
                   testIdPrefix="chat-pane"
-                  onSend={(text) => void sendText(text)}
+                  onSend={sendPrompt}
                   onEdit={setEditingPrompt}
                   onNew={() => setEditingPrompt(null)}
                 />
