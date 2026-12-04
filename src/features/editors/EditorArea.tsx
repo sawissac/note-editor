@@ -41,7 +41,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
-import { APP_THEME } from "@/lib/color-themes";
+import { useActiveTheme } from "@/lib/use-active-theme";
 import { FileIcon } from "@/lib/file-icons";
 import {
   baseNameLength,
@@ -128,6 +128,8 @@ const LinkPane = React.lazy(
   () => import("@/features/editors/LinkPane"),
 );
 const QrPane = React.lazy(() => import("@/features/editors/QrPane"));
+const ColorPane = React.lazy(() => import("@/features/editors/ColorPane"));
+const ThemePane = React.lazy(() => import("@/features/editors/ThemePane"));
 const TimerPane = React.lazy(() => import("@/features/editors/TimerPane"));
 const RandomPane = React.lazy(() => import("@/features/editors/RandomPane"));
 const BookmarkPane = React.lazy(
@@ -617,7 +619,7 @@ function FilePane({
       dispatch(uiActions.focusRequested(null));
     }
   }, [focusRequested, state.status, dispatch]);
-  const isDark = !APP_THEME.isLight;
+  const isDark = !useActiveTheme().isLight;
   const saveRef = React.useRef<(() => Promise<void> | void) | null>(null);
   // Where an editor's own top bar is merged into the file bar.
   const [barSlot, setBarSlot] = React.useState<HTMLDivElement | null>(null);
@@ -756,6 +758,12 @@ function FilePane({
         break;
       case "qr":
         body = <QrPane {...props} />;
+        break;
+      case "color":
+        body = <ColorPane {...props} />;
+        break;
+      case "theme":
+        body = <ThemePane {...props} />;
         break;
       case "timer":
         body = <TimerPane {...props} />;

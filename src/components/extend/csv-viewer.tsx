@@ -14,6 +14,8 @@ import {
 } from "@glideapps/glide-data-grid"
 
 import { cn } from "@/lib/utils"
+import { TableArt } from "@/components/empty-art"
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -779,25 +781,28 @@ export function CsvViewer({ className, data, search = false }: CsvViewerProps) {
           </div>
         ) : parsed.headers.length === 0 && parsed.rows.length === 0 ? (
           // Header-only CSVs still render the grid (columns, no rows).
-          <div className="grid h-full place-items-center bg-muted/30 p-4">
-            <div className="max-w-md rounded-lg border bg-background p-4 text-center text-sm shadow-xs">
-              <p className="font-medium">Upload a CSV to preview</p>
-              <p className="mt-1 text-muted-foreground">
-                Pass delimited text with the <code>data</code> prop or upload a
-                CSV file.
-              </p>
-              <InlineLoadingButton
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-4"
-                loading={isPending}
-                onClick={() => inputRef.current?.click()}
-              >
-                <IconUpload className="size-4" />
-                Upload CSV
-              </InlineLoadingButton>
-            </div>
+          <div className="flex h-full items-center justify-center-safe overflow-auto">
+            <EmptyState
+              testId="csv-viewer-empty-message"
+              art={<TableArt />}
+              title="Your table shows here"
+              actions={
+                <InlineLoadingButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="csv-viewer-empty-upload-button"
+                  loading={isPending}
+                  onClick={() => inputRef.current?.click()}
+                >
+                  <IconUpload className="size-4" />
+                  Upload CSV
+                </InlineLoadingButton>
+              }
+            >
+              Type comma-separated rows in Edit mode, or upload a CSV or TSV
+              file.
+            </EmptyState>
           </div>
         ) : !glide ? (
           <div className="grid h-full place-items-center bg-background">

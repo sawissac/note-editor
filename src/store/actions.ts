@@ -214,6 +214,8 @@ function addEntry(
         kind === "diff" ||
         kind === "link" ||
         kind === "qr" ||
+        kind === "color" ||
+        kind === "theme" ||
         kind === "timer" ||
         kind === "bookmark" ||
         kind === "pptx" ||
@@ -1009,7 +1011,7 @@ Everything you write here is saved in this browser (IndexedDB), automatically.
 | \`.env\` | Environment variables editor with error checking |
 | \`.regex\` | Regex tester — live matches, explanation, autocomplete |
 | \`.diff\` | Compare two files of the same type side by side |
-| \`.link\` | Keep files generated from one source, automatically — \`.json\` / \`.yaml\` / \`.yml\` / \`.toml\` / \`.env\` from one another, \`.md\` from a \`.math\` sheet or another \`.md\` |
+| \`.link\` | Keep files generated from one source, automatically — \`.json\` / \`.yaml\` / \`.yml\` / \`.toml\` / \`.env\` from one another, \`.md\` from a \`.math\` sheet or another \`.md\`, \`.md\` / \`.csv\` / \`.mermaid\` from a \`.calendar\` |
 | \`.qr\` | QR code designer — download as PNG, SVG, JPEG or WebP |
 | \`.img\` | Image editor — import any image, crop, resize, adjust, convert |
 | \`.timer\` | Multiple timers — run them together or as a queue |

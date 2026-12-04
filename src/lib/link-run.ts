@@ -6,7 +6,13 @@
  */
 import { convertFile } from "@/lib/data-convert";
 import { countLineChanges } from "@/lib/diff-doc";
-import { isMirror, linkFormat, targetFormatsOf } from "@/lib/link-doc";
+import {
+  convertIdOf,
+  isMirror,
+  type LinkFormat,
+  linkFormat,
+  targetFormatsOf,
+} from "@/lib/link-doc";
 import { storage } from "@/lib/storage";
 import type { AppDispatch } from "@/store";
 import { saveContent } from "@/store/actions";
@@ -38,22 +44,19 @@ export async function buildPlan(
   const from = linkFormat(source.name);
   const entries = await Promise.all(
     targets.map(async (target): Promise<[string, TargetPlan]> => {
-      const to = linkFormat(target.name);
-      if (
-        !from ||
-        !to ||
-        to === "math" ||
-        !targetFormatsOf(from).includes(to)
-      ) {
+      const to = targetFormatsOf(from).find(
+        (f: LinkFormat) => f === linkFormat(target.name),
+      );
+      if (!from || !to) {
         const message = from
-          ? `A .${from} file can't generate .${to ?? "this type"}.`
+          ? `A .${from} file can't generate .${linkFormat(target.name) ?? "this type"}.`
           : "The source can't generate files.";
         return [target.id, { status: "error", message }];
       }
       try {
         const [output, current] = await Promise.all([
           // `.md` → `.md` is a straight copy; the converter would re-flow it.
-          isMirror(from, to) ? input.content : convertFile(input, to),
+          isMirror(from, to) ? input.content : convertFile(input, convertIdOf(to)),
           storage.getContent(target.id),
         ]);
         const next = textOf(output);

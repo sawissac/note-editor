@@ -93,7 +93,7 @@
     @apply min-h-0 flex-1 overflow-y-auto;
   }
   .chat-pane__messages {
-    @apply mx-auto flex max-w-3xl flex-col gap-3 px-3 py-4;
+    @apply mx-auto flex min-h-full max-w-3xl flex-col gap-3 px-3 py-4;
   }
   .chat-pane__notice {
     @apply font-description text-app-dim m-0 flex items-start gap-1.5 text-[12px] leading-snug;
@@ -104,7 +104,7 @@
 
   /* ── chat-pane: empty states ──────────────────────────────────────── */
   .chat-pane__empty {
-    @apply flex justify-center py-4;
+    @apply flex flex-1 items-center justify-center py-4;
   }
 
   /* ── chat-pane: messages ──────────────────────────────────────────
@@ -162,13 +162,18 @@
   }
 
   /* ── chat-pane: composer ──────────────────────────────────────────── */
-  /* Prompt chips (block `prompt-chips`) or the prompt form, then the
-     message box and its button. */
+  /* The message box, the prompt form while one is edited, then a footer
+     of prompt chips (block `prompt-chips`) and the send button. */
   .chat-pane__composer {
     @apply border-app-border bg-app-panel mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-2 border-t px-2 py-2 md:rounded-t-lg md:border-x;
   }
-  .chat-pane__composer-row {
-    @apply flex items-end gap-2;
+  /* Under the message box: the prompt chips scroll sideways in the space
+     the round send button leaves. */
+  .chat-pane__composer-footer {
+    @apply flex min-w-0 items-center gap-2;
+  }
+  .chat-pane__composer-prompts {
+    @apply min-w-0 flex-1;
   }
   .chat-pane__prompt-editor {
     @apply border-app-border flex h-64 min-h-0 flex-col rounded-md border;
@@ -419,4 +424,10 @@
   .chat-pane__reference-remove {
     @apply text-app-dim hover:text-app-error flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 pointer-coarse:size-8;
   }
+}
+
+/* Round, icon-only send / stop — unlayered so it outranks the compacto
+   Button's own radius utility. */
+.chat-pane__send {
+  @apply shrink-0 rounded-full;
 }

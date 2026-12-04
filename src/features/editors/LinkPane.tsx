@@ -19,7 +19,9 @@ import { FileIcon } from "@/lib/file-icons";
 import {
   type LinkDoc,
   type LinkTargetFormat,
+  canBeSource,
   canGenerate,
+  convertIdOf,
   isLinkable,
   LINKABLE_EXTENSIONS,
   linkFormat,
@@ -54,7 +56,8 @@ function useLinkNode(id: string | null) {
 /**
  * Editor for `.link` files. Pick one source file and any number of target
  * files it can generate (data files feed one another, `.math` writes `.md`,
- * `.md` writes `.md` copies — see `link-doc.ts`); whenever the source
+ * `.md` writes `.md` copies, `.calendar` writes `.md` / `.csv` / `.mermaid`
+ * — see `link-doc.ts`); whenever the source
  * changes, every target is re-written from it, converted to the target's
  * own format (see `link-sync.ts` — this runs
  * whether or not the `.link` file is open). Each target shows whether it is up
@@ -353,7 +356,7 @@ const SLOT_LABEL: Record<Slot, string> = {
  */
 function newTargetName(source: FsNode, format: LinkTargetFormat) {
   if (format === "env") return ".env";
-  const name = convertedName(source.name, format);
+  const name = convertedName(source.name, convertIdOf(format));
   if (format !== "md" || name.toLowerCase() !== source.name.toLowerCase()) {
     return name;
   }
@@ -403,11 +406,16 @@ function LinkPicker({
   const shown = files.filter(
     (f) =>
       (!needle || f.path.toLowerCase().includes(needle)) &&
-      // Picking targets: only what the source can generate (and the source).
-      (active === "source" ||
-        !sourceNode ||
-        f.node.id === source ||
-        canGenerate(sourceNode.name, f.node.name)),
+      (active === "source"
+        ? // Picking the source: only files that generate something (and
+          // the picks already made, so they stay visible).
+          canBeSource(f.node.name) ||
+          f.node.id === source ||
+          targets.includes(f.node.id)
+        : // Picking targets: only what the source can generate (and the source).
+          !sourceNode ||
+          f.node.id === source ||
+          canGenerate(sourceNode.name, f.node.name)),
   );
 
   const choose = (fileId: string) => {
@@ -617,7 +625,7 @@ function LinkPicker({
           {shown.length === 0 ? (
             <li className="link-picker__empty">
               {files.length === 0
-                ? "No .env, .json, .toml, .yaml, .yml, .math or .md files yet."
+                ? "No .env, .json, .toml, .yaml, .yml, .math, .md or .calendar files yet."
                 : "No matching files."}
             </li>
           ) : (

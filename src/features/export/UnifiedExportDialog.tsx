@@ -139,6 +139,8 @@ const RESULT_LABEL: Record<FileKind, string> = {
   diff: "Code",
   link: "Table",
   qr: "Image",
+  color: "Not exported",
+  theme: "Not exported",
   timer: "Table",
   random: "Text",
   bookmark: "Table",

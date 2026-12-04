@@ -142,6 +142,25 @@
     transform: translateY(-2px);
   }
 }
+/* The magnifier searching: right, back down-left, far right, then rests
+   over the middle (`translateX(48px)`, the reduced-motion resting place). */
+@keyframes empty-art-seek {
+  0% {
+    transform: none;
+  }
+  30% {
+    transform: translate(56px, -14px);
+  }
+  55% {
+    transform: translate(20px, 14px);
+  }
+  80% {
+    transform: translate(72px, 4px);
+  }
+  100% {
+    transform: translate(48px, 0);
+  }
+}
 @keyframes empty-art-out {
   to {
     opacity: 0;
@@ -175,6 +194,9 @@
   }
   .empty-state__text {
     @apply font-description text-app-dim m-0 max-w-sm text-[12.5px] leading-relaxed;
+  }
+  .empty-state__body {
+    @apply mt-2 flex w-full flex-col gap-2 text-left;
   }
   .empty-state__actions {
     @apply mt-2 flex flex-wrap justify-center gap-1.5;
@@ -288,11 +310,20 @@
       empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
     @apply motion-reduce:animate-none;
   }
+  .empty-art__part--seek {
+    animation:
+      empty-art-seek 2.4s ease-in-out var(--delay, 0s) both,
+      empty-art-out 0.25s var(--motion-ease-accelerate) var(--out, 99s) forwards;
+    @apply motion-reduce:translate-x-12 motion-reduce:animate-none;
+  }
   .empty-art__part--scan {
     @apply animate-[empty-art-scan_1.6s_linear_var(--delay,0s)_both] motion-reduce:animate-none motion-reduce:opacity-0;
   }
+  /* Starts at 12 o'clock. A CSS rotate, not an SVG `transform` attribute:
+     with `__part`'s fill-box origin, `rotate(-90 80 48)` would pivot on a
+     point offset by the circle's own centre and throw the ring off the dial. */
   .empty-art__part--count {
-    @apply animate-[empty-art-count_4s_linear_infinite] [stroke-dasharray:1] motion-reduce:animate-none;
+    @apply -rotate-90 animate-[empty-art-count_4s_linear_infinite] [stroke-dasharray:1] motion-reduce:animate-none;
   }
   /* Pivots on the hand's inner end (the dial's centre). */
   .empty-art__part--spin {

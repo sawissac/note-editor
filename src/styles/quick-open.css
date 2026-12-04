@@ -2,25 +2,32 @@
  *
  * The ⌘P palette's own parts: result rows' text, match highlights, the
  * create-row error and the mode footer. The dialog shell and rows come from
- * `ui/command`. Imported from `src/index.css`, so `@apply` resolves the
- * app-* theme. */
+ * `ui/command`; the unlayered rules at the bottom resize them into a roomy
+ * palette (wide panel pinned near the top, 40px rows, large field).
+ * Imported from `src/index.css`, so `@apply` resolves the app-* theme. */
 
 @layer components {
+  /* Grows to fill the row, so the detail sits right and the trail aligns.
+     The selected row's text takes the accent, like its fill. */
   .quick-open__label {
-    @apply text-app-bright min-w-0 truncate;
+    @apply text-app-bright in-data-[selected=true]:text-app-accent min-w-0 grow truncate;
   }
-  /* Content hits: the file name keeps its width, the snippet truncates. */
+  /* Content hits / :math: the name keeps its width, what follows truncates. */
   .quick-open__label--fixed {
-    @apply max-w-[40%] shrink-0;
+    @apply max-w-[40%] shrink-0 grow-0;
   }
   .quick-open__name {
     @apply text-app-bright font-medium;
   }
   .quick-open__detail {
-    @apply text-app-dim ml-auto min-w-0 shrink truncate pl-3 font-mono text-[11px];
+    @apply text-app-dim ml-auto min-w-0 shrink truncate pl-3 text-[12px];
   }
   .quick-open__match {
     @apply text-app-accent bg-transparent font-semibold underline decoration-1 underline-offset-2;
+  }
+  /* A search hit already open in a tab. */
+  .quick-open__dot {
+    @apply bg-app-accent ml-1.5 inline-block size-1.5 rounded-full align-middle;
   }
   .quick-open__badge {
     @apply border-app-border-mid text-app-dim shrink-0 rounded-sm border px-1 font-mono text-[10px] leading-4 uppercase;
@@ -35,22 +42,230 @@
     @apply text-app-dim min-w-0 flex-1 truncate pl-2 font-mono text-[11px] whitespace-pre;
   }
   .quick-open__notice {
-    @apply text-app-dim px-4 py-4 text-center text-[12px];
+    @apply text-app-dim flex flex-wrap items-center justify-center gap-1.5 px-4 py-4 text-center text-[12px];
+  }
+  /* `:link` syntax line above its suggestions; the part being typed lights up. */
+  .quick-open__usage {
+    @apply text-app-dim flex items-center gap-1 px-3 pt-2 pb-1 font-mono text-[11px];
+  }
+  .quick-open__usage-part {
+    @apply rounded-sm px-1;
+  }
+  .quick-open__usage-part--active {
+    @apply bg-app-selected text-app-accent font-semibold;
+  }
+
+  /* `:math` calculator card: expression | → | answer, each value over a
+     pill that names it. The middle column is a hairline the arrow breaks. */
+  .quick-open__calc {
+    @apply grid min-h-28 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)];
+  }
+  .quick-open__calc-side {
+    @apply flex min-w-0 flex-col items-center justify-center gap-3 px-4 py-5 text-center;
+  }
+  .quick-open__calc-value {
+    @apply text-app-bright max-w-full truncate text-[28px] leading-tight font-semibold tabular-nums;
+  }
+  .quick-open__calc-value--error {
+    @apply text-app-error text-[15px] leading-9 font-medium;
+  }
+  .quick-open__calc-pill {
+    @apply bg-app-border-mid/50 text-app-text flex max-w-full items-center gap-1 truncate rounded-md px-2 py-0.5 text-[12px] font-medium;
+  }
+  .quick-open__calc-split {
+    @apply flex flex-col items-center gap-3;
+  }
+  .quick-open__calc-rule {
+    @apply bg-app-border w-px flex-1;
+  }
+  .quick-open__code {
+    @apply bg-app-sidebar text-app-text rounded-sm px-1 font-mono text-[11px];
+  }
+
+  /* ── Empty state ──────────────────────────────────────────────────── */
+  /* ui/command pads the empty slot; the shared empty-state pads itself. */
+  /* A mode's "start here" screen (e.g. `#` before 2 characters). */
+  .quick-open__intro {
+    @apply py-2;
+  }
+  .quick-open__empty {
+    @apply py-2;
+  }
+  /* A query to try, offered by an empty result. */
+  .quick-open__suggest {
+    @apply bg-app-sidebar border-app-border text-app-text hover:border-app-accent/50 hover:text-app-accent focus-visible:border-app-accent rounded-sm border px-1.5 font-mono text-[11px] leading-5 transition-colors duration-(--motion-duration-fast) outline-none;
   }
 
   /* ── Mode footer ──────────────────────────────────────────────────── */
   .quick-open__footer {
-    @apply border-app-border bg-app-sidebar flex h-7 shrink-0 items-center gap-1 overflow-x-auto border-t px-2 pointer-coarse:h-11;
+    @apply border-app-border bg-app-sidebar @container flex h-10 shrink-0 items-center border-t px-2.5 pointer-coarse:h-12;
+  }
+  /* The footer's modes and hints, in the shared ScrollRow (the tab strip's
+     behaviour): too narrow, it scrolls sideways with fading ends and ‹ ›
+     arrows folding in beside it. */
+  .quick-open__rail {
+    @apply flex-1;
+  }
+  /* At least as wide as the row, so the key hints sit at the far end. */
+  .quick-open__track {
+    @apply min-w-full gap-1;
   }
   .quick-open__status {
-    @apply text-app-dim ml-auto flex items-center gap-1 text-[11px];
+    @apply text-app-dim ml-auto flex items-center gap-1 pr-5 text-[11px];
+  }
+  /* Keyboard hints, right of the modes; dropped first when space is short. */
+  .quick-open__keys {
+    @apply text-app-dim ml-auto flex shrink-0 items-center gap-4 pr-5 pl-3 text-[11px] max-md:hidden;
+  }
+  .quick-open__shortcut {
+    @apply flex items-center gap-1;
+  }
+  /* Hints everyone knows (↑↓, esc): dropped first when the footer is too
+     narrow for the modes and every hint. */
+  .quick-open__shortcut--extra {
+    @apply @max-[700px]:hidden;
+  }
+  /* The dash between two caps of a key range (⌥ 1 – 9). */
+  .quick-open__range {
+    @apply text-app-dim -mx-0.5;
   }
   .quick-open__spinner {
     @apply size-3 animate-spin;
   }
+
+  /* ── Motion ───────────────────────────────────────────────────────── */
+  /* The results inside the list. Padded here, not on the list, so cmdk's
+     measured height (`--cmdk-list-height`) includes it. */
+  .quick-open__body {
+    @apply px-1.5 py-1;
+  }
+  /* Shared selection fill (motion `layoutId`): a tinted card with an accent
+     hairline, so the row Enter acts on is unmistakable. */
+  .quick-open__highlight {
+    @apply bg-app-accent-faint ring-app-accent/40 pointer-events-none absolute inset-0 -z-10 rounded-[inherit] ring-1 ring-inset;
+  }
+  /* Fixed-width end of every row: the ⌥ + N quick-pick caps, or the ↵ cap
+     on the selected row. */
+  .quick-open__trail {
+    @apply flex w-14 shrink-0 items-center justify-end gap-0.5 pl-2;
+  }
+  .quick-open__enter {
+    @apply border-app-accent/40 bg-app-panel text-app-accent flex size-5 items-center justify-center rounded-sm border;
+  }
+  /* Shared fill behind the active mode in the footer. */
+  .quick-open__pill {
+    @apply bg-app-selected pointer-events-none absolute inset-0 -z-10 rounded-md;
+  }
+}
+
+@keyframes quick-open-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Reduced motion: the panel only fades. */
+@keyframes quick-open-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes quick-open-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes quick-open-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* Unlayered, like `__hint` below, so these outrank the ui/dialog and
+   ui/command utilities they replace (panel keyframes, selected-row fill). */
+.quick-open {
+  @apply top-[12vh] w-[min(720px,94vw)] origin-top translate-y-0 rounded-xl border-0 shadow-2xl **:data-[slot=command-input]:text-[15px] **:data-[slot=command-input-wrapper]:h-14 **:data-[slot=command-input-wrapper]:gap-3 **:data-[slot=command-input-wrapper]:px-4 data-[state=closed]:animate-[quick-open-out_var(--motion-duration-fast)_var(--motion-ease-accelerate)_both] data-[state=open]:animate-[quick-open-in_var(--motion-duration-base)_var(--motion-ease-standard)_both] motion-reduce:data-[state=closed]:animate-[quick-open-fade_var(--motion-duration-fast)_linear_reverse_both] motion-reduce:data-[state=open]:animate-[quick-open-fade_var(--motion-duration-fast)_linear_both];
+}
+/* The row's own fill gives way to the sliding `__highlight`; the right
+   padding is the ↵ cap's gap. Rows rise in, staggered by `--quick-open-row`
+   (set only on untyped lists), so the list settles top-down on open. */
+.quick-open__item {
+  @apply isolate h-10 animate-[quick-open-row-in_var(--motion-duration-base)_var(--motion-ease-standard)_calc(var(--quick-open-row,0)*14ms)_both] gap-2.5 rounded-md pr-1.5 pl-2.5 text-[13px] data-[selected=true]:bg-transparent motion-reduce:animate-none [&>svg]:size-4;
+}
+
+/* Eases to the height cmdk measures for its content, instead of snapping
+   as results change; the panel is pinned at the top, so it grows down.
+   Unlayered: replaces ui/command's 300px cap. */
+.quick-open__list {
+  @apply h-(--cmdk-list-height) max-h-[min(520px,62vh)] transition-[height] duration-(--motion-duration-base) ease-(--motion-ease-standard) outline-none;
+}
+
+/* The scrim behind the palette: a lighter tint plus a blur, so the page
+   stays recognisable but out of focus. It fades with the scrim's own
+   opacity animation. Unlayered: replaces ui/dialog's `bg-black/65`. */
+.quick-open__overlay {
+  @apply bg-black/35 backdrop-blur-[6px] backdrop-saturate-150;
+}
+
+/* The `:math` card row: tall, softly filled, no border (and no trail —
+   the footer says what Enter does). Unlayered, after `__item`, which it
+   overrides; the selection fill takes its radius via `rounded-[inherit]`. */
+.quick-open__item--card {
+  @apply bg-app-sidebar my-1 h-auto rounded-xl p-0 data-[selected=true]:bg-transparent;
+}
+/* Unlayered: ui/command sizes and dims every svg inside a row. */
+.quick-open__calc-arrow {
+  @apply text-app-text size-5 shrink-0;
+}
+
+/* Active command chip at the start of the search field (`:math ` →
+   [ƒx math]). Unlayered: its icon must beat ui/command's svg sizing. */
+.quick-open__token {
+  @apply bg-app-accent-faint text-app-accent flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[14px] font-semibold;
+}
+/* Keeps the file type's own colour (FileIcon's tone). */
+.quick-open__token-icon {
+  @apply size-4;
+}
+
+/* Square key cap; `--wide` for words (`Alt`, `1–9`). Unlayered so it
+   outranks ui/kbd's own width and padding. */
+.quick-open__cap {
+  @apply size-5 min-w-5 px-0 leading-none;
+}
+.quick-open__cap--wide {
+  @apply w-auto px-1;
+}
+
+/* Icon inside a key cap. Unlayered: ui/command sizes and dims every svg in
+   a row, and the cap's icon must follow the cap's own colour. */
+.quick-open__glyph {
+  @apply size-3 text-current;
 }
 
 /* Unlayered so it outranks the compacto component's own utilities. */
+/* Never shrinks: a squeezed button would spill its centred label past its
+   own padding. */
 .quick-open__hint {
-  @apply h-5 min-w-0 px-1.5 text-[11px];
+  @apply relative isolate h-7 shrink-0 gap-1.5 px-2.5 text-[12px] data-[state=on]:bg-transparent pointer-coarse:h-9;
 }

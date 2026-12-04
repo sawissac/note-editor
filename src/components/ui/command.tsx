@@ -127,17 +127,23 @@ function CommandDialog({
  *
  * @param props.placeholder - Prompt shown while the field is empty.
  * @param props.className - Extra classes merged onto the `<input>`.
+ * @param props.leading - Shown between the magnifier and the field, e.g. a
+ *   token for an active command.
  */
 function CommandInput({
   className,
+  leading,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  leading?: React.ReactNode;
+}) {
   return (
     <div
       data-slot="command-input-wrapper"
       className="border-app-border flex h-9 items-center gap-2 border-b px-3"
     >
       <SearchIcon className="size-4 shrink-0 opacity-50" />
+      {leading}
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(

@@ -1,4 +1,4 @@
-import type { DataTargetId } from "@/lib/convert-targets";
+import type { ConvertTargetId, DataTargetId } from "@/lib/convert-targets";
 import { extensionOf, isEnvName, kindOf } from "@/lib/file-types";
 
 /**
@@ -9,7 +9,9 @@ import { extensionOf, isEnvName, kindOf } from "@/lib/file-types";
  * - `.env` / `.json` / `.toml` / `.yaml` / `.yml` feed one another — one
  *   `config.json` can keep `config.yaml`, `config.toml` and `.env` current;
  * - a `.math` sheet writes `.md` files: every expression and its answer;
- * - a `.md` file writes `.md` copies of itself.
+ * - a `.md` file writes `.md` copies of itself;
+ * - a `.calendar` writes what its "Convert to" menu offers: `.md` (agenda),
+ *   `.csv` (event table) and `.mermaid` (timeline).
  */
 export type LinkDoc = {
   /** File id of the file everything is generated from. */
@@ -49,9 +51,12 @@ export function parseLink(text: string): LinkDoc {
 }
 
 /** What a target can be written as. */
-export type LinkTargetFormat = DataTargetId | "md";
-/** What a `.link` file reads or writes; `.math` is a source only. */
-export type LinkFormat = LinkTargetFormat | "math";
+export type LinkTargetFormat = DataTargetId | "md" | "csv" | "mermaid";
+/**
+ * What a `.link` file reads or writes. `.math` and `.calendar` are sources
+ * only; `.csv` and `.mermaid` are targets only.
+ */
+export type LinkFormat = LinkTargetFormat | "math" | "calendar";
 
 /** The data formats — any one of them generates any other. */
 export const DATA_FORMATS: readonly DataTargetId[] = [
@@ -85,6 +90,12 @@ export function linkFormat(name: string): LinkFormat | null {
       return "md";
     case "math":
       return "math";
+    case "calendar":
+      return "calendar";
+    case "csv":
+      return "csv";
+    case "mermaid":
+      return "mermaid";
     default:
       return null;
   }
@@ -98,14 +109,25 @@ export function isLinkable(name: string) {
 /**
  * Target formats a source of `format` generates, in the order "New target"
  * offers them: data files feed one another, a `.math` sheet becomes
- * Markdown (every expression and its answer), a `.md` file is mirrored.
+ * Markdown (every expression and its answer), a `.md` file is mirrored, a
+ * `.calendar` becomes its agenda, event table and timeline. Target-only
+ * formats (`.csv`, `.mermaid`) generate nothing.
  */
 export function targetFormatsOf(
   format: LinkFormat | null,
 ): readonly LinkTargetFormat[] {
   if (!format) return [];
   if (isDataFormat(format)) return DATA_FORMATS;
+  if (format === "calendar") return CALENDAR_TARGETS;
+  if (format === "csv" || format === "mermaid") return [];
   return ["md"];
+}
+
+const CALENDAR_TARGETS: readonly LinkTargetFormat[] = ["md", "csv", "mermaid"];
+
+/** Whether a file named `name` can be picked as a `.link` source. */
+export function canBeSource(name: string) {
+  return targetFormatsOf(linkFormat(name)).length > 0;
 }
 
 /** Whether a file named `target` can be generated from one named `source`. */
@@ -113,9 +135,16 @@ export function canGenerate(source: string, target: string) {
   const to = linkFormat(target);
   return (
     to !== null &&
-    to !== "math" &&
-    targetFormatsOf(linkFormat(source)).includes(to)
+    (targetFormatsOf(linkFormat(source)) as readonly LinkFormat[]).includes(to)
   );
+}
+
+/**
+ * The converter (`data-convert.ts`) target that writes `format`. `.mermaid`
+ * comes only from a calendar, as its timeline.
+ */
+export function convertIdOf(format: LinkTargetFormat): ConvertTargetId {
+  return format === "mermaid" ? "mermaid-timeline" : format;
 }
 
 /** Whether a target is a verbatim copy of its source (`.md` → `.md`). */
@@ -124,4 +153,5 @@ export function isMirror(source: LinkFormat, target: LinkTargetFormat) {
 }
 
 /** Every file type a `.link` file can use, as the picker lists them. */
-export const LINKABLE_EXTENSIONS = ".env .json .toml .yaml .yml .math .md";
+export const LINKABLE_EXTENSIONS =
+  ".env .json .toml .yaml .yml .math .md .calendar .csv .mermaid";

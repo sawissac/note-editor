@@ -16,11 +16,17 @@ import {
   IconLayoutRows,
   IconLayoutSidebar,
   IconLink,
+  IconMaximize,
+  IconMaximizeOff,
+  IconMathFunction,
+  IconPalette,
   IconPencil,
+  IconRefresh,
   IconSquare,
   IconSquareX,
   IconTrash,
   IconUpload,
+  IconWand,
   IconX,
 } from "@tabler/icons-react";
 import type * as React from "react";
@@ -35,6 +41,8 @@ import {
   revealInExplorer,
   startRename,
 } from "@/store/actions";
+import { isAppUpdateWaiting, updateApp } from "@/features/workspace/app-update";
+import { getActiveThemeSource, setActiveTheme } from "@/lib/color-themes";
 import { APP_FILES } from "@/lib/file-types";
 import type { AppDispatch, RootState } from "@/store";
 import { fsActions, type NodeType } from "@/store/fs-slice";
@@ -46,6 +54,31 @@ import {
 import { tabsActions } from "@/store/tabs-slice";
 import { uiActions } from "@/store/ui-slice";
 
+const UPDATE_NOTICES: Partial<
+  Record<Awaited<ReturnType<typeof updateApp>>, string>
+> = {
+  "up-to-date": "Bento is up to date.",
+  offline: "You're offline — connect to check for updates.",
+  unavailable: "Updates aren't available in this build.",
+  failed: "Couldn't check for updates. Try again later.",
+};
+
+/** Enters or leaves browser full screen for the whole app. */
+function toggleFullScreen() {
+  if (document.fullscreenElement) {
+    void document.exitFullscreen().catch(() => undefined);
+  } else {
+    void document.documentElement.requestFullscreen().catch(() => undefined);
+  }
+}
+
+/** Runs "Update app" and reports anything short of a reload in the explorer. */
+async function runUpdateApp(dispatch: AppDispatch) {
+  dispatch(uiActions.explorerNoticeSet("Checking for updates…"));
+  const result = await updateApp();
+  dispatch(uiActions.explorerNoticeSet(UPDATE_NOTICES[result] ?? null));
+}
+
 export type PaletteCommand = {
   id: string;
   label: string;
@@ -53,11 +86,14 @@ export type PaletteCommand = {
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   /** Extra words the filter matches, e.g. synonyms. */
   keywords?: string;
-  run: () => void;
-};
+} & (
+  | { run: () => void; complete?: never }
+  /** Fills the search box with this text instead of running (`:link `). */
+  | { complete: string; run?: never }
+);
 
 /**
- * Everything the `>` mode of quick open can run, given the current state.
+ * Everything the `:` mode of quick open can run, given the current state.
  * Commands about "this file" only appear while a tab is active.
  */
 export function buildCommands(
@@ -92,6 +128,22 @@ export function buildCommands(
       icon: IconFolderPlus,
       keywords: "create add directory",
       run: () => startCreate("folder"),
+    },
+    {
+      id: "link",
+      label: "Link files… (link source > target,target)",
+      group: "Workspace",
+      icon: IconWand,
+      keywords: "generate sync convert keep in step json yaml toml env",
+      complete: ":link ",
+    },
+    {
+      id: "math",
+      label: "Calculate… (math 1 + 1 > file.math)",
+      group: "Workspace",
+      icon: IconMathFunction,
+      keywords: "calculator calc compute evaluate expression sum convert units",
+      complete: ":math ",
     },
     {
       id: "import",
@@ -133,6 +185,20 @@ export function buildCommands(
       keywords: "explorer toggle panel",
       run: () => dispatch(uiActions.sidebarToggled()),
     },
+    ...(document.fullscreenEnabled
+      ? [
+          {
+            id: "toggle-fullscreen",
+            label: document.fullscreenElement
+              ? "Exit full screen"
+              : "Enter full screen",
+            group: "Workspace" as const,
+            icon: document.fullscreenElement ? IconMaximizeOff : IconMaximize,
+            keywords: "fullscreen maximize window zen focus distraction free",
+            run: toggleFullScreen,
+          },
+        ]
+      : []),
     {
       id: "expand-all",
       label: "Expand all folders",
@@ -160,6 +226,28 @@ export function buildCommands(
       keywords: "app.state redux store debug tree d3",
       run: () => dispatch(openAppFile(APP_FILES.state)),
     },
+    {
+      id: "update-app",
+      label: isAppUpdateWaiting()
+        ? "Update app (new version ready)"
+        : "Update app",
+      group: "Workspace",
+      icon: IconRefresh,
+      keywords: "check for updates new version upgrade reload refresh latest",
+      run: () => void runUpdateApp(dispatch),
+    },
+    ...(getActiveThemeSource() !== null
+      ? [
+          {
+            id: "default-theme",
+            label: "Use default app theme",
+            group: "Workspace" as const,
+            icon: IconPalette,
+            keywords: "theme colors colours reset restore palette sage",
+            run: () => setActiveTheme(null),
+          },
+        ]
+      : []),
     {
       id: "collapse-all",
       label: "Collapse all folders",
@@ -267,7 +355,8 @@ export function buildCommands(
             : "Split left and right",
         group: "Tabs",
         icon: split.orientation === "row" ? IconLayoutRows : IconLayoutColumns,
-        keywords: "editor split orientation vertical horizontal stack side by side resplit",
+        keywords:
+          "editor split orientation vertical horizontal stack side by side resplit",
         run: () => dispatch(tabsActions.splitOrientationToggled()),
       },
     );

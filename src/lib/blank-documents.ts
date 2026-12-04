@@ -8,6 +8,8 @@ import { serializeKanban, starterBoard } from "@/lib/kanban";
 import { emptyChat, serializeChat } from "@/lib/chat-doc";
 import { serializePptx, starterDeck } from "@/lib/pptx-doc";
 import { defaultQrDoc, serializeQr } from "@/lib/qr-doc";
+import { defaultColorDoc, serializeColor } from "@/lib/color-doc";
+import { defaultThemeDoc, serializeTheme } from "@/lib/theme-doc";
 import { PROMPT_STARTER } from "@/lib/prompts";
 import { RANDOM_STARTER } from "@/lib/random-doc";
 import { serializeTimers, starterTimers } from "@/lib/timer-doc";
@@ -105,6 +107,10 @@ export async function blankContent(
       return BLANK_LINK;
     case "qr":
       return serializeQr(defaultQrDoc());
+    case "color":
+      return serializeColor(defaultColorDoc());
+    case "theme":
+      return serializeTheme(defaultThemeDoc());
     case "random":
       return RANDOM_STARTER;
     case "bookmark":

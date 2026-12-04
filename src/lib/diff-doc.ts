@@ -98,6 +98,8 @@ const KIND_LANG: Partial<Record<FileKind, string>> = {
   mermaid: "mermaid",
   regex: "regexp",
   qr: "json",
+  color: "json",
+  theme: "json",
   timer: "json",
   random: "csv",
   bookmark: "json",

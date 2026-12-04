@@ -4,9 +4,20 @@ import {
   IconFileSearch,
   IconFolderPlus,
   IconHelp,
+  IconArrowDown,
+  IconArrowRight,
+  IconArrowUp,
+  IconCheck,
+  IconCopy,
+  IconCornerDownLeft,
   IconLoader2,
+  IconMathFunction,
+  IconOption,
   IconSearch,
+  IconWand,
 } from "@tabler/icons-react";
+import { useCommandState } from "cmdk";
+import { AnimatePresence, m } from "motion/react";
 import * as React from "react";
 
 import {
@@ -19,6 +30,9 @@ import {
 } from "@/components/ui/command";
 import { Toggle } from "@/components/ui/toggle";
 import { Kbd } from "@/components/ui/kbd";
+import { MatchArt, SearchArt } from "@/components/empty-art";
+import { ScrollRow } from "@/components/scroll-row";
+import { EmptyState } from "@/components/empty-state";
 import { FileIcon, FolderIcon } from "@/lib/file-icons";
 import {
   extensionOf,
@@ -27,6 +41,7 @@ import {
   suggestFileNames,
 } from "@/lib/file-types";
 import { fuzzyMatch } from "@/lib/fuzzy";
+import { enter, exit, glide, quick } from "@/lib/motion";
 import {
   createAtPath,
   openFile,
@@ -42,21 +57,74 @@ import {
   type PaletteCommand,
 } from "@/features/workspace/palette-commands";
 import { useContentSearch } from "@/features/workspace/use-content-search";
+import {
+  createLinkFile,
+  type Entry,
+  linkQuery,
+  type LinkCommand,
+  type LinkPick,
+  parseLinkCommand,
+  planLink,
+  sourceSuggestions,
+  type Suggestion,
+  targetExtensions,
+  targetSuggestions,
+} from "@/features/workspace/link-command";
+import {
+  createMathFile,
+  type MathCommand,
+  mathQuery,
+  parseMathCommand,
+  planMathTarget,
+  useMathEval,
+} from "@/features/workspace/math-command";
 
 type Mode = "files" | "commands" | "content" | "help";
 
 const PREFIX: Record<Exclude<Mode, "files">, string> = {
-  commands: ">",
+  commands: ":",
   content: "#",
   help: "?",
 };
 
 const PLACEHOLDER: Record<Mode, string> = {
-  files: "Go to file, or type a name / path to create it…",
+  files: "Find or create a file…",
   commands: "Run a command…",
-  content: "Search inside files…",
+  content: "Search in files…",
   help: "Pick a mode…",
 };
+
+/**
+ * Commands that turn into a chip at the start of the field once typed with
+ * a space (`:math ` → [ƒx math]), so the field holds only their argument.
+ */
+const TOKENS = [
+  {
+    id: "math",
+    prefix: ":math ",
+    /** Shown with this file type's icon, so the chip matches the file. */
+    file: "calc.math",
+    placeholder: "1 + 1, 5 km to mile, 20% of 80…",
+  },
+  {
+    id: "link",
+    prefix: ":link ",
+    file: "sync.link",
+    placeholder: "source > target,target",
+  },
+] as const;
+
+type Token = (typeof TOKENS)[number];
+
+/** The command token `query` starts with, and what follows it. */
+function tokenOf(query: string): { token: Token; rest: string } | null {
+  for (const token of TOKENS) {
+    if (query.toLowerCase().startsWith(token.prefix)) {
+      return { token, rest: query.slice(token.prefix.length) };
+    }
+  }
+  return null;
+}
 
 const MAX_FILES = 60;
 const MAX_FOLDERS = 8;
@@ -95,9 +163,171 @@ function Highlight({ text, indices }: { text: string; indices?: number[] }) {
   return <>{parts}</>;
 }
 
+/**
+ * "Nothing here" for a mode: the app's shared {@link EmptyState} with the
+ * looping {@link SearchArt} (a magnifier searching blank rows), a title that
+ * echoes the query, a line on what to do, and optional actions. Its rows
+ * rise in one after another; the art holds still under reduced motion.
+ */
+function PaletteEmpty({
+  title,
+  hint,
+  actions,
+  testId,
+}: {
+  title: React.ReactNode;
+  hint?: React.ReactNode;
+  actions?: React.ReactNode;
+  testId?: string;
+}) {
+  return (
+    <CommandEmpty className="quick-open__empty">
+      <EmptyState
+        compact
+        art={<SearchArt />}
+        title={title}
+        actions={actions}
+        testId={testId}
+      >
+        {hint}
+      </EmptyState>
+    </CommandEmpty>
+  );
+}
+
 /** `a/b/c.md` → `a/b`; a root entry shows nothing. */
 function parentOf(path: string) {
   return path.slice(0, Math.max(0, path.lastIndexOf("/")));
+}
+
+/** Safety net if the dialog's exit animation never reports its end. */
+const EXIT_FALLBACK_MS = 400;
+
+/** Rows past this index enter together, so a long list never trickles in. */
+const STAGGER_ROWS = 12;
+
+/** Rows that get an ⌥1…⌥9 quick-pick key, top to bottom. */
+const QUICK_KEYS = 9;
+
+const IS_MAC =
+  typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
+
+/** Each row's quick-pick number, by its cmdk value. */
+const QuickKeyContext = React.createContext<ReadonlyMap<string, number>>(
+  new Map(),
+);
+
+/**
+ * The values of the first enabled rows, in on-screen order. Read from the
+ * DOM so every mode — `:link` and `:math` included — numbers exactly what
+ * the user sees, without each list counting its own rows.
+ */
+function quickKeyValues(list: HTMLElement | null): string[] {
+  if (!list) return [];
+  const values: string[] = [];
+  for (const row of list.querySelectorAll<HTMLElement>("[cmdk-item]")) {
+    if (values.length === QUICK_KEYS) break;
+    const value = row.getAttribute("data-value");
+    if (value && row.getAttribute("data-disabled") !== "true")
+      values.push(value);
+  }
+  return values;
+}
+
+/** The ⌥ / Alt key cap: an icon on a Mac, a word elsewhere. */
+function AltKey() {
+  return IS_MAC ? (
+    <Kbd className="quick-open__cap">
+      <IconOption aria-label="Option" className="quick-open__glyph" />
+    </Kbd>
+  ) : (
+    <Kbd className="quick-open__cap quick-open__cap--wide">Alt</Kbd>
+  );
+}
+
+/** What Enter does in each mode, for the footer's key hints. */
+const ENTER_LABEL: Record<Mode, string> = {
+  files: "open",
+  commands: "run",
+  content: "open",
+  help: "pick",
+};
+
+/**
+ * A result row. The selection fill is one shared motion element
+ * (`layoutId`), so moving the selection — arrow keys, hover, a new ranking
+ * while typing — glides it to the next row instead of jumping.
+ *
+ * Every row ends in a fixed-width trail: square ⌥ + N quick-pick caps (see
+ * {@link quickKeyValues}), swapped for a ↵ cap on the selected row, so the
+ * user always sees what Enter will act on and nothing shifts when it moves.
+ *
+ * `index` staggers the row's entrance. Leave it out for results that change
+ * while typing, so they appear at once.
+ */
+function PaletteItem({
+  value,
+  variant,
+  index,
+  style,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof CommandItem>, "className"> & {
+  value: string;
+  /** `card`: a tall row holding a block of its own (the `:math` answer). */
+  variant?: "card";
+  index?: number;
+}) {
+  const selected = useCommandState((s) => s.value === value.trim());
+  const quickKey = React.useContext(QuickKeyContext).get(value.trim());
+  const rowStyle =
+    index === undefined
+      ? style
+      : ({
+          ...style,
+          "--quick-open-row": Math.min(index, STAGGER_ROWS),
+        } as React.CSSProperties);
+  return (
+    <CommandItem
+      value={value}
+      className={
+        variant
+          ? `quick-open__item quick-open__item--${variant}`
+          : "quick-open__item"
+      }
+      style={rowStyle}
+      data-quick-key={quickKey}
+      {...props}
+    >
+      {selected ? (
+        <m.span
+          aria-hidden
+          layoutId="quick-open-highlight"
+          transition={glide}
+          className="quick-open__highlight"
+        />
+      ) : null}
+      {children}
+      {variant === "card" ? null : (
+        <span aria-hidden className="quick-open__trail">
+          {selected ? (
+            <m.span
+              className="quick-open__enter"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1, transition: quick }}
+            >
+              <IconCornerDownLeft className="quick-open__glyph" />
+            </m.span>
+          ) : quickKey ? (
+            <>
+              <AltKey />
+              <Kbd className="quick-open__cap">{quickKey}</Kbd>
+            </>
+          ) : null}
+        </span>
+      )}
+    </CommandItem>
+  );
 }
 
 type Ranked<T> = {
@@ -144,12 +374,21 @@ function rankNodes(
  * - (none) fuzzy-find files and folders by name or path; when nothing
  *   matches exactly, offers to create the typed name or path (missing
  *   folders included, `.md` when no extension is given).
- * - `>` run a workspace / file / tab command (also ⌘/Ctrl+Shift+P).
+ * - `:` run a workspace / file / tab command (also ⌘/Ctrl+Shift+P).
  * - `#` search the text inside every text file (also ⌘/Ctrl+Shift+F).
  * - `?` list the modes.
  *
  * Actions that move focus elsewhere (rename, create, dialogs) run once the
  * palette has closed, so its focus return does not steal it back.
+ *
+ * Keys: ↑↓ select, ↵ acts on the selected row (it shows a ↵ cap), ⌥1…⌥9
+ * act on the first nine rows directly (each shows its key), esc closes.
+ *
+ * Motion: the panel scales in from the top and fades out with its results
+ * still in place; the result list eases to its new height; the selection
+ * fill and the footer's mode pill glide between rows (shared `layoutId`);
+ * switching mode cross-fades the results; untyped lists stagger their rows
+ * in. Reduced motion keeps only fades.
  *
  * CSS: BEM block `quick-open` (`src/styles/quick-open.css`).
  */
@@ -163,7 +402,20 @@ export function QuickOpen() {
   const openIds = useAppSelector((s) => s.tabs.openIds);
   const [query, setQuery] = React.useState(prefix);
   const pending = React.useRef<(() => void) | null>(null);
+  /** Set by `runAfterClose`: the closing dialog must not take focus back. */
+  const handoff = React.useRef(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
+
+  // Stays true through the exit animation, so the panel fades out with its
+  // results in place instead of emptying first.
+  const [shown, setShown] = React.useState(open);
+  if (open && !shown) setShown(true);
+  React.useEffect(() => {
+    if (open || !shown) return;
+    const timer = setTimeout(() => setShown(false), EXIT_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, [open, shown]);
 
   // Each opening starts from its prefix. Reset during render (not in an
   // effect) so the first frame never shows the previous query.
@@ -186,7 +438,7 @@ export function QuickOpen() {
       const start =
         key === "p"
           ? e.shiftKey
-            ? ">"
+            ? ":"
             : ""
           : key === "f" && e.shiftKey
             ? "#"
@@ -201,32 +453,51 @@ export function QuickOpen() {
   }, [dispatch]);
 
   const { mode, term } = modeOf(query);
-  const content = useContentSearch(nodes, term, open && mode === "content");
+  const tokened = tokenOf(query);
+  const content = useContentSearch(nodes, term, shown && mode === "content");
+  const mathCmd = mode === "commands" ? parseMathCommand(term) : null;
+  const mathEval = useMathEval(mathCmd?.expr ?? "", shown && mathCmd !== null);
 
   const entries = React.useMemo(() => {
-    if (!open) return [];
+    if (!shown) return [];
     return Object.values(nodes).map((node) => ({
       node,
       path: getPath(nodes, node.id).join("/"),
     }));
-  }, [open, nodes]);
+  }, [shown, nodes]);
+
+  // Rows change only when this component renders (query, files, hits), so
+  // re-read their order after each render; set state only when it changed.
+  const [quickKeys, setQuickKeys] = React.useState<ReadonlyMap<string, number>>(
+    () => new Map(),
+  );
+  React.useLayoutEffect(() => {
+    const values = quickKeyValues(listRef.current);
+    const same =
+      values.length === quickKeys.size &&
+      values.every((v, i) => quickKeys.get(v) === i + 1);
+    if (!same) setQuickKeys(new Map(values.map((v, i) => [v, i + 1])));
+  });
 
   // CommandDialog renders its sr-only title outside the panel; mount it only
-  // while open so the hidden heading does not linger in the page.
-  if (!open) return null;
+  // while open (or animating out) so the hidden heading does not linger.
+  if (!open && !shown) return null;
 
   const close = () => dispatch(uiActions.quickOpenSet(false));
+
+  const flushPending = () => {
+    const next = pending.current;
+    pending.current = null;
+    next?.();
+  };
 
   /** Closes, then runs `fn` once the dialog has let go of focus. */
   const runAfterClose = (fn: () => void) => {
     pending.current = fn;
+    handoff.current = true;
     close();
     // Fallback in case the close-focus hook never fires.
-    setTimeout(() => {
-      const next = pending.current;
-      pending.current = null;
-      next?.();
-    }, 50);
+    setTimeout(flushPending, EXIT_FALLBACK_MS);
   };
 
   const goTo = (id: string) => {
@@ -235,37 +506,63 @@ export function QuickOpen() {
   };
 
   const baseId = getTargetFolderId(nodes, selectedId);
-  const body =
-    mode === "commands" ? (
-      <CommandsMode
-        term={term}
-        commands={buildCommands(store.getState(), dispatch)}
-        onRun={runAfterClose}
-      />
-    ) : mode === "content" ? (
-      <ContentMode
-        term={term}
-        hits={content.hits}
-        busy={content.busy}
-        nodes={nodes}
-        onOpen={goTo}
-      />
-    ) : mode === "help" ? (
-      <HelpMode onPick={switchTo} />
-    ) : (
-      <FilesMode
-        term={term}
-        entries={entries}
-        nodes={nodes}
-        openIds={openIds}
-        baseId={baseId}
-        onOpen={goTo}
-        onReveal={(id) => runAfterClose(() => dispatch(revealInExplorer(id)))}
-        onCreate={(path, type) =>
-          runAfterClose(() => void dispatch(createAtPath(baseId, path, type)))
-        }
-      />
-    );
+  const linkCmd = mode === "commands" ? parseLinkCommand(term) : null;
+  const mathTarget = mathCmd?.target
+    ? planMathTarget(nodes, baseId, mathCmd.target)
+    : null;
+  const body = mathCmd ? (
+    <MathMode
+      cmd={mathCmd}
+      result={mathEval}
+      target={mathTarget}
+      onComplete={switchTo}
+      onCreate={(name) =>
+        runAfterClose(
+          () => void dispatch(createMathFile(baseId, name, mathCmd.expr)),
+        )
+      }
+    />
+  ) : linkCmd ? (
+    <LinkMode
+      cmd={linkCmd}
+      nodes={nodes}
+      entries={entries}
+      onComplete={switchTo}
+      onCreate={(sourceId, picks) =>
+        runAfterClose(() => void dispatch(createLinkFile(sourceId, picks)))
+      }
+    />
+  ) : mode === "commands" ? (
+    <CommandsMode
+      term={term}
+      commands={buildCommands(store.getState(), dispatch)}
+      onRun={runAfterClose}
+      onComplete={switchTo}
+    />
+  ) : mode === "content" ? (
+    <ContentMode
+      term={term}
+      hits={content.hits}
+      busy={content.busy}
+      nodes={nodes}
+      onOpen={goTo}
+    />
+  ) : mode === "help" ? (
+    <HelpMode onPick={switchTo} />
+  ) : (
+    <FilesMode
+      term={term}
+      entries={entries}
+      nodes={nodes}
+      openIds={openIds}
+      baseId={baseId}
+      onOpen={goTo}
+      onReveal={(id) => runAfterClose(() => dispatch(revealInExplorer(id)))}
+      onCreate={(path, type) =>
+        runAfterClose(() => void dispatch(createAtPath(baseId, path, type)))
+      }
+    />
+  );
 
   return (
     <CommandDialog
@@ -273,10 +570,27 @@ export function QuickOpen() {
       onOpenChange={(next) => dispatch(uiActions.quickOpenSet(next))}
       title="Quick open"
       description="Go to a file, create one, run a command or search inside files"
+      className="quick-open"
       contentProps={{
         "data-testid": "quick-open-dialog",
+        overlayClassName: "quick-open__overlay",
+        // ⌥1…⌥9 picks the numbered row, as if it were clicked. `code`, not
+        // `key`: on a Mac ⌥1 types "¡".
+        onKeyDown: (e) => {
+          const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+          if (!digit || !e.altKey || e.metaKey || e.ctrlKey) return;
+          const row = e.currentTarget.querySelector<HTMLElement>(
+            `[cmdk-item][data-quick-key="${digit}"]`,
+          );
+          if (!row) return;
+          e.preventDefault();
+          row.click();
+        },
+        onAnimationEnd: (e) => {
+          if (!open && e.target === e.currentTarget) setShown(false);
+        },
         // Radix selects the field's text on open, so typing would wipe a
-        // ">" / "#" prefix — put the caret after it instead.
+        // ":" / "#" prefix — put the caret after it instead.
         onOpenAutoFocus: (e) => {
           const input = inputRef.current;
           if (!input) return;
@@ -285,11 +599,10 @@ export function QuickOpen() {
           input.setSelectionRange(input.value.length, input.value.length);
         },
         onCloseAutoFocus: (e) => {
-          const next = pending.current;
-          if (!next) return;
+          if (!handoff.current) return;
           e.preventDefault();
-          pending.current = null;
-          next();
+          handoff.current = false;
+          flushPending();
         },
       }}
       commandProps={{ shouldFilter: false, loop: true }}
@@ -298,48 +611,149 @@ export function QuickOpen() {
       <CommandInput
         ref={inputRef}
         data-testid="quick-open-search-input"
-        placeholder={PLACEHOLDER[mode]}
-        value={query}
-        onValueChange={setQuery}
+        placeholder={tokened?.token.placeholder ?? PLACEHOLDER[mode]}
+        value={tokened ? tokened.rest : query}
+        onValueChange={(next) =>
+          setQuery(tokened ? tokened.token.prefix + next : next)
+        }
+        // Backspace in an empty field turns the chip back into its text
+        // (`:math`), so it can be edited or deleted like any other text.
+        onKeyDown={(e) => {
+          if (tokened && tokened.rest === "" && e.key === "Backspace") {
+            e.preventDefault();
+            setQuery(tokened.token.prefix.trimEnd());
+          }
+        }}
+        leading={
+          <AnimatePresence initial={false}>
+            {tokened ? (
+              <m.span
+                key={tokened.token.id}
+                className="quick-open__token"
+                data-testid={`quick-open-${tokened.token.id}-token`}
+                initial={{ opacity: 0, scale: 0.85, x: -4 }}
+                animate={{ opacity: 1, scale: 1, x: 0, transition: quick }}
+                exit={{ opacity: 0, scale: 0.85, transition: exit }}
+              >
+                <FileIcon
+                  name={tokened.token.file}
+                  unsized
+                  className="quick-open__token-icon"
+                />
+                {tokened.token.id}
+              </m.span>
+            ) : null}
+          </AnimatePresence>
+        }
       />
-      <CommandList data-testid="quick-open-result-list">{body}</CommandList>
+      <CommandList
+        ref={listRef}
+        className="quick-open__list"
+        data-testid="quick-open-result-list"
+      >
+        {/* Each mode fades in rather than snapping over the last one. */}
+        <m.div
+          key={mathCmd ? "math" : linkCmd ? "link" : mode}
+          className="quick-open__body"
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0, transition: quick }}
+        >
+          <QuickKeyContext value={quickKeys}>{body}</QuickKeyContext>
+        </m.div>
+      </CommandList>
       <footer className="quick-open__footer">
-        <ModeHint
-          testId="quick-open-files-button"
-          label="Files"
-          active={mode === "files"}
-          onClick={() => switchTo("")}
-        />
-        <ModeHint
-          testId="quick-open-commands-button"
-          label="Commands"
-          prefix=">"
-          active={mode === "commands"}
-          onClick={() => switchTo(">")}
-        />
-        <ModeHint
-          testId="quick-open-search-button"
-          label="Search in files"
-          prefix="#"
-          active={mode === "content"}
-          onClick={() => switchTo("#")}
-        />
-        <ModeHint
-          testId="quick-open-help-button"
-          label="Help"
-          prefix="?"
-          active={mode === "help"}
-          onClick={() => switchTo("?")}
-        />
-        {mode === "content" && content.busy ? (
-          <span
-            className="quick-open__status"
-            data-testid="quick-open-busy-message"
-          >
-            <IconLoader2 aria-hidden className="quick-open__spinner" />
-            Searching…
-          </span>
-        ) : null}
+        <ScrollRow
+          className="quick-open__rail"
+          contentClassName="quick-open__track"
+          label="footer"
+          testId="quick-open-footer"
+        >
+          <ModeHint
+            testId="quick-open-files-button"
+            label="Files"
+            active={mode === "files"}
+            onClick={() => switchTo("")}
+          />
+          <ModeHint
+            testId="quick-open-commands-button"
+            label="Commands"
+            prefix=":"
+            active={mode === "commands"}
+            onClick={() => switchTo(":")}
+          />
+          <ModeHint
+            testId="quick-open-search-button"
+            label="Search in files"
+            prefix="#"
+            active={mode === "content"}
+            onClick={() => switchTo("#")}
+          />
+          <ModeHint
+            testId="quick-open-help-button"
+            label="Help"
+            prefix="?"
+            active={mode === "help"}
+            onClick={() => switchTo("?")}
+          />
+          {/* Key hints give way to the status while `#` mode searches. */}
+          <AnimatePresence initial={false} mode="wait">
+            {mode === "content" && content.busy ? (
+              <m.span
+                key="busy"
+                className="quick-open__status"
+                data-testid="quick-open-busy-message"
+                initial={{ opacity: 0, x: 4 }}
+                animate={{ opacity: 1, x: 0, transition: enter }}
+                exit={{ opacity: 0, transition: exit }}
+              >
+                <IconLoader2 aria-hidden className="quick-open__spinner" />
+                Searching…
+              </m.span>
+            ) : (
+              <m.span
+                key="keys"
+                aria-hidden
+                className="quick-open__keys"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: enter }}
+                exit={{ opacity: 0, transition: exit }}
+              >
+                <span className="quick-open__shortcut quick-open__shortcut--extra">
+                  <Kbd className="quick-open__cap">
+                    <IconArrowUp className="quick-open__glyph" />
+                  </Kbd>
+                  <Kbd className="quick-open__cap">
+                    <IconArrowDown className="quick-open__glyph" />
+                  </Kbd>
+                  select
+                </span>
+                <span className="quick-open__shortcut">
+                  <Kbd className="quick-open__cap">
+                    <IconCornerDownLeft className="quick-open__glyph" />
+                  </Kbd>
+                  {mathCmd
+                    ? mathTarget?.ok
+                      ? "create"
+                      : "copy"
+                    : linkCmd
+                      ? "complete"
+                      : ENTER_LABEL[mode]}
+                </span>
+                <span className="quick-open__shortcut">
+                  <AltKey />
+                  <Kbd className="quick-open__cap">1</Kbd>
+                  <span className="quick-open__range">–</span>
+                  <Kbd className="quick-open__cap">9</Kbd>
+                  jump
+                </span>
+                <span className="quick-open__shortcut quick-open__shortcut--extra">
+                  <Kbd>esc</Kbd>
+                  close
+                </span>
+              </m.span>
+            )}
+          </AnimatePresence>
+        </ScrollRow>
       </footer>
     </CommandDialog>
   );
@@ -366,6 +780,15 @@ function ModeHint({
       className="quick-open__hint"
       onPressedChange={onClick}
     >
+      {/* One pill slides between the modes. */}
+      {active ? (
+        <m.span
+          aria-hidden
+          layoutId="quick-open-mode-pill"
+          transition={glide}
+          className="quick-open__pill"
+        />
+      ) : null}
       {prefix ? <Kbd className="quick-open__key">{prefix}</Kbd> : null}
       {label}
     </Toggle>
@@ -407,15 +830,20 @@ function FilesMode({
       .slice(0, MAX_FILES);
     return (
       <>
-        <CommandEmpty>No files yet — type a name to create one.</CommandEmpty>
+        <PaletteEmpty
+          title="No files yet"
+          hint="Type a name, like notes or todo.md, and press Enter to create it."
+          testId="quick-open-empty-message"
+        />
         {tabs.length ? (
           <CommandGroup heading="Open tabs">
-            {tabs.map(({ node, path }) => (
+            {/* The heading says they are open — no per-row marker. */}
+            {tabs.map(({ node, path }, i) => (
               <FileItem
                 key={node.id}
                 node={node}
                 path={path}
-                isOpen
+                index={i}
                 onOpen={onOpen}
               />
             ))}
@@ -423,8 +851,14 @@ function FilesMode({
         ) : null}
         {rest.length ? (
           <CommandGroup heading="Recently edited">
-            {rest.map(({ node, path }) => (
-              <FileItem key={node.id} node={node} path={path} onOpen={onOpen} />
+            {rest.map(({ node, path }, i) => (
+              <FileItem
+                key={node.id}
+                node={node}
+                path={path}
+                index={tabs.length + i}
+                onOpen={onOpen}
+              />
             ))}
           </CommandGroup>
         ) : null}
@@ -461,7 +895,11 @@ function FilesMode({
 
   return (
     <>
-      <CommandEmpty>No matching files.</CommandEmpty>
+      <PaletteEmpty
+        title={<>No files match “{term}”</>}
+        hint="Check the spelling, or type a full name to create it."
+        testId="quick-open-empty-message"
+      />
       {/* With no match, Create goes first so Enter makes the file. */}
       {nothingFound ? createGroup : null}
       {fileHits.length ? (
@@ -482,7 +920,7 @@ function FilesMode({
       {folderHits.length ? (
         <CommandGroup heading="Folders">
           {folderHits.map(({ item, nameIdx, pathIdx }) => (
-            <CommandItem
+            <PaletteItem
               key={item.node.id}
               value={`folder:${item.node.id}`}
               data-testid={`quick-open-folder-item-${item.node.id}`}
@@ -499,7 +937,7 @@ function FilesMode({
                   parentOf(item.path)
                 )}
               </span>
-            </CommandItem>
+            </PaletteItem>
           ))}
         </CommandGroup>
       ) : null}
@@ -514,30 +952,42 @@ function FileItem({
   nameIdx,
   pathIdx,
   isOpen,
+  index,
   onOpen,
 }: {
   node: FsNode;
   path: string;
   nameIdx?: number[];
   pathIdx?: number[];
+  /** Marks a search hit that is already open in a tab. */
   isOpen?: boolean;
+  /** Entrance stagger position; see {@link PaletteItem}. */
+  index?: number;
   onOpen: (id: string) => void;
 }) {
   return (
-    <CommandItem
+    <PaletteItem
       value={`file:${node.id}`}
+      index={index}
       data-testid={`quick-open-file-item-${node.id}`}
       onSelect={() => onOpen(node.id)}
     >
       <FileIcon name={node.name} />
       <span className="quick-open__label">
         <Highlight text={node.name} indices={nameIdx} />
+        {isOpen ? (
+          <span
+            role="img"
+            aria-label="Open in a tab"
+            title="Open in a tab"
+            className="quick-open__dot"
+          />
+        ) : null}
       </span>
-      {isOpen ? <span className="quick-open__badge">open</span> : null}
       <span className="quick-open__detail">
         {pathIdx ? <Highlight text={path} indices={pathIdx} /> : parentOf(path)}
       </span>
-    </CommandItem>
+    </PaletteItem>
   );
 }
 
@@ -613,7 +1063,7 @@ function CreateItem({
     ? ` · +${option.newFolders} folder${option.newFolders > 1 ? "s" : ""}`
     : "";
   return (
-    <CommandItem
+    <PaletteItem
       value={`create-${option.type}:${option.path}`}
       data-testid={`quick-open-create-${qualifier}`}
       disabled={Boolean(option.error)}
@@ -640,7 +1090,7 @@ function CreateItem({
           {extra}
         </span>
       )}
-    </CommandItem>
+    </PaletteItem>
   );
 }
 
@@ -650,10 +1100,12 @@ function CommandsMode({
   term,
   commands,
   onRun,
+  onComplete,
 }: {
   term: string;
   commands: PaletteCommand[];
   onRun: (fn: () => void) => void;
+  onComplete: (query: string) => void;
 }) {
   const ranked = commands
     .flatMap((command) => {
@@ -677,29 +1129,489 @@ function CommandsMode({
         heading: g,
         items: ranked.filter((r) => r.command.group === g),
       }));
+  // Stagger only the full, untyped list, in on-screen order.
+  const order = new Map(
+    groups.flatMap((g) => g.items).map((r, i) => [r.command.id, i]),
+  );
 
   return (
     <>
-      <CommandEmpty>No matching commands.</CommandEmpty>
+      <PaletteEmpty
+        title={<>No commands match “{term}”</>}
+        hint="Check the spelling, or start with one of these:"
+        actions={
+          <>
+            {[":link ", ":math ", "?"].map((q) => (
+              <button
+                key={q}
+                type="button"
+                className="quick-open__suggest"
+                data-testid={`quick-open-empty-${q.replace(/\W/g, "") || "help"}-button`}
+                onClick={() => onComplete(q)}
+              >
+                {q.trim()}
+              </button>
+            ))}
+          </>
+        }
+        testId="quick-open-empty-message"
+      />
       {groups.map((group) =>
         group.items.length ? (
           <CommandGroup key={group.heading} heading={group.heading}>
             {group.items.map(({ command, idx }) => (
-              <CommandItem
+              <PaletteItem
                 key={command.id}
                 value={`cmd:${command.id}`}
+                index={term ? undefined : order.get(command.id)}
                 data-testid={`quick-open-command-item-${command.id}`}
-                onSelect={() => onRun(command.run)}
+                onSelect={() =>
+                  command.complete !== undefined
+                    ? onComplete(command.complete)
+                    : onRun(command.run)
+                }
               >
                 <command.icon aria-hidden />
                 <span className="quick-open__label">
                   <Highlight text={command.label} indices={idx} />
                 </span>
-              </CommandItem>
+              </PaletteItem>
             ))}
           </CommandGroup>
         ) : null,
       )}
+    </>
+  );
+}
+
+/* ── :link ──────────────────────────────────────────────────────────── */
+
+/**
+ * `:link source > target,target` — completes the segment being typed with
+ * the files it accepts (sources first, then the targets that source can
+ * write, existing or new), and creates the `.link` file.
+ */
+function LinkMode({
+  cmd,
+  nodes,
+  entries,
+  onComplete,
+  onCreate,
+}: {
+  cmd: LinkCommand;
+  nodes: Record<string, FsNode>;
+  entries: Entry[];
+  onComplete: (query: string) => void;
+  onCreate: (sourceId: string, picks: LinkPick[]) => void;
+}) {
+  const plan = planLink(nodes, entries, cmd);
+  const usage = (
+    <div
+      className="quick-open__usage"
+      data-testid="quick-open-link-usage-message"
+    >
+      link{" "}
+      <span className={usagePart(cmd.stage === "source" || !plan.source)}>
+        source
+      </span>{" "}
+      &gt;{" "}
+      <span
+        className={usagePart(cmd.stage === "target" && Boolean(plan.source))}
+      >
+        target,target
+      </span>
+      <span className="quick-open__detail">
+        {plan.source
+          ? `${plan.source.name} writes ${targetExtensions(plan.source)}`
+          : "sources: .env .json .toml .yaml .yml .math .md .calendar"}
+      </span>
+    </div>
+  );
+
+  if (!plan.source) {
+    const typed = cmd.stage === "source" ? cmd.partial : cmd.sourceText;
+    const suggestions = sourceSuggestions(entries, typed);
+    return (
+      <>
+        {usage}
+        {cmd.stage === "target" && plan.sourceError ? (
+          <div
+            className="quick-open__notice"
+            data-testid="quick-open-link-source-error-message"
+          >
+            {plan.sourceError}
+          </div>
+        ) : null}
+        <PaletteEmpty
+          title="No file here can be a link source"
+          hint="Sources are .env .json .toml .yaml .yml .math .md and .calendar files."
+          testId="quick-open-empty-message"
+        />
+        {suggestions.length ? (
+          <CommandGroup heading="Source — the file targets are written from">
+            {suggestions.map((s) => (
+              <SuggestionItem
+                key={suggestionKey(s)}
+                suggestion={s}
+                onSelect={(token) => onComplete(linkQuery(token, []))}
+              />
+            ))}
+          </CommandGroup>
+        ) : null}
+      </>
+    );
+  }
+
+  const source = plan.source;
+  const suggestions = targetSuggestions(
+    nodes,
+    entries,
+    source,
+    plan,
+    cmd.partial,
+  );
+  const errors = plan.targets.flatMap((t) => (t.kind === "error" ? [t] : []));
+  // A half-typed segment is not a problem while something still completes it.
+  const typing = cmd.partial ? plan.targets.at(-1) : undefined;
+  const shownErrors = errors.filter(
+    (e) => e !== typing || suggestions.length === 0,
+  );
+  const picks = plan.targets.flatMap((t): LinkPick[] =>
+    t.kind === "existing"
+      ? [{ id: t.node.id }]
+      : t.kind === "new"
+        ? [{ name: t.name }]
+        : [],
+  );
+  const ready = picks.length > 0 && errors.length === 0;
+  const summary = plan.targets
+    .flatMap((t) =>
+      t.kind === "existing"
+        ? [t.node.name]
+        : t.kind === "new"
+          ? [`${t.name} (new)`]
+          : [],
+    )
+    .join(", ");
+
+  const runGroup = (
+    <CommandGroup heading="Create">
+      <PaletteItem
+        value="link:create"
+        data-testid="quick-open-link-create-item"
+        disabled={!ready}
+        onSelect={() => onCreate(source.id, picks)}
+      >
+        <FileIcon name="new.link" />
+        <span className="quick-open__label">
+          <strong className="quick-open__name">Create link</strong>
+        </span>
+        <span className="quick-open__detail">
+          {ready
+            ? `${source.name} → ${summary}`
+            : errors.length
+              ? `fix or finish “${errors[0]!.text}” first`
+              : "pick at least one target below"}
+        </span>
+      </PaletteItem>
+    </CommandGroup>
+  );
+
+  // Enter runs as soon as the line is complete; until then the suggestions
+  // lead, so Enter completes the segment being typed.
+  return (
+    <>
+      {usage}
+      {ready ? runGroup : null}
+      {shownErrors.length ? (
+        <CommandGroup heading="Problems">
+          {shownErrors.map((e, i) => (
+            <PaletteItem
+              key={`${e.text}:${i}`}
+              value={`link:error:${i}`}
+              data-testid={`quick-open-link-error-item-${i}`}
+              disabled
+            >
+              <FileIcon name={e.text} />
+              <span className="quick-open__label">{e.text}</span>
+              <span className="quick-open__error">{e.message}</span>
+            </PaletteItem>
+          ))}
+        </CommandGroup>
+      ) : null}
+      {suggestions.length ? (
+        <CommandGroup heading={`Targets ${source.name} can write`}>
+          {suggestions.map((s) => (
+            <SuggestionItem
+              key={suggestionKey(s)}
+              suggestion={s}
+              onSelect={(token) =>
+                onComplete(
+                  `${linkQuery(cmd.sourceText, [...cmd.targetTexts, token])},`,
+                )
+              }
+            />
+          ))}
+        </CommandGroup>
+      ) : null}
+      {ready ? null : runGroup}
+    </>
+  );
+}
+
+function usagePart(active: boolean) {
+  return active
+    ? "quick-open__usage-part quick-open__usage-part--active"
+    : "quick-open__usage-part";
+}
+
+function suggestionKey(s: Suggestion) {
+  return s.kind === "existing" ? s.entry.node.id : `new:${s.name}`;
+}
+
+function SuggestionItem({
+  suggestion: s,
+  onSelect,
+}: {
+  suggestion: Suggestion;
+  onSelect: (token: string) => void;
+}) {
+  if (s.kind === "new") {
+    return (
+      <PaletteItem
+        value={`link:new:${s.name}`}
+        data-testid={`quick-open-link-new-item-${s.name}`}
+        onSelect={() => onSelect(s.name)}
+      >
+        <FileIcon name={s.name} />
+        <span className="quick-open__label">{s.name}</span>
+        <span className="quick-open__badge">new</span>
+        <span className="quick-open__detail">{s.label}</span>
+      </PaletteItem>
+    );
+  }
+  const { node, path } = s.entry;
+  return (
+    <PaletteItem
+      value={`link:file:${node.id}`}
+      data-testid={`quick-open-link-file-item-${node.id}`}
+      onSelect={() => onSelect(s.token)}
+    >
+      <FileIcon name={node.name} />
+      <span className="quick-open__label">
+        <Highlight text={node.name} indices={s.idx} />
+      </span>
+      <span className="quick-open__detail">{parentOf(path)}</span>
+    </PaletteItem>
+  );
+}
+
+/* ── :math ──────────────────────────────────────────────────────────── */
+
+/** Examples offered before anything is typed; a click fills them in. */
+const MATH_TRIES = ["1 + 1", "5 km to mile", "20% of 80"] as const;
+
+/**
+ * `:math 1 + 1` shows the answer (Enter copies it); `:math 1 + 1 > name`
+ * creates `name.math` holding the expression. The answer row stays first
+ * until a file is named, then the create row leads so Enter makes it.
+ */
+function MathMode({
+  cmd,
+  result,
+  target,
+  onComplete,
+  onCreate,
+}: {
+  cmd: MathCommand;
+  result: ReturnType<typeof useMathEval>;
+  target: ReturnType<typeof planMathTarget> | null;
+  onComplete: (query: string) => void;
+  onCreate: (name: string) => void;
+}) {
+  const [copied, setCopied] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (copied === null) return;
+    const timer = setTimeout(() => setCopied(null), 1400);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const usage = (
+    <div
+      className="quick-open__usage"
+      data-testid="quick-open-math-usage-message"
+    >
+      math <span className={usagePart(cmd.target === null)}>expression</span>{" "}
+      &gt; <span className={usagePart(cmd.target !== null)}>file.math</span>
+      <span className="quick-open__detail">units · % · functions</span>
+    </div>
+  );
+
+  if (!cmd.expr) {
+    return (
+      <>
+        {usage}
+        <div
+          className="quick-open__notice"
+          data-testid="quick-open-math-hint-message"
+        >
+          Try{" "}
+          {MATH_TRIES.map((expr) => (
+            <button
+              key={expr}
+              type="button"
+              className="quick-open__suggest"
+              data-testid={`quick-open-math-try-${expr.replace(/\W+/g, "-")}-button`}
+              onClick={() => onComplete(mathQuery(expr))}
+            >
+              {expr}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  const canCopy = result.state === "value";
+  const answerKey =
+    result.state === "value" ? `v:${result.display}` : result.state;
+  const answerText =
+    result.state === "value"
+      ? result.display
+      : result.state === "loading"
+        ? "…"
+        : result.state === "graph"
+          ? "ƒ(x)"
+          : result.state === "error"
+            ? result.message
+            : "";
+  const kind =
+    result.state === "value" || result.state === "graph"
+      ? result.kind
+      : "Expression";
+  const reading =
+    canCopy && copied === result.copy ? (
+      <>
+        <IconCheck aria-hidden className="quick-open__glyph" />
+        Copied
+      </>
+    ) : result.state === "value" ? (
+      result.reading
+    ) : result.state === "graph" ? (
+      "Curve — save to plot"
+    ) : result.state === "error" ? (
+      (result.hint ?? "Error")
+    ) : (
+      "…"
+    );
+
+  // Calculator card: the expression and its answer side by side, split by
+  // a hairline the arrow interrupts; a pill under each names it — the
+  // operation ("Sum") and the answer in words ("Two"). The answer and its
+  // pill slide in afresh whenever they change.
+  const answerRow = (
+    <CommandGroup heading="Calculator">
+      <PaletteItem
+        value="math:answer"
+        variant="card"
+        data-testid="quick-open-math-answer-item"
+        disabled={!canCopy}
+        onSelect={() => {
+          if (result.state !== "value") return;
+          void navigator.clipboard?.writeText(result.copy);
+          setCopied(result.copy);
+        }}
+      >
+        <div className="quick-open__calc">
+          <div className="quick-open__calc-side">
+            <span className="quick-open__calc-value" title={cmd.expr}>
+              {cmd.expr}
+            </span>
+            <span className="quick-open__calc-pill">{kind}</span>
+          </div>
+          <div aria-hidden className="quick-open__calc-split">
+            <span className="quick-open__calc-rule" />
+            <IconArrowRight className="quick-open__calc-arrow" />
+            <span className="quick-open__calc-rule" />
+          </div>
+          <AnimatePresence initial={false} mode="popLayout">
+            <m.div
+              key={answerKey}
+              className="quick-open__calc-side"
+              initial={{ opacity: 0, y: 6, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: quick }}
+              exit={{ opacity: 0, y: -6, transition: exit }}
+            >
+              <span
+                className={
+                  result.state === "error"
+                    ? "quick-open__calc-value quick-open__calc-value--error"
+                    : "quick-open__calc-value"
+                }
+                data-testid="quick-open-math-answer-message"
+                title={answerText}
+              >
+                {answerText}
+              </span>
+              <span className="quick-open__calc-pill" aria-live="polite">
+                {reading}
+              </span>
+            </m.div>
+          </AnimatePresence>
+        </div>
+      </PaletteItem>
+    </CommandGroup>
+  );
+
+  const saveGroup = (
+    <CommandGroup heading="Save">
+      {target ? (
+        <PaletteItem
+          value="math:create"
+          data-testid="quick-open-math-create-item"
+          disabled={!target.ok}
+          onSelect={() => target.ok && onCreate(target.name)}
+        >
+          <FileIcon name={target.name} />
+          <span className="quick-open__label">
+            <strong className="quick-open__name">Create {target.name}</strong>
+          </span>
+          {target.ok ? (
+            <span className="quick-open__detail">opens with {cmd.expr}</span>
+          ) : (
+            <span
+              className="quick-open__error"
+              data-testid="quick-open-math-create-item-error-message"
+            >
+              {target.message}
+            </span>
+          )}
+        </PaletteItem>
+      ) : (
+        <PaletteItem
+          value="math:save"
+          data-testid="quick-open-math-save-item"
+          disabled={cmd.target === ""}
+          onSelect={() => onComplete(mathQuery(cmd.expr, ""))}
+        >
+          <IconFilePlus aria-hidden />
+          <span className="quick-open__label">Save to a .math file…</span>
+          <span className="quick-open__detail">
+            {cmd.target === ""
+              ? "type a name after >, e.g. test"
+              : `add > name, e.g. ${mathQuery(cmd.expr, "test.math").slice(1)}`}
+          </span>
+        </PaletteItem>
+      )}
+    </CommandGroup>
+  );
+
+  return (
+    <>
+      {usage}
+      {target?.ok ? saveGroup : null}
+      {answerRow}
+      {target?.ok ? null : saveGroup}
     </>
   );
 }
@@ -721,21 +1633,32 @@ function ContentMode({
 }) {
   if (term.length < 2) {
     return (
-      <div
-        className="quick-open__notice"
-        data-testid="quick-open-content-hint-message"
-      >
-        Type at least 2 characters to search inside your notes, code and data
-        files. Word, Excel, PDF and secret files are skipped.
+      <div className="quick-open__intro">
+        <EmptyState
+          compact
+          art={<MatchArt />}
+          title="Search inside your files"
+          testId="quick-open-content-hint-message"
+        >
+          Type 2+ characters. Word, Excel, PDF and secret files are skipped.
+        </EmptyState>
       </div>
     );
   }
   const files = new Set(hits.map((h) => h.fileId)).size;
   return (
     <>
-      <CommandEmpty>
-        {busy ? "Searching…" : "No matches inside files."}
-      </CommandEmpty>
+      {busy ? (
+        <CommandEmpty>
+          <span className="quick-open__notice">Searching…</span>
+        </CommandEmpty>
+      ) : (
+        <PaletteEmpty
+          title={<>Nothing inside your files matches “{term}”</>}
+          hint="Search is case-insensitive; Word, Excel, PDF and secret files are skipped."
+          testId="quick-open-empty-message"
+        />
+      )}
       {hits.length ? (
         <CommandGroup
           heading={`${hits.length} match${hits.length > 1 ? "es" : ""} in ${files} file${files > 1 ? "s" : ""}`}
@@ -744,7 +1667,7 @@ function ContentMode({
             const node = nodes[hit.fileId];
             if (!node) return null;
             return (
-              <CommandItem
+              <PaletteItem
                 key={hit.id}
                 value={`hit:${hit.id}`}
                 data-testid={`quick-open-content-item-${hit.id}`}
@@ -762,7 +1685,7 @@ function ContentMode({
                   </mark>
                   {hit.text.slice(hit.end)}
                 </span>
-              </CommandItem>
+              </PaletteItem>
             );
           })}
         </CommandGroup>
@@ -773,10 +1696,7 @@ function ContentMode({
 
 /* ── Help ───────────────────────────────────────────────────────────── */
 
-const MOD =
-  typeof navigator !== "undefined" && /mac/i.test(navigator.platform)
-    ? "⌘"
-    : "Ctrl+";
+const MOD = IS_MAC ? "⌘" : "Ctrl+";
 
 const HELP = [
   {
@@ -796,10 +1716,24 @@ const HELP = [
   },
   {
     id: "commands",
-    prefix: ">",
+    prefix: ":",
     icon: IconCommand,
     label: "Run a command",
     detail: `${MOD}⇧P · rename, duplicate, download, close tabs…`,
+  },
+  {
+    id: "link",
+    prefix: ":link ",
+    icon: IconWand,
+    label: "Link files",
+    detail: "link config.json > config.yml,.env — keeps targets in step",
+  },
+  {
+    id: "math",
+    prefix: ":math ",
+    icon: IconMathFunction,
+    label: "Calculate",
+    detail: "math 1 + 1 — Enter copies; add > test.math to save it",
   },
   {
     id: "content",
@@ -813,10 +1747,11 @@ const HELP = [
 function HelpMode({ onPick }: { onPick: (query: string) => void }) {
   return (
     <CommandGroup heading="Modes">
-      {HELP.map((h) => (
-        <CommandItem
+      {HELP.map((h, i) => (
+        <PaletteItem
           key={h.id}
           value={`help:${h.id}`}
+          index={i}
           data-testid={`quick-open-help-item-${h.id}`}
           onSelect={() => onPick(h.prefix)}
         >
@@ -824,16 +1759,17 @@ function HelpMode({ onPick }: { onPick: (query: string) => void }) {
           {h.prefix ? <Kbd className="quick-open__key">{h.prefix}</Kbd> : null}
           <span className="quick-open__label">{h.label}</span>
           <span className="quick-open__detail">{h.detail}</span>
-        </CommandItem>
+        </PaletteItem>
       ))}
-      <CommandItem
+      <PaletteItem
         value="help:close"
+        index={HELP.length}
         data-testid="quick-open-help-item-close"
         onSelect={() => onPick("")}
       >
         <IconHelp aria-hidden />
         <span className="quick-open__label">Back to files</span>
-      </CommandItem>
+      </PaletteItem>
     </CommandGroup>
   );
 }

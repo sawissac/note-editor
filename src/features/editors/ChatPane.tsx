@@ -1,5 +1,6 @@
 import "@/styles/chat-pane.css";
 import {
+  IconArrowUp,
   IconAlertTriangle,
   IconCheck,
   IconCopy,
@@ -7,7 +8,6 @@ import {
   IconKey,
   IconPlayerStopFilled,
   IconRefresh,
-  IconSend2,
   IconTrash,
   IconX,
 } from "@tabler/icons-react";
@@ -611,6 +611,23 @@ export default function ChatPane({
             noKeys && "chat-pane__composer--attached",
           )}
         >
+          <ChatComposer
+            composerRef={composerRef}
+            isDark={isDark}
+            disabled={!selected}
+            autoFocus={focusOnMount}
+            placeholder={
+              selected
+                ? // Touch: no shortcut to advertise — the Send button sends.
+                  coarse
+                  ? "Message · @ to reference a file"
+                  : `Message · @ to reference a file · ${isMac ? "⌘" : "Ctrl"}+Enter to send`
+                : "Add an API key to start"
+            }
+            mentionFiles={mentionFiles}
+            onChange={setDraft}
+            onSubmit={send}
+          />
           {editingPrompt !== undefined ? (
             <div className="chat-pane__prompt-editor">
               <PromptEditor
@@ -626,54 +643,47 @@ export default function ChatPane({
                 onDone={() => setEditingPrompt(undefined)}
               />
             </div>
-          ) : (
-            <PromptChips
-              prompts={prompts}
-              disabled={!canSend}
-              testIdPrefix="chat-pane"
-              onSend={(text) => void sendText(text)}
-              onEdit={setEditingPrompt}
-              onNew={() => setEditingPrompt(null)}
-            />
-          )}
-          <div className="chat-pane__composer-row">
-            <ChatComposer
-              composerRef={composerRef}
-              isDark={isDark}
-              disabled={!selected}
-              autoFocus={focusOnMount}
-              placeholder={
-                selected
-                  ? // Touch: no shortcut to advertise — the Send button sends.
-                    coarse
-                    ? "Message · @ to reference a file"
-                    : `Message · @ to reference a file · ${isMac ? "⌘" : "Ctrl"}+Enter to send`
-                  : "Add an API key to start"
-              }
-              mentionFiles={mentionFiles}
-              onChange={setDraft}
-              onSubmit={send}
-            />
+          ) : null}
+          {/* Prompt chips (one scrolling line) beside the send button. */}
+          <div className="chat-pane__composer-footer">
+            <div className="chat-pane__composer-prompts">
+              {editingPrompt === undefined ? (
+                <PromptChips
+                  scroll
+                  prompts={prompts}
+                  disabled={!canSend}
+                  testIdPrefix="chat-pane"
+                  onSend={(text) => void sendText(text)}
+                  onEdit={setEditingPrompt}
+                  onNew={() => setEditingPrompt(null)}
+                />
+              ) : null}
+            </div>
             {streamingId ? (
               <Button
                 type="button"
                 variant="outline"
+                size="icon-sm"
+                className="chat-pane__send"
+                aria-label="Stop"
+                title="Stop"
                 data-testid="chat-pane-stop-button"
                 onClick={() => abortRef.current?.abort()}
               >
                 <IconPlayerStopFilled aria-hidden className="pane-icon" />
-                Stop
               </Button>
             ) : (
               <Button
                 type="button"
-                data-testid="chat-pane-send-button"
+                size="icon-sm"
+                className="chat-pane__send"
+                aria-label="Send"
                 title={`Send (${isMac ? "⌘" : "Ctrl"} + Enter)`}
+                data-testid="chat-pane-send-button"
                 disabled={!draft.trim() || !canSend}
                 onClick={send}
               >
-                <IconSend2 aria-hidden className="pane-icon" />
-                Send
+                <IconArrowUp aria-hidden className="pane-icon" />
               </Button>
             )}
           </div>

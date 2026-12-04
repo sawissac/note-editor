@@ -14,6 +14,8 @@
 
 ## CsvPane
 - `csv-raw-editor` — CsvPane / Monaco raw CSV editor root
+- `csv-viewer-empty-message` — CsvViewer / empty table state
+- `csv-viewer-empty-upload-button` — CsvViewer / empty state "Upload CSV" button
 
 ## TextPane (EditorArea)
 - `text-editor` — TextPane / Monaco plain-text editor root
@@ -290,11 +292,29 @@
 - `quick-open-create-file-item-<ext>` — QuickOpen / create-file row, one per suggested format (`md`, `csv`, …)
 - `quick-open-create-folder-item` — QuickOpen / "Create folder …" row
 - `quick-open-create-file-item-<ext>-error-message` / `quick-open-create-folder-item-error-message` — QuickOpen / why the typed path can't be created
-- `quick-open-command-item-<command-id>` — QuickOpen / command row (`>` mode)
+- `quick-open-command-item-<command-id>` — QuickOpen / command row (`:` mode)
 - `quick-open-content-item-<file-id>:<line>` — QuickOpen / search-in-files hit (`#` mode)
 - `quick-open-content-hint-message` — QuickOpen / `#` mode hint before typing
 - `quick-open-busy-message` — QuickOpen / "Searching…" status
 - `quick-open-help-item-<mode>` — QuickOpen / mode row (`?` mode)
+- `quick-open-link-usage-message` — QuickOpen / `:link` syntax line
+- `quick-open-link-source-error-message` — QuickOpen / `:link` source can't be used
+- `quick-open-link-file-item-<id>` — QuickOpen / `:link` existing-file completion (source or target)
+- `quick-open-link-new-item-<name>` — QuickOpen / `:link` new-target completion
+- `quick-open-link-error-item-<index>` — QuickOpen / `:link` target problem row
+- `quick-open-link-create-item` — QuickOpen / `:link` "Create link" row
+- `quick-open-empty-message` — QuickOpen / animated empty state of the current mode
+- `quick-open-empty-link-button` / `quick-open-empty-math-button` / `quick-open-empty-help-button` — QuickOpen / `:` mode empty state: try `:link`, `:math`, `?`
+- `quick-open-math-token` / `quick-open-link-token` — QuickOpen / command chip at the start of the search field (`:math ` / `:link `)
+- `quick-open-math-usage-message` — QuickOpen / `:math` syntax line
+- `quick-open-math-hint-message` — QuickOpen / `:math` hint before an expression is typed
+- `quick-open-math-try-<expr>-button` — QuickOpen / `:math` example chip (`1-1`, `5-km-to-mile`, `20-of-80`) that fills in the expression
+- `quick-open-math-answer-item` — QuickOpen / `:math` answer row (Enter copies)
+- `quick-open-math-answer-message` — QuickOpen / `:math` answer or error text
+- `quick-open-math-save-item` — QuickOpen / `:math` "Save to a .math file…" row (completes `> `)
+- `quick-open-math-create-item` — QuickOpen / `:math … > name` "Create name.math" row
+- `quick-open-math-create-item-error-message` — QuickOpen / why that .math file can't be created
+- `quick-open-footer-scroll-left-button` / `quick-open-footer-scroll-right-button` — QuickOpen / footer ‹ › scroll arrows (ScrollRow `quick-open-footer`; only while it overflows that way)
 - `quick-open-files-button` — QuickOpen / footer "Files" mode button
 - `quick-open-commands-button` — QuickOpen / footer "Commands" mode button
 - `quick-open-search-button` — QuickOpen / footer "Search in files" mode button
@@ -366,7 +386,8 @@
 - `chat-pane-empty-message` / `chat-pane-parse-error-message` — ChatPane / status text
 - `chat-pane-pending-message` — ChatPane / "Thinking · Ns" while a reply has not started
 - `chat-composer` — ChatComposer / rich-text message box root
-- `chat-pane-send-button` / `chat-pane-stop-button` — ChatPane / composer actions
+- `chat-pane-send-button` / `chat-pane-stop-button` — ChatPane / composer actions (round, icon-only)
+- `chat-pane-prompt-chips` / `chat-pane-prompt-chips-scroll-left-button` / `chat-pane-prompt-chips-scroll-right-button` — ChatPane / scrolling prompt chip row (PromptChips `scroll`) and its arrows
 
 ## AppInfoPane (`app.info`)
 - `app-info-pane` — AppInfoPane / root
@@ -531,7 +552,7 @@
 - `link-pane-source-slot-button` — LinkPane / Source slot (click to pick the source next)
 - `link-pane-targets-slot-button` — LinkPane / Generate slot (click to pick targets next)
 - `link-pane-source-clear-button` — LinkPane / clear the source pick
-- `link-pane-new-<format>-button` — LinkPane / create a new target next to the source (json, yaml, yml, toml, env)
+- `link-pane-new-<format>-button` — LinkPane / create a new target next to the source (json, yaml, yml, toml, env, md, csv, mermaid)
 - `link-pane-search-input` — LinkPane / picker file filter
 - `link-pane-option-<fileId>` — LinkPane / picker file row
 - `link-pane-done-button` — LinkPane / picker Done
@@ -588,3 +609,51 @@
 - `math-pane-guide-panel` — MathPane / Guide side panel (resizable)
 - `math-pane-value-<name>-button` — MathPane / "Your values" row, inserts its name
 - `math-pane-example-<index>-button` — MathPane / "Try" example, inserts it below the caret
+
+## ColorField (shared, `features/editors/color-field.tsx`)
+- `<testId>-picker-input` — ColorField / native colour picker
+- `<testId>-text-input` — ColorField / CSS colour text field
+- `<testId>-palette-button` — ColorField / palette popover trigger
+- `<testId>-palette-<hex>-button` — ColorField / palette swatch in the popover
+
+## ColorPane
+- `color-pane` — ColorPane / root
+- `color-pane-copy-css-button` — ColorPane / copy palette as CSS (file bar)
+- `color-pane-make-theme-button` — ColorPane / create a `.theme` from the palette (file bar)
+- `color-pane-image-content` — ColorPane / scanned source image
+- `color-pane-dropzone` / `color-pane-dropzone-input` — ColorPane / empty-state image drop well
+- `color-pane-strip-list` — ColorPane / palette strip
+- `color-pane-swatch-<id>-button` — ColorPane / swatch (copies hex)
+- `color-pane-empty-message` — ColorPane / no colours yet
+- `color-pane-parse-error-message` — ColorPane / invalid file
+- `color-pane-action-error-message` — ColorPane / scan / copy error
+- `color-pane-image-file-input` — ColorPane / hidden image file input
+- `color-pane-image-button` — ColorPane / choose / replace image
+- `color-pane-image-remove-button` — ColorPane / remove image
+- `color-pane-workspace-image-select` — ColorPane / scan an `.img` from the workspace
+- `color-pane-count-input` — ColorPane / number of colours slider
+- `color-pane-space-<oklch|rgb>-button` — ColorPane / quantization colour space
+- `color-pane-ignore-white-checkbox` — ColorPane / skip near-white pixels
+- `color-pane-rescan-button` — ColorPane / rescan
+- `color-pane-color-<id>` — ColorPane / colour field (ColorField base id)
+- `color-pane-color-<id>-remove-button` — ColorPane / remove colour
+- `color-pane-add-button` — ColorPane / add colour
+
+## ThemePane
+- `theme-pane` — ThemePane / root
+- `theme-pane-copy-css-button` — ThemePane / copy `--app-*` CSS (file bar)
+- `theme-pane-use-default-button` — ThemePane / revert app to built-in theme (file bar)
+- `theme-pane-apply-button` — ThemePane / apply theme to app (file bar)
+- `theme-pane-preview-content` — ThemePane / app miniature
+- `theme-pane-contrast-list` — ThemePane / contrast ratios
+- `theme-pane-parse-error-message` — ThemePane / invalid file
+- `theme-pane-action-error-message` — ThemePane / palette read / copy error
+- `theme-pane-name-input` — ThemePane / theme name
+- `theme-pane-mode-<light|dark>-button` — ThemePane / light or dark
+- `theme-pane-color-file-select` — ThemePane / build from a `.color` file
+- `theme-pane-palette-list` — ThemePane / palette chips
+- `theme-pane-rebuild-button` — ThemePane / regenerate tokens from palette
+- `theme-pane-sync-button` — ThemePane / re-read source `.color` and rebuild
+- `theme-pane-token-<key>` — ThemePane / token field (ColorField base id)
+- `theme-pane-copy-current-button` — ThemePane / copy current app theme
+- `theme-pane-reset-button` — ThemePane / reset tokens to built-in

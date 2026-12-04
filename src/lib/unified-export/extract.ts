@@ -157,6 +157,8 @@ export async function toBlocks(
     case "appinfo":
     case "appstate":
     case "canvas":
+    case "color":
+    case "theme":
       // Not offered by the export dialog; the saved snapshot is plain JSON.
       return text.trim() ? codeFileBlocks(text, "json") : [emptyNote()];
     case "docx":

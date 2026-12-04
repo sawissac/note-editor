@@ -535,7 +535,7 @@ export function Explorer() {
       {/* Shown only while there is something to say: a multi-selection or
           an import notice. */}
       {selectionCount > 1 || notice ? (
-        <SidebarFooter className="justify-between">
+        <SidebarFooter className="gap-3">
           {selectionCount > 1 ? (
             <span
               className="explorer-footer__item"
@@ -545,9 +545,7 @@ export function Explorer() {
               <IconFiles aria-hidden className="explorer-footer__icon" />
               {selectionCount} selected
             </span>
-          ) : (
-            <span />
-          )}
+          ) : null}
           {notice ? (
             <button
               type="button"

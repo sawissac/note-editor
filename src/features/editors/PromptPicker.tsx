@@ -3,6 +3,7 @@ import "@/styles/prompt-picker.css";
 import { IconPencil, IconPlus, IconScript } from "@tabler/icons-react";
 import * as React from "react";
 
+import { ScrollRow } from "@/components/scroll-row";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { PromptChoice, PromptDraft } from "@/features/editors/use-prompts";
@@ -140,6 +141,9 @@ export function PromptList({
  * @param props.onEdit - The pencil of a prompt was pressed.
  * @param props.onNew - "+" was pressed.
  * @param props.testIdPrefix - Prefix for the chips' test ids.
+ * @param props.scroll - One line that scrolls sideways (with arrow buttons
+ *   at the ends, see `ScrollRow`) instead of wrapping onto more lines.
+ *   Arrow ids: `<testIdPrefix>-prompt-chips-scroll-<left|right>-button`.
  */
 export function PromptChips({
   prompts,
@@ -149,6 +153,7 @@ export function PromptChips({
   onEdit,
   onNew,
   testIdPrefix,
+  scroll = false,
 }: {
   prompts: PromptChoice[] | null;
   defaults?: readonly string[];
@@ -157,12 +162,13 @@ export function PromptChips({
   onEdit: (prompt: PromptChoice) => void;
   onNew: () => void;
   testIdPrefix: string;
+  scroll?: boolean;
 }) {
   const builtIns = prompts?.length === 0 ? defaults : [];
   // Alone in the row, "+" says what it does.
   const lonely = prompts?.length === 0 && !defaults.length;
-  return (
-    <div className="prompt-chips" role="group" aria-label="Prompts">
+  const chips = (
+    <>
       {builtIns.map((q) => (
         <button
           key={q}
@@ -215,6 +221,29 @@ export function PromptChips({
         <IconPlus aria-hidden className="prompt-chips__icon" />
         {lonely ? "New prompt" : null}
       </button>
+    </>
+  );
+  if (!scroll) {
+    return (
+      <div className="prompt-chips" role="group" aria-label="Prompts">
+        {chips}
+      </div>
+    );
+  }
+  return (
+    <div
+      className="prompt-chips prompt-chips--scroll"
+      role="group"
+      aria-label="Prompts"
+    >
+      <ScrollRow
+        className="prompt-chips__scroller"
+        contentClassName="prompt-chips__track"
+        label="prompts"
+        testId={`${testIdPrefix}-prompt-chips`}
+      >
+        {chips}
+      </ScrollRow>
     </div>
   );
 }

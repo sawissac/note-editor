@@ -10,6 +10,9 @@
  *
  * `src/styles/compacto/tokens.css` mirrors these values in `:root`, so the
  * first painted frame already matches what {@link applyAppTheme} writes.
+ *
+ * A `.theme` file (`theme-doc.ts`) can replace this palette at runtime via
+ * {@link setActiveTheme}; the choice persists in localStorage.
  */
 
 /** A complete palette: surfaces, lines, accent, text, code surfaces, status. */
@@ -105,11 +108,127 @@ export function appThemeCssVars(t: ColorTheme): Record<string, string> {
   };
 }
 
-/** Writes {@link APP_THEME} onto the document root. Call once at boot. */
-export function applyAppTheme() {
+/** The `ColorTheme` keys, in the order a theme editor lists them. */
+export const THEME_KEYS = [
+  "bg",
+  "bgPanel",
+  "bgSidebar",
+  "bgHover",
+  "bgSelected",
+  "border",
+  "borderMid",
+  "borderAccent",
+  "accent",
+  "accentDim",
+  "accentFaint",
+  "text",
+  "textBright",
+  "textDim",
+  "editorBg",
+  "gutterBg",
+  "success",
+  "warn",
+  "error",
+] as const satisfies ReadonlyArray<Exclude<keyof ColorTheme, "isLight">>;
+
+export type ThemeColorKey = (typeof THEME_KEYS)[number];
+
+/* ── Active theme ──────────────────────────────────────────────────────
+ * A `.theme` file can replace APP_THEME for the whole app ("Apply to app").
+ * The choice lives in localStorage — read synchronously at boot so the
+ * first frame is already themed — and is part of workspace backups. */
+
+const ACTIVE_KEY = "bento:app-theme";
+
+/** What "Apply to app" stores: the palette and the `.theme` file it came from. */
+export type ActiveThemeRecord = { sourceId: string | null; theme: ColorTheme };
+
+let active: ActiveThemeRecord = readActive();
+const listeners = new Set<() => void>();
+
+function readActive(): ActiveThemeRecord {
+  try {
+    const raw = localStorage.getItem(ACTIVE_KEY);
+    if (!raw) return { sourceId: null, theme: APP_THEME };
+    const parsed = JSON.parse(raw) as Partial<ActiveThemeRecord>;
+    const theme = coerceTheme(parsed.theme);
+    if (!theme) return { sourceId: null, theme: APP_THEME };
+    return {
+      sourceId: typeof parsed.sourceId === "string" ? parsed.sourceId : null,
+      theme,
+    };
+  } catch {
+    return { sourceId: null, theme: APP_THEME };
+  }
+}
+
+/**
+ * A full `ColorTheme` from untrusted JSON: every colour a string, `isLight`
+ * a boolean. Missing keys fall back to APP_THEME; null if not an object.
+ */
+export function coerceTheme(raw: unknown): ColorTheme | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  const theme: ColorTheme = { ...APP_THEME };
+  if (typeof obj.isLight === "boolean") theme.isLight = obj.isLight;
+  for (const key of THEME_KEYS) {
+    const value = obj[key];
+    if (typeof value === "string" && value.trim()) theme[key] = value.trim();
+  }
+  return theme;
+}
+
+/** The palette the app is painted with right now. */
+export function getActiveTheme() {
+  return active.theme;
+}
+
+/** Id of the `.theme` file applied to the app, or null for the built-in one. */
+export function getActiveThemeSource() {
+  return active.sourceId;
+}
+
+/** Calls `listener` whenever the app's palette changes. Returns unsubscribe. */
+export function subscribeActiveTheme(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/**
+ * Paints the app with `theme` (from the `.theme` file `sourceId`) and keeps
+ * it across reloads. `null` goes back to the built-in APP_THEME.
+ */
+export function setActiveTheme(theme: ColorTheme | null, sourceId?: string) {
+  active = theme
+    ? { sourceId: sourceId ?? null, theme }
+    : { sourceId: null, theme: APP_THEME };
+  try {
+    if (theme) localStorage.setItem(ACTIVE_KEY, JSON.stringify(active));
+    else localStorage.removeItem(ACTIVE_KEY);
+  } catch {
+    // Private mode / quota: still applies for this session.
+  }
+  paint(active.theme);
+  listeners.forEach((listener) => listener());
+}
+
+function paint(theme: ColorTheme) {
   const root = document.documentElement;
-  for (const [name, value] of Object.entries(appThemeCssVars(APP_THEME))) {
+  for (const [name, value] of Object.entries(appThemeCssVars(theme))) {
     root.style.setProperty(name, value);
   }
-  root.classList.toggle("dark", !APP_THEME.isLight);
+  root.style.colorScheme = theme.isLight ? "light" : "dark";
+  root.classList.toggle("dark", !theme.isLight);
+}
+
+/**
+ * Writes the active theme (a `.theme` applied earlier, else APP_THEME) onto
+ * the document root. Call once at boot.
+ */
+export function applyAppTheme() {
+  paint(active.theme);
 }

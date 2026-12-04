@@ -143,6 +143,8 @@ const SHAPES: Record<Exclude<FileKind, "markdown">, Shape> = {
   xlsx: SheetShape,
   kanban: KanbanShape,
   qr: QrShape,
+  color: ImageShape,
+  theme: QrShape,
   image: ImageShape,
   pptx: PptxShape,
   chat: ChatShape,

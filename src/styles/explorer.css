@@ -10,11 +10,13 @@
   .explorer-footer__icon {
     @apply size-3 shrink-0;
   }
+  /* Fills the rest of the footer: warning icon, text, dismiss "×" at the
+     far right. */
   .explorer-footer__notice {
-    @apply font-description text-app-warn hover:text-app-bright flex min-w-0 items-center gap-1 text-[11px];
+    @apply font-description text-app-warn hover:text-app-bright flex min-w-0 flex-1 cursor-pointer items-center gap-1 text-left text-[11px];
   }
   .explorer-footer__notice-text {
-    @apply min-w-0 truncate;
+    @apply min-w-0 flex-1 truncate;
   }
 }
 

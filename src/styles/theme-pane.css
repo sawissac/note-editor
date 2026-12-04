@@ -1,0 +1,52 @@
+@reference "../index.css";
+
+/* ThemePane (`.theme` files) — BEM block `theme-pane`.
+ *
+ * The live preview (block `theme-preview`, theme-preview.css) and contrast
+ * readout fill the left; the token editor scrolls in the right column. */
+
+@layer components {
+  .theme-pane {
+    @apply bg-app-bg h-full min-h-0;
+  }
+
+  /* ── Stage ────────────────────────────────────────────────────────── */
+  .theme-pane__stage-area {
+    @apply flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-auto p-6;
+  }
+  .theme-pane__contrast {
+    @apply m-0 flex flex-wrap justify-center gap-x-5 gap-y-1;
+  }
+  .theme-pane__ratio {
+    @apply flex items-baseline gap-1.5;
+  }
+  .theme-pane__ratio-label {
+    @apply font-description text-app-dim text-[11px];
+  }
+  .theme-pane__ratio-value {
+    @apply text-app-success m-0 font-mono text-[11px] font-semibold;
+  }
+  .theme-pane__ratio-value--low {
+    @apply text-app-error;
+  }
+  .theme-pane__error {
+    @apply font-description text-app-error m-0 flex max-w-[40rem] items-start gap-1.5 text-[12px] leading-snug;
+  }
+
+  /* ── Settings ─────────────────────────────────────────────────────── */
+  .theme-pane__side {
+    @apply bg-app-panel divide-app-border h-full min-h-0 divide-y overflow-y-auto;
+  }
+  .theme-pane__section {
+    @apply flex flex-col gap-2.5 p-3;
+  }
+  .theme-pane__heading {
+    @apply font-title text-app-dim m-0 text-[11px] font-semibold tracking-[0.14em] uppercase;
+  }
+  .theme-pane__palette {
+    @apply border-app-border m-0 flex h-6 list-none overflow-hidden rounded-md border p-0;
+  }
+  .theme-pane__chip {
+    @apply flex-1;
+  }
+}

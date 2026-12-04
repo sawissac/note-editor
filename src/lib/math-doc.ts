@@ -1176,3 +1176,114 @@ export function toMarkdownMath(
   }
   return `${out.join("\n").trimEnd()}\n`;
 }
+
+/* ── Describing a line ────────────────────────────────────────────── */
+
+const OPERATOR_NAMES: Record<string, string> = {
+  add: "Sum",
+  subtract: "Difference",
+  multiply: "Product",
+  divide: "Quotient",
+  dotMultiply: "Product",
+  dotDivide: "Quotient",
+  pow: "Power",
+  dotPow: "Power",
+  mod: "Remainder",
+  unaryMinus: "Negative",
+  unaryPlus: "Number",
+  factorial: "Factorial",
+  to: "Conversion",
+  equal: "Comparison",
+  unequal: "Comparison",
+  larger: "Comparison",
+  largerEq: "Comparison",
+  smaller: "Comparison",
+  smallerEq: "Comparison",
+  and: "Logic",
+  or: "Logic",
+  xor: "Logic",
+  not: "Logic",
+};
+
+const FUNCTION_NAMES: Record<string, string> = {
+  sqrt: "Square root",
+  cbrt: "Cube root",
+  nthRoot: "Root",
+  abs: "Absolute value",
+  round: "Rounding",
+  floor: "Rounding",
+  ceil: "Rounding",
+  fix: "Rounding",
+  log: "Logarithm",
+  log10: "Logarithm",
+  log2: "Logarithm",
+  exp: "Exponential",
+  sin: "Trigonometry",
+  cos: "Trigonometry",
+  tan: "Trigonometry",
+  asin: "Trigonometry",
+  acos: "Trigonometry",
+  atan: "Trigonometry",
+  min: "Minimum",
+  max: "Maximum",
+  sum: "Sum",
+  mean: "Average",
+  median: "Median",
+  std: "Deviation",
+  factorial: "Factorial",
+  gcd: "Greatest divisor",
+  lcm: "Least multiple",
+  det: "Determinant",
+  inv: "Inverse",
+};
+
+const NAMED_CONSTANTS = new Set(["pi", "e", "tau", "phi", "i", "Infinity"]);
+
+/**
+ * A word or two for what a line computes — `1 + 1` → "Sum",
+ * `5 km to mile` → "Conversion", `sqrt(2)` → "Square root" — for labels
+ * beside an answer. Null when the line does not parse.
+ */
+export function describeExpression(line: string): string | null {
+  const code = sugar(splitComment(line).code).trim();
+  if (!code) return null;
+  if (/%/.test(code)) return "Percentage";
+  let node: MathNode;
+  try {
+    node = parse(code);
+  } catch {
+    return null;
+  }
+  while (node.type === "ParenthesisNode") {
+    node = (node as unknown as { content: MathNode }).content;
+  }
+  switch (node.type) {
+    case "OperatorNode": {
+      const fn = (node as unknown as { fn: string }).fn;
+      return OPERATOR_NAMES[fn] ?? "Expression";
+    }
+    case "FunctionNode": {
+      const name = (node as unknown as { fn: { name?: string } }).fn.name;
+      if (!name) return "Function";
+      return FUNCTION_NAMES[name] ?? `${name}()`;
+    }
+    case "ConstantNode":
+      return "Number";
+    case "SymbolNode":
+      return NAMED_CONSTANTS.has((node as unknown as { name: string }).name)
+        ? "Constant"
+        : "Variable";
+    case "AssignmentNode":
+      return "Assignment";
+    case "FunctionAssignmentNode":
+      return "Function";
+    case "ConditionalNode":
+      return "Condition";
+    case "ArrayNode":
+      return "Matrix";
+    case "RangeNode":
+      return "Range";
+    default:
+      return "Expression";
+  }
+}

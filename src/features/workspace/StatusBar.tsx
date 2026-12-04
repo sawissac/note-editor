@@ -1,4 +1,4 @@
-import { IconClock, IconSearch } from "@tabler/icons-react";
+import { IconClock, IconCommand, IconSearch } from "@tabler/icons-react";
 
 import {
   Tooltip,
@@ -25,7 +25,8 @@ export function StatusBar() {
   const node = useAppSelector((s) =>
     s.tabs.activeId ? s.fs.nodes[s.tabs.activeId] : undefined,
   );
-  const mod = navigator.platform.toLowerCase().includes("mac") ? "⌘" : "Ctrl+";
+  const isMac = navigator.platform.toLowerCase().includes("mac");
+  const mod = isMac ? "⌘" : "Ctrl+";
   const edited = node ? new Date(node.updatedAt) : undefined;
 
   return (
@@ -63,11 +64,24 @@ export function StatusBar() {
           >
             <IconSearch aria-hidden className="status-bar__icon" />
             Go to file
-            <Kbd className="status-bar__key">{mod}P</Kbd>
+            {/* Square caps, like the palette's own key hints. */}
+            <span aria-hidden className="status-bar__keys">
+              {isMac ? (
+                <Kbd className="status-bar__key">
+                  <IconCommand className="status-bar__glyph" />
+                </Kbd>
+              ) : (
+                <Kbd className="status-bar__key status-bar__key--wide">
+                  Ctrl
+                </Kbd>
+              )}
+              <Kbd className="status-bar__key">P</Kbd>
+            </span>
           </Button>
         </TooltipTrigger>
         <TooltipContent side="top">
-          Find or create files · &gt; commands · # search inside files
+          Find or create files · : commands · # search in files · :math
+          calculate
         </TooltipContent>
       </Tooltip>
     </footer>

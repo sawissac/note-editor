@@ -61,13 +61,10 @@
 
   /* ── Import (empty `.img`, or "Replace") ──────────────────────────── */
   .image-pane__import {
-    @apply bg-app-bg flex h-full items-center justify-center overflow-auto p-8;
+    @apply bg-app-bg flex h-full items-center-safe justify-center overflow-auto p-4;
   }
   .image-pane__import-box {
-    @apply flex w-full max-w-lg flex-col items-stretch gap-3;
-  }
-  .image-pane__import-title {
-    @apply font-display text-app-bright m-0 text-[16px] font-semibold;
+    @apply w-full max-w-lg;
   }
   .image-pane__import-error {
     @apply font-description text-app-error m-0 flex items-start gap-1.5 text-[12px] leading-snug;

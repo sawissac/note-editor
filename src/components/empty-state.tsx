@@ -32,6 +32,7 @@ export type EmptyTip = {
  * @param art - Illustration, usually an `*Art` component.
  * @param title - What this space is for, in a few words.
  * @param children - How to fill it: one or two plain sentences.
+ * @param body - Wide content under the text, e.g. a drop zone.
  * @param actions - Buttons or chips that fill it for you.
  * @param tips - Small hints shown last (gestures, shortcuts).
  * @param paper - On an always-white stage (canvas, graph): fixed light colours.
@@ -44,6 +45,7 @@ export function EmptyState({
   art,
   title,
   children,
+  body,
   actions,
   tips,
   paper = false,
@@ -53,6 +55,7 @@ export function EmptyState({
   art?: ReactNode;
   title: ReactNode;
   children?: ReactNode;
+  body?: ReactNode;
   actions?: ReactNode;
   tips?: EmptyTip[];
   paper?: boolean;
@@ -83,6 +86,11 @@ export function EmptyState({
         <m.p className="empty-state__text" variants={rise}>
           {children}
         </m.p>
+      ) : null}
+      {body ? (
+        <m.div className="empty-state__body" variants={rise}>
+          {body}
+        </m.div>
       ) : null}
       {actions ? (
         <m.div className="empty-state__actions" variants={rise}>

@@ -15,8 +15,13 @@
   .qr-pane__stage-area {
     @apply flex h-full min-h-0 flex-col items-center justify-center gap-3 overflow-auto p-6;
   }
+  /* One cell: each render is a `__layer` stacked on the last, so a new
+     code fades in over the old one (`showLayer` in QrPane.tsx). */
   .qr-pane__stage {
-    @apply border-app-border bg-app-panel flex aspect-square w-full max-w-[min(26rem,100%)] items-center justify-center rounded-lg border p-4 [&_svg]:h-full [&_svg]:w-full [&_canvas]:h-full [&_canvas]:w-full;
+    @apply border-app-border bg-app-panel grid aspect-square w-full max-w-[min(26rem,100%)] grid-cols-1 grid-rows-1 overflow-hidden rounded-lg border p-4;
+  }
+  .qr-pane__layer {
+    @apply col-start-1 row-start-1 size-full min-h-0 min-w-0 [&_canvas]:size-full [&_svg]:size-full;
   }
   /* Checkerboard, so transparent backgrounds read as transparent. */
   .qr-pane__stage--transparent {
@@ -53,6 +58,7 @@
 
 /* ── qr-pane × compacto ────────────────────────────────────────────────
  * Unlayered so it outranks the Select trigger's own utilities, without `!`. */
+/* Same box and type as the toolbar buttons beside it (ui.paneToolbarBtn). */
 .qr-pane__format {
-  @apply w-20;
+  @apply font-title text-app-dim hover:text-app-bright h-7 w-20 gap-1 px-2 text-[11px] font-semibold tracking-[0.06em] uppercase [&_svg]:size-3.5;
 }

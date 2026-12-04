@@ -5,7 +5,11 @@ import JsonWorker from "monaco-editor/language/json/json.worker?worker";
 import * as React from "react";
 
 import { CODE_SELECTION_EVENT, type CodeSelection } from "@/lib/ask-ai";
-import { APP_THEME, type ColorTheme } from "@/lib/color-themes";
+import {
+  type ColorTheme,
+  getActiveTheme,
+  subscribeActiveTheme,
+} from "@/lib/color-themes";
 import { isCoarsePointer } from "@/lib/use-media-query";
 import {
   type MermaidSnippet,
@@ -116,7 +120,7 @@ export default function CodeEditor({
   /** Bound to ⌘/Ctrl+Enter. */
   onRun?: () => void;
 }) {
-  React.useMemo(() => defineTheme(THEME_NAME, APP_THEME), []);
+  React.useMemo(installAppTheme, []);
   const editorRef = React.useRef<monaco.editor.IStandaloneCodeEditor | null>(
     null,
   );
@@ -359,7 +363,24 @@ export default function CodeEditor({
   );
 }
 
-const THEME_NAME = "app-light";
+const THEME_NAME = "app-theme";
+
+let themeInstalled = false;
+
+/**
+ * Defines the Monaco theme from the app's active palette, once, and
+ * re-defines it whenever a `.theme` file is applied — Monaco themes are
+ * global, so every open editor repaints.
+ */
+function installAppTheme() {
+  if (themeInstalled) return;
+  themeInstalled = true;
+  defineTheme(THEME_NAME, getActiveTheme());
+  subscribeActiveTheme(() => {
+    defineTheme(THEME_NAME, getActiveTheme());
+    monaco.editor.setTheme(THEME_NAME);
+  });
+}
 
 /**
  * Finger-friendly Monaco when the primary pointer is touch (iPad): scrollbars

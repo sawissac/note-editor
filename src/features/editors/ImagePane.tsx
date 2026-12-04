@@ -28,6 +28,8 @@ import ReactCrop, {
 } from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
 
+import { ImageArt } from "@/components/empty-art";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { FileUpload } from "@/components/ui/file-upload";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -191,51 +193,59 @@ export default function ImagePane(props: PaneProps) {
     return (
       <div className="image-pane__import" data-testid="image-pane-import">
         <div className="image-pane__import-box">
-          <h2 className="image-pane__import-title">
-            {bytes ? "Replace the image" : "Import an image"}
-          </h2>
-          <p className="pane-field__hint">
+          <EmptyState
+            art={<ImageArt />}
+            title={bytes ? "Replace the image" : "Import an image"}
+            body={
+              <>
+                <FileUpload
+                  data-testid="image-pane-import-upload"
+                  accept={IMAGE_ACCEPT}
+                  maxSize={MAX_IMPORT_BYTES}
+                  maxFiles={1}
+                  multiple={false}
+                  title={
+                    coarse ? "Tap to choose an image" : "Click or drop an image"
+                  }
+                  onFilesAdded={(files) => {
+                    if (files[0]) void importFile(files[0]);
+                  }}
+                  onFilesRejected={(rejections) =>
+                    setError(
+                      `Not imported: ${rejections.map((r) => r.file.name).join(", ")}`,
+                    )
+                  }
+                />
+                {error ? (
+                  <p
+                    className="image-pane__import-error"
+                    role="alert"
+                    data-testid="image-pane-import-error-message"
+                  >
+                    <IconAlertTriangle aria-hidden className="pane-icon" />
+                    {error}
+                  </p>
+                ) : null}
+              </>
+            }
+            actions={
+              bytes ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="image-pane-import-cancel-button"
+                  onClick={() => setReplacing(false)}
+                >
+                  <IconX aria-hidden className="pane-icon" />
+                  Keep the current image
+                </Button>
+              ) : undefined
+            }
+          >
             PNG, JPEG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG or HEIC. It is
             stored inside {props.name}.
-          </p>
-          <FileUpload
-            data-testid="image-pane-import-upload"
-            accept={IMAGE_ACCEPT}
-            maxSize={MAX_IMPORT_BYTES}
-            maxFiles={1}
-            multiple={false}
-            title={coarse ? "Tap to choose an image" : "Click or drop an image"}
-            onFilesAdded={(files) => {
-              if (files[0]) void importFile(files[0]);
-            }}
-            onFilesRejected={(rejections) =>
-              setError(
-                `Not imported: ${rejections.map((r) => r.file.name).join(", ")}`,
-              )
-            }
-          />
-          {error ? (
-            <p
-              className="image-pane__import-error"
-              role="alert"
-              data-testid="image-pane-import-error-message"
-            >
-              <IconAlertTriangle aria-hidden className="pane-icon" />
-              {error}
-            </p>
-          ) : null}
-          {bytes ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-testid="image-pane-import-cancel-button"
-              onClick={() => setReplacing(false)}
-            >
-              <IconX aria-hidden className="pane-icon" />
-              Keep the current image
-            </Button>
-          ) : null}
+          </EmptyState>
         </div>
       </div>
     );

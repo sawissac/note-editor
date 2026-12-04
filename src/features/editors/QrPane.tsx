@@ -24,6 +24,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/cn";
+import { DURATION, EASE_STANDARD } from "@/lib/motion";
 import * as ui from "@/lib/ui-styles";
 import {
   CONTENT_KINDS,
@@ -57,6 +58,36 @@ const FORMATS: { value: FileExtension; label: string }[] = [
   { value: "jpeg", label: "JPEG" },
   { value: "webp", label: "WebP" },
 ];
+
+const EASING = `cubic-bezier(${EASE_STANDARD.join(",")})`;
+
+/**
+ * Shows a freshly rendered code: the first one rises and scales in; later
+ * ones fade in over the last, which is then dropped — so an edit (a colour,
+ * a shape, each keystroke of the text) morphs instead of blinking. Older
+ * layers still fading are dropped at once, so fast typing never stacks up.
+ * Reduced motion keeps only the fade.
+ */
+function showLayer(stage: HTMLElement, layer: HTMLElement) {
+  const below = [...stage.children];
+  below.slice(0, -1).forEach((el) => el.remove());
+  stage.append(layer);
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const first = below.length === 0;
+  const frames: Keyframe[] =
+    first && !reduce
+      ? [
+          { opacity: 0, transform: "translateY(6px) scale(0.96)" },
+          { opacity: 1, transform: "none" },
+        ]
+      : [{ opacity: 0 }, { opacity: 1 }];
+  const fade = layer.animate(frames, {
+    duration: (first ? DURATION.slow : DURATION.base) * 1000,
+    easing: EASING,
+  });
+  const done = () => below.forEach((el) => el.remove());
+  fade.finished.then(done, done);
+}
 
 /** Largest logo stored in the file, as a data: URL. */
 const MAX_LOGO_BYTES = 1024 * 1024;
@@ -116,8 +147,10 @@ export default function QrPane({ id, name, content, registerSave }: PaneProps) {
       const stage = stageRef.current;
       if (!live || !stage) return;
       const qr = new QR(qrOptions(doc));
-      stage.replaceChildren();
-      qr.append(stage);
+      const layer = document.createElement("div");
+      layer.className = "qr-pane__layer";
+      qr.append(layer);
+      showLayer(stage, layer);
       qrRef.current = qr;
     });
     return () => {

@@ -235,7 +235,7 @@ function MermaidPreview({
         // Mermaid is still loading or drawing the first frame.
         <DiagramSkeleton />
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto p-8">
+        <div className="flex min-h-0 flex-1 flex-col justify-center-safe overflow-auto p-8">
           {state.status === "idle" ? (
             <EmptyState
               testId="mermaid-pane-empty-message"

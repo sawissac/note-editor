@@ -1,0 +1,105 @@
+@reference "../index.css";
+
+/* Miniature app painted with a `.theme` (ThemePane) — BEM block
+ * `theme-preview`. The pane sets the `--app-*` variables on the block's
+ * root, so every `app-*` utility below resolves to the edited theme. */
+
+@layer components {
+  .theme-preview {
+    @apply border-app-border-mid bg-app-bg text-app-text grid h-80 w-full max-w-[40rem] shrink-0 grid-cols-[9rem_1fr] overflow-hidden rounded-lg border text-[11px] shadow-sm transition-colors duration-200;
+  }
+
+  /* ── Sidebar ──────────────────────────────────────────────────────── */
+  .theme-preview__sidebar {
+    @apply bg-app-sidebar border-app-border flex flex-col gap-0.5 border-r p-2;
+  }
+  .theme-preview__row {
+    @apply text-app-text truncate rounded px-2 py-1;
+  }
+  .theme-preview__row--selected {
+    @apply bg-app-selected text-app-bright font-semibold;
+  }
+  .theme-preview__row--hover {
+    @apply bg-app-hover;
+  }
+  .theme-preview__caption {
+    @apply font-title text-app-dim px-2 pb-1 text-[10px] tracking-[0.1em] uppercase;
+  }
+
+  /* ── Main ─────────────────────────────────────────────────────────── */
+  .theme-preview__main {
+    @apply flex min-w-0 flex-col;
+  }
+  .theme-preview__tabs {
+    @apply bg-app-sidebar border-app-border flex border-b;
+  }
+  .theme-preview__tab {
+    @apply text-app-dim border-app-border border-r px-3 py-1.5;
+  }
+  .theme-preview__tab--active {
+    @apply bg-app-bg text-app-bright shadow-[inset_0_-2px_0_var(--app-accent)];
+  }
+  .theme-preview__body {
+    @apply grid min-h-0 flex-1 grid-cols-[1fr_11rem] gap-2 p-2;
+  }
+  .theme-preview__code {
+    @apply bg-app-editor border-app-border text-app-text m-0 flex min-w-0 gap-2 overflow-hidden rounded-md border font-mono text-[10.5px] leading-[1.7];
+  }
+  .theme-preview__gutter {
+    @apply bg-app-gutter text-app-dim border-app-border border-r px-1.5 text-right;
+  }
+  .theme-preview__token {
+    @apply text-app-text;
+  }
+  .theme-preview__token--keyword {
+    @apply text-app-accent font-semibold;
+  }
+  .theme-preview__token--string {
+    @apply text-app-success;
+  }
+  .theme-preview__token--number {
+    @apply text-app-warn;
+  }
+  .theme-preview__token--comment {
+    @apply text-app-dim italic;
+  }
+  .theme-preview__token--error {
+    @apply text-app-error;
+  }
+  .theme-preview__card {
+    @apply bg-app-panel border-app-border flex min-w-0 flex-col gap-1.5 rounded-md border p-2.5;
+  }
+  .theme-preview__title {
+    @apply font-title text-app-bright text-[12px] font-semibold;
+  }
+  .theme-preview__text {
+    @apply text-app-text leading-snug;
+  }
+  .theme-preview__input {
+    @apply border-app-border-accent bg-app-bg text-app-bright rounded border px-2 py-1 ring-2 ring-[var(--app-accent-faint)];
+  }
+  .theme-preview__actions {
+    @apply mt-auto flex gap-1.5;
+  }
+  .theme-preview__button {
+    @apply border-app-border-mid text-app-bright rounded border px-2 py-1 font-semibold;
+  }
+  .theme-preview__button--solid {
+    @apply bg-app-accent text-app-on-solid border-transparent;
+  }
+  .theme-preview__status {
+    @apply bg-app-sidebar border-app-border text-app-dim flex items-center gap-1.5 border-t px-2 py-1 text-[10px];
+  }
+  .theme-preview__dot {
+    @apply ml-2 size-1.5 rounded-full first:ml-0;
+  }
+  .theme-preview__dot--success {
+    @apply bg-app-success;
+  }
+  .theme-preview__dot--warn {
+    @apply bg-app-warn;
+  }
+  .theme-preview__dot--error {
+    @apply bg-app-error;
+  }
+}

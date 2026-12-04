@@ -92,15 +92,20 @@ function DialogOverlay({
  *
  * @param props.className - Extra classes merged onto the panel — almost always
  *   a width.
+ * @param props.overlayClassName - Extra classes merged onto the scrim behind
+ *   the panel, e.g. a backdrop blur.
  */
 function DialogContent({
   className,
+  overlayClassName,
   children,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  overlayClassName?: string;
+}) {
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(

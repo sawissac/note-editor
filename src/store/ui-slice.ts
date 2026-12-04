@@ -17,7 +17,7 @@ export type ChatReference = {
 export type UiState = {
   sidebarOpen: boolean;
   quickOpen: boolean;
-  /** Text the quick-open box starts with: "" files, ">" commands, "#" search. */
+  /** Text the quick-open box starts with: "" files, ":" commands, "#" search. */
   quickOpenPrefix: string;
   /** Folder an import dialog targets; `undefined` = closed, `null` = root. */
   importParentId: string | null | undefined;
@@ -71,7 +71,7 @@ const uiSlice = createSlice({
       state.quickOpen = action.payload;
       if (action.payload) state.quickOpenPrefix = "";
     },
-    /** Opens quick open already in a mode, e.g. ">" for commands. */
+    /** Opens quick open already in a mode, e.g. ":" for commands. */
     quickOpenStarted(state, action: PayloadAction<string>) {
       state.quickOpen = true;
       state.quickOpenPrefix = action.payload;

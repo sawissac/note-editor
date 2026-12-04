@@ -47,6 +47,16 @@
   .prompt-chips {
     @apply flex flex-wrap gap-1 pointer-coarse:gap-1.5;
   }
+  /* One line that scrolls sideways (ScrollRow) instead of wrapping. */
+  .prompt-chips--scroll {
+    @apply block min-w-0;
+  }
+  .prompt-chips__scroller {
+    @apply w-full;
+  }
+  .prompt-chips__track {
+    @apply gap-1 pointer-coarse:gap-1.5;
+  }
   .prompt-chips__chip {
     @apply border-app-border-mid bg-app-bg text-app-text hover:border-app-border-accent hover:text-app-accent font-description inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-9 pointer-coarse:px-3 pointer-coarse:text-[12px];
   }

@@ -298,7 +298,6 @@ export function TimerArt() {
         cx={80}
         cy={48}
         r={34}
-        transform="rotate(-90 80 48)"
       />
       <line
         className="empty-art__ink empty-art__part empty-art__part--spin"
@@ -357,6 +356,166 @@ export function MatchArt() {
         y1={8}
         y2={88}
       />
+    </Frame>
+  );
+}
+
+/** A header row pops in, data rows slide in under it, one cell lights up. */
+export function TableArt() {
+  const cols = [20, 62, 104];
+  return (
+    <Frame>
+      <g className="empty-art__part empty-art__part--pop" style={at(0, 4)}>
+        <rect
+          className="empty-art__fill"
+          x={14}
+          y={10}
+          width={132}
+          height={18}
+          rx={4}
+        />
+        {cols.map((x) => (
+          <line
+            key={x}
+            className="empty-art__ink"
+            x1={x + 4}
+            x2={x + 26}
+            y1={19}
+            y2={19}
+          />
+        ))}
+      </g>
+      {[0, 1, 2].map((i) => (
+        <g
+          key={i}
+          className="empty-art__part empty-art__part--slide"
+          style={at(0.35 + i * 0.25, 3 - i)}
+        >
+          <rect
+            className="empty-art__card"
+            x={14}
+            y={34 + i * 18}
+            width={132}
+            height={14}
+            rx={3}
+          />
+          {cols.map((x, c) => (
+            <line
+              key={x}
+              className={
+                c ? "empty-art__line empty-art__line--faint" : "empty-art__line"
+              }
+              x1={x + 4}
+              x2={x + 22 - ((i + c) % 2) * 6}
+              y1={41 + i * 18}
+              y2={41 + i * 18}
+            />
+          ))}
+        </g>
+      ))}
+      <rect
+        className="empty-art__ring empty-art__part empty-art__part--pop"
+        style={at(1.4, 0)}
+        x={60}
+        y={50}
+        width={42}
+        height={18}
+        rx={4}
+      />
+    </Frame>
+  );
+}
+
+/** A picture frame pops in, the hills draw, the sun rises, an arrow drops in. */
+export function ImageArt() {
+  return (
+    <Frame>
+      <g className="empty-art__part empty-art__part--pop" style={at(0, 3)}>
+        <rect
+          className="empty-art__card"
+          x={34}
+          y={10}
+          width={92}
+          height={70}
+          rx={8}
+        />
+      </g>
+      <path
+        className="empty-art__ink empty-art__part empty-art__part--draw"
+        style={at(0.4, 2)}
+        pathLength={1}
+        d="M42 70 L66 44 L84 62 L96 50 L118 70"
+      />
+      <circle
+        className="empty-art__fill empty-art__part empty-art__part--drop"
+        style={at(0.9, 1)}
+        cx={104}
+        cy={28}
+        r={7}
+      />
+      <g className="empty-art__part empty-art__part--drop" style={at(1.3, 0)}>
+        <circle className="empty-art__fill" cx={126} cy={78} r={12} />
+        <path
+          className="empty-art__ink"
+          d="M126 84 V 72 M120 77 L126 71 L132 77"
+        />
+      </g>
+    </Frame>
+  );
+}
+
+/**
+ * Blank result rows slide in; a magnifier pops in and searches across them
+ * without finding anything, then rests over the middle row. For "no
+ * results" — quick open's empty modes.
+ */
+export function SearchArt() {
+  const rows = [
+    { y: 10, line: 104 },
+    { y: 38, line: 84 },
+    { y: 66, line: 116 },
+  ];
+  return (
+    <Frame>
+      {rows.map((row, i) => (
+        <g
+          key={row.y}
+          className="empty-art__part empty-art__part--slide"
+          style={at(i * 0.08, 3 - i)}
+        >
+          <rect
+            className="empty-art__card"
+            x={14}
+            y={row.y}
+            width={132}
+            height={20}
+            rx={5}
+          />
+          <rect
+            className="empty-art__soft"
+            x={20}
+            y={row.y + 5}
+            width={10}
+            height={10}
+            rx={2}
+          />
+          <line
+            className="empty-art__line empty-art__line--faint"
+            x1={38}
+            x2={row.line}
+            y1={row.y + 10}
+            y2={row.y + 10}
+          />
+        </g>
+      ))}
+      {/* Two groups: the outer one travels, the inner one pops — each
+          animation owns its own transform. */}
+      <g className="empty-art__part empty-art__part--seek" style={at(0.45, 0)}>
+        <g className="empty-art__part empty-art__part--pop" style={at(0.3)}>
+          <circle className="empty-art__fill" cx={44} cy={44} r={12} />
+          <path className="empty-art__ink" d="M53 53 L62 62" />
+        </g>
+      </g>
     </Frame>
   );
 }

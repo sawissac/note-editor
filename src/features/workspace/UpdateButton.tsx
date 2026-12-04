@@ -10,6 +10,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { saveAllOpenEditors } from "@/features/editors/pane-context";
+import { registerAppUpdater } from "@/features/workspace/app-update";
 import { enter, exit } from "@/lib/motion";
 
 /** How often a long-open tab asks the server for a newer build. */
@@ -39,6 +40,8 @@ async function saveAndReload() {
  *
  * Checks for a new build on start, every 30 minutes, when the tab becomes
  * visible again (at most every 5 minutes) and when the network returns.
+ * Also registers itself with `app-update.ts`, so the quick-open
+ * "Update app" command can check on demand and apply the update.
  *
  * Mount once (it owns the worker registration). Renders nothing until an
  * update is waiting; nothing at all in `vite dev`, which has no worker.
@@ -89,7 +92,7 @@ export function UpdateButton() {
     };
   }, [check]);
 
-  const update = async () => {
+  const update = React.useCallback(async () => {
     setUpdating(true);
     try {
       // Save first: the reload that follows must not drop pending edits.
@@ -98,7 +101,20 @@ export function UpdateButton() {
     } catch {
       setUpdating(false);
     }
-  };
+  }, [updateServiceWorker]);
+
+  // Lets the "Update app" command reach this worker.
+  const waiting = React.useRef(needRefresh);
+  waiting.current = needRefresh;
+  React.useEffect(
+    () =>
+      registerAppUpdater({
+        registration: () => registration.current,
+        isWaiting: () => waiting.current,
+        apply: update,
+      }),
+    [update],
+  );
 
   return (
     <AnimatePresence initial={false}>

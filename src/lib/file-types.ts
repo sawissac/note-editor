@@ -28,6 +28,8 @@ export type FileKind =
   | "diff"
   | "link"
   | "qr"
+  | "color"
+  | "theme"
   | "timer"
   | "random"
   | "bookmark"
@@ -89,6 +91,8 @@ const EXT_KIND: Record<string, FileKind> = {
   patch: "diff",
   link: "link",
   qr: "qr",
+  color: "color",
+  theme: "theme",
   timer: "timer",
   random: "random",
   bookmark: "bookmark",
@@ -142,6 +146,8 @@ export const CREATABLE_EXTENSIONS = [
   "calendar",
   "kanban",
   "qr",
+  "color",
+  "theme",
   "timer",
   "random",
   "bookmark",
@@ -222,6 +228,8 @@ export const IMPORT_ACCEPT: Record<string, string[]> = {
   "application/vnd.note-editor.calendar+json": [".calendar"],
   "application/vnd.note-editor.kanban+json": [".kanban"],
   "application/vnd.note-editor.qr+json": [".qr"],
+  "application/vnd.note-editor.color+json": [".color"],
+  "application/vnd.note-editor.theme+json": [".theme"],
   "application/vnd.note-editor.timer+json": [".timer"],
   "application/vnd.note-editor.bookmark+json": [".bookmark"],
   "application/vnd.note-editor.pptx+json": [".pptx"],
@@ -268,6 +276,8 @@ const MIME: Record<FileKind, string> = {
   diff: "text/x-diff",
   link: "application/json",
   qr: "application/json",
+  color: "application/json",
+  theme: "application/json",
   timer: "application/json",
   random: "text/plain",
   bookmark: "application/json",
@@ -357,6 +367,8 @@ export const KIND_LABEL: Record<FileKind, string> = {
   diff: "Diff",
   link: "Link",
   qr: "QR code",
+  color: "Color palette",
+  theme: "Theme",
   timer: "Timer",
   random: "Random picker",
   bookmark: "Bookmarks",
