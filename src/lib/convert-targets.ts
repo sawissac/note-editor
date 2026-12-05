@@ -83,6 +83,7 @@ const TARGETS_BY_KIND: Partial<Record<FileKind, ConvertTargetId[]>> = {
   pptx: ["pdf"],
   chat: ["md", "txt", "pdf"],
   sql: ["pdf"],
+  tsp: ["pdf"],
   regex: ["pdf"],
   // Markdown with ```math blocks: every expression and its answer
   // (`toMarkdownMath`), typeset by KaTeX in the Markdown editor.

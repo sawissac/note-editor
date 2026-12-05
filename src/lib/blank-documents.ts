@@ -2,6 +2,7 @@ import { serializeBookmarks, starterBookmarks } from "@/lib/bookmark-doc";
 import { EMPTY_CALENDAR } from "@/lib/calendar";
 import { BLANK_DIFF } from "@/lib/diff-doc";
 import { BLANK_LINK } from "@/lib/link-doc";
+import { BLANK_LOGGER } from "@/lib/logger-doc";
 import { MATH_STARTER } from "@/lib/math-starter";
 import type { FileKind } from "@/lib/file-types";
 import { serializeKanban, starterBoard } from "@/lib/kanban";
@@ -11,6 +12,7 @@ import { defaultQrDoc, serializeQr } from "@/lib/qr-doc";
 import { defaultColorDoc, serializeColor } from "@/lib/color-doc";
 import { defaultThemeDoc, serializeTheme } from "@/lib/theme-doc";
 import { PROMPT_STARTER } from "@/lib/prompts";
+import { TSP_STARTER } from "@/lib/tsp-starter";
 import { RANDOM_STARTER } from "@/lib/random-doc";
 import { serializeTimers, starterTimers } from "@/lib/timer-doc";
 
@@ -97,6 +99,8 @@ export async function blankContent(
       return PROMPT_STARTER;
     case "sql":
       return SQL_STARTER;
+    case "tsp":
+      return TSP_STARTER;
     case "regex":
       return REGEX_STARTER;
     case "math":
@@ -105,6 +109,8 @@ export async function blankContent(
       return BLANK_DIFF;
     case "link":
       return BLANK_LINK;
+    case "logger":
+      return BLANK_LOGGER;
     case "qr":
       return serializeQr(defaultQrDoc());
     case "color":

@@ -89,7 +89,10 @@ registerRoute(
   new CacheFirst({
     cacheName: "google-fonts-files",
     plugins: [
-      new ExpirationPlugin({ maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 }),
+      new ExpirationPlugin({
+        maxEntries: 30,
+        maxAgeSeconds: 60 * 60 * 24 * 365,
+      }),
       new CacheableResponsePlugin({ statuses: [0, 200] }),
     ],
   }),
@@ -99,7 +102,10 @@ registerRoute(
   new CacheFirst({
     cacheName: "cdn-assets",
     plugins: [
-      new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 }),
+      new ExpirationPlugin({
+        maxEntries: 100,
+        maxAgeSeconds: 60 * 60 * 24 * 30,
+      }),
       new CacheableResponsePlugin({ statuses: [0, 200] }),
     ],
   }),

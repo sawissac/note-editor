@@ -135,9 +135,11 @@ const SHAPES: Record<Exclude<FileKind, "markdown">, Shape> = {
       </div>
     ),
   sql: SqlShape,
+  tsp: SqlShape,
   regex: RegexShape,
   diff: DiffShape,
   link: AppInfoShape,
+  logger: AppInfoShape,
   pdf: (mode) => <DocumentShape tools={mode === "edit" ? 5 : 3} />,
   docx: () => <DocumentShape tools={6} />,
   xlsx: SheetShape,

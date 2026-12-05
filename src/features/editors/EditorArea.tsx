@@ -127,6 +127,8 @@ const DiffPane = React.lazy(() => import("@/features/editors/DiffPane"));
 const LinkPane = React.lazy(
   () => import("@/features/editors/LinkPane"),
 );
+const LoggerPane = React.lazy(() => import("@/features/editors/LoggerPane"));
+const TspPane = React.lazy(() => import("@/features/editors/TspPane"));
 const QrPane = React.lazy(() => import("@/features/editors/QrPane"));
 const ColorPane = React.lazy(() => import("@/features/editors/ColorPane"));
 const ThemePane = React.lazy(() => import("@/features/editors/ThemePane"));
@@ -732,6 +734,9 @@ function FilePane({
       case "sql":
         body = <SqlPane {...props} />;
         break;
+      case "tsp":
+        body = <TspPane {...props} />;
+        break;
       case "env":
         body = <EnvPane {...props} />;
         break;
@@ -755,6 +760,9 @@ function FilePane({
         break;
       case "link":
         body = <LinkPane {...props} />;
+        break;
+      case "logger":
+        body = <LoggerPane {...props} />;
         break;
       case "qr":
         body = <QrPane {...props} />;

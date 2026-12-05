@@ -138,6 +138,8 @@ export async function toBlocks(
     case "sql":
     case "regex":
       return codeFileBlocks(text, kind);
+    case "tsp":
+      return codeFileBlocks(text, "typescript");
     case "prompt":
       return codeFileBlocks(text, "json");
     case "diff":
@@ -159,6 +161,7 @@ export async function toBlocks(
     case "canvas":
     case "color":
     case "theme":
+    case "logger":
       // Not offered by the export dialog; the saved snapshot is plain JSON.
       return text.trim() ? codeFileBlocks(text, "json") : [emptyNote()];
     case "docx":

@@ -1,0 +1,129 @@
+@reference "../index.css";
+/* LoggerPane (`.logger` files) — BEM block `logger-pane`.
+ *
+ * The status and the Logging switch are portalled into the file bar. */
+@layer components {
+  /* ── file bar ─────────────────────────────────────────────────── */
+  .logger-pane__status {
+    @apply font-description text-app-dim shrink-0 pr-1 text-[11px];
+  }
+  .logger-pane__status--on {
+    @apply text-app-success font-semibold;
+  }
+  .logger-pane__toggle {
+    @apply font-description text-app-text flex shrink-0 cursor-pointer items-center gap-1.5 pr-1 text-[11px];
+  }
+
+  /* ── body ─────────────────────────────────────────────────────── */
+  .logger-pane {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-auto;
+  }
+  .logger-pane__body {
+    @apply mx-auto flex w-full max-w-2xl flex-col items-stretch gap-6 px-4 py-8;
+  }
+  .logger-pane__section {
+    @apply flex flex-col items-start gap-1.5;
+  }
+  .logger-pane__section-head {
+    @apply flex w-full items-center justify-between gap-2;
+  }
+  .logger-pane__label {
+    @apply font-title text-app-dim m-0 text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .logger-pane__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .logger-pane__notice {
+    @apply font-description bg-app-warn/10 text-app-warn m-0 flex w-full items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px];
+  }
+  .logger-pane__empty {
+    @apply font-description text-app-dim m-0 text-[12px];
+  }
+
+  /* Log file: one radio row per `.log` file. */
+  .logger-pane__files {
+    @apply m-0 flex w-full list-none flex-col gap-1 p-0;
+  }
+  .logger-pane__file {
+    @apply border-app-border bg-app-panel text-app-text hover:text-app-bright focus-visible:border-app-accent flex min-h-9 w-full items-center gap-2 rounded-md border px-3 text-left outline-none pointer-coarse:min-h-11;
+  }
+  .logger-pane__file--picked {
+    @apply border-app-accent/60 text-app-bright;
+  }
+  .logger-pane__radio {
+    @apply border-app-border-mid flex size-4 shrink-0 items-center justify-center rounded-full border;
+  }
+  .logger-pane__radio--on {
+    @apply border-app-accent bg-app-accent text-app-bg;
+  }
+  .logger-pane__path {
+    @apply font-description min-w-0 flex-1 truncate text-[12px];
+  }
+  .logger-pane__path-note {
+    @apply text-app-dim;
+  }
+  /* Which files: one row per picked file / folder, × to drop it. */
+  .logger-pane__watched {
+    @apply border-app-border bg-app-panel text-app-text flex min-h-9 w-full items-center gap-2 rounded-md border pr-1 pl-3 pointer-coarse:min-h-11;
+  }
+  .logger-pane__remove {
+    @apply text-app-dim shrink-0;
+  }
+  .logger-pane__picker-command {
+    @apply flex min-h-0 flex-col rounded-none bg-transparent;
+  }
+  .logger-pane__picker-list {
+    @apply max-h-72 p-1;
+  }
+  .logger-pane__picker-option {
+    @apply min-h-8 gap-2 px-2 pointer-coarse:min-h-10;
+  }
+  .logger-pane__picker-empty {
+    @apply font-description text-app-dim px-3 py-4 text-center text-[11px];
+  }
+
+  /* "Create a new .log file": a dashed row under the list, same height. */
+  .logger-pane__add {
+    @apply border-app-border-mid font-description text-app-dim hover:border-app-accent hover:text-app-accent focus-visible:border-app-accent focus-visible:text-app-accent flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-dashed bg-transparent px-3 text-left text-[12px] outline-none transition-colors duration-150 pointer-coarse:min-h-11;
+  }
+  .logger-pane__add-icon {
+    @apply flex size-4 shrink-0 items-center justify-center;
+  }
+
+  /* What to log: label + hint, switch on the right. */
+  .logger-pane__events {
+    @apply border-app-border bg-app-panel divide-app-border m-0 flex w-full list-none flex-col divide-y rounded-md border p-0;
+  }
+  .logger-pane__event {
+    @apply flex cursor-pointer items-center gap-3 px-3 py-2;
+  }
+  .logger-pane__event--off {
+    @apply cursor-default opacity-60;
+  }
+  .logger-pane__event-text {
+    @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  }
+  .logger-pane__event-name {
+    @apply font-description text-app-bright text-[12px] font-semibold;
+  }
+  .logger-pane__event-hint {
+    @apply font-description text-app-dim text-[11px];
+  }
+
+  /* Recent entries: the tail of the log, newest last. */
+  .logger-pane__recent {
+    @apply border-app-border bg-app-panel m-0 flex w-full list-none flex-col overflow-x-auto rounded-md border px-3 py-2;
+  }
+  .logger-pane__line {
+    @apply text-app-text font-mono text-[11px] leading-5 whitespace-pre;
+  }
+}
+
+/* Unlayered so they outrank the popover's own width / padding and the
+ * Button's own hover colour. */
+.logger-pane__picker {
+  @apply w-96 max-w-[calc(100vw-1rem)] overflow-hidden p-0;
+}
+.logger-pane__remove {
+  @apply hover:text-app-error;
+}

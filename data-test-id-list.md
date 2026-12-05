@@ -127,6 +127,26 @@
 - `sql-pane-summary-message` — SqlPane / timing + counts line
 - `sql-pane-result-<n>-table` — SqlPane / nth result set (statement order)
 
+## TspPane (`.tsp` TypeScript playground)
+- `tsp-pane-run-button` — TspPane / Run (file bar)
+- `tsp-pane-stop-button` — TspPane / Stop, while code runs (file bar)
+- `tsp-pane-errors-button` — TspPane / "n errors" — opens Problems (file bar)
+- `tsp-pane-inlay-toggle-button` — TspPane / inline type hints on/off (file bar)
+- `tsp-pane-output-toggle-button` — TspPane / console panel show/hide (file bar)
+- `tsp-pane-source-input` — TspPane / Monaco TypeScript editor root
+- `tsp-pane-output` — TspPane / output panel root
+- `tsp-pane-console-tab` — TspPane / Console tab
+- `tsp-pane-problems-tab` — TspPane / Problems tab
+- `tsp-pane-js-tab` — TspPane / JavaScript tab
+- `tsp-pane-status-message` — TspPane / compiling / running / finished line
+- `tsp-pane-clear-button` — TspPane / clear console
+- `tsp-pane-console-content` — TspPane / console lines
+- `tsp-pane-console-empty-message` — TspPane / console before a run or with no output
+- `tsp-pane-problems-list` — TspPane / type errors and warnings
+- `tsp-pane-problems-empty-message` — TspPane / no type errors
+- `tsp-pane-problem-<n>-button` — TspPane / nth problem, jumps to it
+- `tsp-pane-js-content` — TspPane / compiled JavaScript
+
 ## EnvPane (.env)
 - `env-pane-source-input` — EnvPane / Monaco dotenv editor root
 - `env-pane-status-message` — EnvPane / file-bar problem count button (absent when there are none); opens the problem list
@@ -593,6 +613,25 @@
 - `link-pane-open-<fileId>-button` — LinkPane / open a target file
 - `link-pane-remove-<fileId>-button` — LinkPane / stop generating a target
 
+## LoggerPane (.logger)
+- `logger-pane` — LoggerPane / root
+- `logger-pane-status-message` — LoggerPane / file bar status ("Logging to x.log" / "Paused" / "Pick a log file")
+- `logger-pane-enabled-switch` — LoggerPane / file bar on ⇄ paused switch
+- `logger-pane-file-list` — LoggerPane / radio list of the workspace's `.log` files
+- `logger-pane-file-<fileId>-option` — LoggerPane / one `.log` file (pick as the target)
+- `logger-pane-new-log-button` — LoggerPane / "New .log file" (creates one next to the logger and picks it)
+- `logger-pane-missing-message` — LoggerPane / the picked log file is gone
+- `logger-pane-scope-all-button` — LoggerPane / "Which files": All files
+- `logger-pane-scope-picked-button` — LoggerPane / "Which files": Only files I pick
+- `logger-pane-watch-list` — LoggerPane / picked files and folders
+- `logger-pane-watch-<fileId>-row` — LoggerPane / one picked file or folder
+- `logger-pane-watch-<fileId>-remove-button` — LoggerPane / stop logging a picked file
+- `logger-pane-watch-add-button` — LoggerPane / "Add a file or folder" (opens the picker)
+- `logger-pane-watch-search-input` — LoggerPane / picker search
+- `logger-pane-watch-option-<fileId>` — LoggerPane / picker option
+- `logger-pane-<files|tabs|edits|workspace>-switch` — LoggerPane / "What to log" category switch
+- `logger-pane-open-log-button` — LoggerPane / "Open x.log"
+- `logger-pane-recent-list` — LoggerPane / last 15 lines of the log
 ## MathPane (.math)
 - `math-pane` — MathPane / root
 - `math-pane-source-input` — MathPane / expression textarea

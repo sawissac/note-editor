@@ -1,0 +1,129 @@
+@reference "../index.css";
+
+/* TspPane (`.tsp` TypeScript playgrounds) — BEM block `tsp-pane`.
+ *
+ * File-bar controls are portalled into the app's file bar. The toggles and
+ * Run / Stop restyle compacto Buttons, whose size utilities sit in
+ * Tailwind's utilities layer, so those rules stay unlayered (as in
+ * sql-pane.css); everything else lives in `@layer components`. */
+
+/* ── file bar (unlayered: restyles compacto Buttons) ────────────── */
+.tsp-pane__toggle {
+  @apply bg-app-bg text-app-dim hover:text-app-bright data-active:bg-app-selected data-active:text-app-accent h-7 w-7 px-0 pointer-coarse:w-9;
+}
+.tsp-pane__action {
+  @apply bg-app-bg font-title text-app-dim hover:text-app-bright h-7 gap-1 px-2 text-[11px] font-semibold tracking-[0.06em] uppercase;
+}
+
+@layer components {
+  .tsp-pane__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .tsp-pane__icon--spin {
+    @apply animate-spin;
+  }
+  /* The ⌘↵ hint inside Run; touch usually has no keyboard. */
+  .tsp-pane__shortcut {
+    @apply text-app-dim pointer-coarse:hidden;
+  }
+  .tsp-pane__errors {
+    @apply font-title text-app-error hover:bg-app-error/10 focus-visible:ring-app-error flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-semibold outline-none focus-visible:ring-2;
+  }
+
+  /* ── output panel ─────────────────────────────────────────────── */
+  .tsp-pane__output {
+    @apply bg-app-panel flex h-full min-h-0 flex-col;
+  }
+  .tsp-pane__tabs {
+    @apply border-app-border flex h-8 shrink-0 items-stretch gap-1 border-b px-2;
+  }
+  .tsp-pane__tab {
+    @apply font-title text-app-dim hover:text-app-bright focus-visible:text-app-bright flex items-center gap-1.5 border-b-2 border-transparent px-2 text-[11px] font-semibold tracking-[0.06em] uppercase outline-none;
+  }
+  .tsp-pane__tab--selected {
+    @apply border-app-accent text-app-bright;
+  }
+  .tsp-pane__count {
+    @apply bg-app-hover text-app-dim rounded-full px-1.5 font-mono text-[10px] leading-4 font-normal tracking-normal;
+  }
+  .tsp-pane__count--error {
+    @apply bg-app-error/15 text-app-error;
+  }
+  .tsp-pane__status {
+    @apply text-app-dim ml-auto flex items-center truncate font-mono text-[11px];
+  }
+  .tsp-pane__status-failed {
+    @apply text-app-error;
+  }
+  .tsp-pane__clear {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent my-auto flex size-6 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2;
+  }
+  .tsp-pane__empty {
+    @apply font-description text-app-dim flex flex-1 items-center justify-center p-4 text-center text-[12px];
+  }
+
+  /* ── console ──────────────────────────────────────────────────── */
+  .tsp-pane__console {
+    @apply min-h-0 flex-1 overflow-auto py-1 font-mono text-[12px] leading-[1.6];
+  }
+  .tsp-pane__entry {
+    @apply border-app-border text-app-text flex items-start gap-2 border-b py-0.5 pr-3;
+    padding-left: calc(0.75rem + var(--tsp-depth, 0) * 1rem);
+  }
+  .tsp-pane__entry--debug {
+    @apply text-app-dim;
+  }
+  .tsp-pane__entry--info {
+    @apply text-app-accent;
+  }
+  .tsp-pane__entry--warn {
+    @apply bg-app-warn/10 text-app-warn;
+  }
+  .tsp-pane__entry--error {
+    @apply bg-app-error/10 text-app-error;
+  }
+  .tsp-pane__entry--system {
+    @apply font-description text-app-dim italic;
+  }
+  .tsp-pane__entry-icon {
+    @apply mt-[3px] size-3.5 shrink-0;
+  }
+  .tsp-pane__entry-text {
+    @apply min-w-0 flex-1 break-words whitespace-pre-wrap;
+  }
+  /* console.table */
+  .tsp-pane__table-wrap {
+    @apply min-w-0 flex-1 overflow-x-auto py-0.5;
+  }
+  .tsp-pane__table {
+    @apply border-app-border border-collapse border text-[12px];
+  }
+  .tsp-pane__table-head {
+    @apply border-app-border bg-app-hover text-app-dim border px-2 py-0.5 text-left font-semibold whitespace-nowrap;
+  }
+  .tsp-pane__table-cell {
+    @apply border-app-border border px-2 py-0.5 whitespace-pre;
+  }
+  .tsp-pane__line-link {
+    @apply text-app-dim hover:text-app-accent shrink-0 cursor-pointer font-mono text-[11px] underline-offset-2 hover:underline;
+  }
+
+  /* ── problems ─────────────────────────────────────────────────── */
+  .tsp-pane__problems {
+    @apply m-0 min-h-0 flex-1 list-none overflow-auto p-0 py-1;
+  }
+  .tsp-pane__problem {
+    @apply border-app-border hover:bg-app-hover focus-visible:bg-app-hover flex w-full items-start gap-2 border-b px-3 py-1 text-left font-mono text-[12px] leading-[1.6] outline-none;
+  }
+  .tsp-pane__problem--error {
+    @apply text-app-error;
+  }
+  .tsp-pane__problem--warning {
+    @apply text-app-warn;
+  }
+
+  /* ── compiled JavaScript ──────────────────────────────────────── */
+  .tsp-pane__js {
+    @apply text-app-text m-0 min-h-0 flex-1 overflow-auto p-3 font-mono text-[12px] leading-[1.6] whitespace-pre;
+  }
+}

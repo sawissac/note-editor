@@ -2,6 +2,7 @@ import {
   type Action,
   combineReducers,
   configureStore,
+  createListenerMiddleware,
   type ThunkAction,
 } from "@reduxjs/toolkit";
 import { useDispatch, useSelector, useStore } from "react-redux";
@@ -23,6 +24,13 @@ export type PersistedWorkspace = {
 };
 
 export const WORKSPACE_KEY = "workspace";
+
+/**
+ * Sees every dispatched action, with the state before and after it — for
+ * code outside React that reacts to what the user does (`.logger` files,
+ * `logger-runtime.ts`).
+ */
+export const actionListener = createListenerMiddleware();
 
 /** Set by {@link suspendPersist}: no more workspace writes this session. */
 let persistSuspended = false;
@@ -60,6 +68,7 @@ export async function createAppStore() {
   const saved = await storage.getMeta<PersistedWorkspace>(WORKSPACE_KEY);
   const store = configureStore({
     reducer: rootReducer,
+    middleware: (getDefault) => getDefault().prepend(actionListener.middleware),
     preloadedState: saved
       ? {
           fs: {

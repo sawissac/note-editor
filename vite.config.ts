@@ -247,6 +247,9 @@ export default defineConfig(({ mode }) => {
         "sql.js",
         "@eslint-community/regexpp",
         "regexp-tree",
+        // TypeScript playground (.tsp): console formatting, source maps.
+        "object-inspect",
+        "@jridgewell/trace-mapping",
       ],
     },
   };

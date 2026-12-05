@@ -69,7 +69,9 @@ function useUpdateDownload(reg: ServiceWorkerRegistration | null) {
       if (!isSwProgress(event.data) || !reg.installing || !isUpdate()) return;
       const { done, total } = event.data;
       watch();
-      setDownload((d) => (d && d.total === total && d.done > done ? d : { done, total }));
+      setDownload((d) =>
+        d && d.total === total && d.done > done ? d : { done, total },
+      );
     };
 
     reg.addEventListener("updatefound", watch);
@@ -79,7 +81,8 @@ function useUpdateDownload(reg: ServiceWorkerRegistration | null) {
     return () => {
       reg.removeEventListener("updatefound", watch);
       container.removeEventListener("message", onMessage);
-      for (const worker of watched) worker.removeEventListener("statechange", onState);
+      for (const worker of watched)
+        worker.removeEventListener("statechange", onState);
     };
   }, [reg]);
 

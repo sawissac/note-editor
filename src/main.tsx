@@ -12,6 +12,7 @@ import { NotAvailable } from "@/features/workspace/NotAvailable";
 import { applyAppTheme } from "@/lib/color-themes";
 import { isDesktopDevice, NOT_DESKTOP_QUERY } from "@/lib/desktop-only";
 import { installLinkSync } from "@/lib/link-sync";
+import { installLogger } from "@/lib/logger-runtime";
 import { installTouchDrag } from "@/lib/touch-drag";
 import { installViewportReset } from "@/lib/viewport-reset";
 import { createAppStore } from "@/store";
@@ -70,6 +71,8 @@ async function boot() {
   if (isFirstRun) await store.dispatch(seedWorkspace());
   // `.link` files re-write their targets whenever their source changes.
   installLinkSync(store);
+  // `.logger` files append what the user does to their `.log` file.
+  installLogger(store);
   await Promise.all([appStylesReady(), splashDone]);
 
   createRoot(document.getElementById("root")!).render(

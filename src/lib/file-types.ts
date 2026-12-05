@@ -20,6 +20,7 @@ export type FileKind =
   | "yaml"
   | "toml"
   | "sql"
+  | "tsp"
   | "env"
   | "apikeys"
   | "prompt"
@@ -27,6 +28,7 @@ export type FileKind =
   | "math"
   | "diff"
   | "link"
+  | "logger"
   | "qr"
   | "color"
   | "theme"
@@ -71,6 +73,7 @@ const EXT_KIND: Record<string, FileKind> = {
   xlsm: "xlsx",
   xls: "xlsx",
   txt: "text",
+  log: "text",
   schema: "schema",
   mermaid: "mermaid",
   mmd: "mermaid",
@@ -81,6 +84,7 @@ const EXT_KIND: Record<string, FileKind> = {
   yml: "yaml",
   toml: "toml",
   sql: "sql",
+  tsp: "tsp",
   env: "env",
   gemini: "apikeys",
   openrouter: "apikeys",
@@ -90,6 +94,7 @@ const EXT_KIND: Record<string, FileKind> = {
   diff: "diff",
   patch: "diff",
   link: "link",
+  logger: "logger",
   qr: "qr",
   color: "color",
   theme: "theme",
@@ -132,6 +137,7 @@ export const CREATABLE_EXTENSIONS = [
   "yml",
   "toml",
   "sql",
+  "tsp",
   "env",
   "gemini",
   "openrouter",
@@ -140,6 +146,7 @@ export const CREATABLE_EXTENSIONS = [
   "math",
   "diff",
   "link",
+  "logger",
   "schema",
   "mermaid",
   "mmd",
@@ -156,6 +163,7 @@ export const CREATABLE_EXTENSIONS = [
   "canvas",
   "img",
   "txt",
+  "log",
 ];
 
 /**
@@ -221,7 +229,7 @@ export function suggestRenameNames(currentName: string) {
 
 export const IMPORT_ACCEPT: Record<string, string[]> = {
   "text/markdown": [".md", ".markdown"],
-  "text/plain": [".txt", ".regex", ".random", ".math"],
+  "text/plain": [".txt", ".log", ".regex", ".random", ".math"],
   "text/csv": [".csv"],
   "application/schema+json": [".schema"],
   "text/vnd.mermaid": [".mermaid", ".mmd"],
@@ -239,8 +247,10 @@ export const IMPORT_ACCEPT: Record<string, string[]> = {
   "application/yaml": [".yaml", ".yml"],
   "application/toml": [".toml"],
   "application/sql": [".sql"],
+  "application/vnd.note-editor.tsp+typescript": [".tsp"],
   "text/x-diff": [".diff", ".patch"],
   "application/vnd.note-editor.link+json": [".link"],
+  "application/vnd.note-editor.logger+json": [".logger"],
   "text/x-dotenv": [".env"],
   "application/vnd.note-editor.api-keys+json": [".gemini", ".openrouter"],
   "application/pdf": [".pdf"],
@@ -268,6 +278,7 @@ const MIME: Record<FileKind, string> = {
   yaml: "application/yaml",
   toml: "application/toml",
   sql: "application/sql",
+  tsp: "text/plain",
   env: "text/plain",
   apikeys: "application/json",
   prompt: "application/json",
@@ -275,6 +286,7 @@ const MIME: Record<FileKind, string> = {
   math: "text/plain",
   diff: "text/x-diff",
   link: "application/json",
+  logger: "application/json",
   qr: "application/json",
   color: "application/json",
   theme: "application/json",
@@ -359,6 +371,7 @@ export const KIND_LABEL: Record<FileKind, string> = {
   yaml: "YAML",
   toml: "TOML",
   sql: "SQL",
+  tsp: "TypeScript playground",
   env: "Environment",
   apikeys: "API keys",
   prompt: "Prompts",
@@ -366,6 +379,7 @@ export const KIND_LABEL: Record<FileKind, string> = {
   math: "Math",
   diff: "Diff",
   link: "Link",
+  logger: "Logger",
   qr: "QR code",
   color: "Color palette",
   theme: "Theme",

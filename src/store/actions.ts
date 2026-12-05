@@ -209,10 +209,12 @@ function addEntry(
         kind === "kanban" ||
         kind === "json" ||
         kind === "sql" ||
+        kind === "tsp" ||
         kind === "regex" ||
         kind === "math" ||
         kind === "diff" ||
         kind === "link" ||
+        kind === "logger" ||
         kind === "qr" ||
         kind === "color" ||
         kind === "theme" ||
@@ -1008,6 +1010,7 @@ Everything you write here is saved in this browser (IndexedDB), automatically.
 | \`.kanban\` | Board — drag cards between columns |
 | \`.json\` \`.yaml\` \`.toml\` | Editor with error checking + Format |
 | \`.sql\` | SQL editor — runs in an in-browser SQLite |
+| \`.tsp\` | TypeScript playground — autocomplete, live type errors, run it and see the console |
 | \`.env\` | Environment variables editor with error checking |
 | \`.regex\` | Regex tester — live matches, explanation, autocomplete |
 | \`.diff\` | Compare two files of the same type side by side |

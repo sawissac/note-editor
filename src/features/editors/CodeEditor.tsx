@@ -2,6 +2,7 @@ import Editor, { loader, type OnMount } from "@monaco-editor/react";
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import JsonWorker from "monaco-editor/language/json/json.worker?worker";
+import TsWorker from "monaco-editor/language/typescript/ts.worker?worker";
 import * as React from "react";
 
 import { CODE_SELECTION_EVENT, type CodeSelection } from "@/lib/ask-ai";
@@ -22,11 +23,16 @@ import {
 import { CodeSkeleton } from "@/features/editors/CodeSkeleton";
 
 // Bundle Monaco locally (the wrapper would otherwise fetch it from a CDN).
-// JSON gets its language-service worker (syntax errors, folding, format);
-// everything else only needs the core editor worker.
+// JSON and TypeScript get their language-service workers (types, errors,
+// completions, format); everything else only needs the core editor worker.
+// Each worker chunk downloads only when a model of its language opens.
 self.MonacoEnvironment = {
   getWorker: (_id, label) =>
-    label === "json" ? new JsonWorker() : new EditorWorker(),
+    label === "json"
+      ? new JsonWorker()
+      : label === "typescript" || label === "javascript"
+        ? new TsWorker()
+        : new EditorWorker(),
 };
 loader.config({ monaco });
 
@@ -39,7 +45,8 @@ export type CodeLanguage =
   | "toml"
   | "sql"
   | "dotenv"
-  | "regex";
+  | "regex"
+  | "typescript";
 
 /** A problem to underline in the editor (1-based line / column). */
 export type EditorMarker = {
@@ -149,6 +156,7 @@ registerCsv();
 registerToml();
 registerDotenv();
 registerRegex();
+configureTypeScript();
 
 /**
  * Monaco (the VS Code editor) themed from the active palette. Uncontrolled:
@@ -170,6 +178,8 @@ export default function CodeEditor({
   apiRef,
   onRun,
   completions,
+  inlayHints = false,
+  onMarkersChange,
 }: {
   /** Model URI — one model per file. */
   path: string;
@@ -196,6 +206,13 @@ export default function CodeEditor({
   onRun?: () => void;
   /** Extra autocomplete for this editor only (see {@link CompletionSource}). */
   completions?: CompletionSource;
+  /** Inline type / parameter-name hints from the language service. */
+  inlayHints?: boolean;
+  /**
+   * Every warning and error on this editor's model — the language service's
+   * (TypeScript, JSON) and the pane's own `markers` — whenever they change.
+   */
+  onMarkersChange?: (markers: EditorMarker[]) => void;
 }) {
   React.useMemo(installAppTheme, []);
   const editorRef = React.useRef<monaco.editor.IStandaloneCodeEditor | null>(
@@ -233,6 +250,44 @@ export default function CodeEditor({
   React.useEffect(() => {
     applyDecorations(editorRef.current, paintedRef.current, decorations);
   }, [decorations]);
+
+  React.useEffect(() => {
+    editorRef.current?.updateOptions({
+      inlayHints: { enabled: inlayHints ? "on" : "off" },
+    });
+  }, [inlayHints]);
+
+  const onMarkersRef = React.useRef(onMarkersChange);
+  onMarkersRef.current = onMarkersChange;
+  const reportsMarkers = onMarkersChange !== undefined;
+  React.useEffect(() => {
+    if (!reportsMarkers) return;
+    const uri = monaco.Uri.parse(path);
+    const key = uri.toString();
+    const report = () =>
+      onMarkersRef.current?.(
+        monaco.editor
+          .getModelMarkers({ resource: uri })
+          .filter((m) => m.severity >= monaco.MarkerSeverity.Warning)
+          .sort(
+            (a, b) =>
+              a.startLineNumber - b.startLineNumber ||
+              a.startColumn - b.startColumn,
+          )
+          .map((m) => ({
+            line: m.startLineNumber,
+            column: m.startColumn,
+            message: m.message,
+            severity:
+              m.severity === monaco.MarkerSeverity.Error ? "error" : "warning",
+          })),
+      );
+    report();
+    const sub = monaco.editor.onDidChangeMarkers((uris) => {
+      if (uris.some((u) => u.toString() === key)) report();
+    });
+    return () => sub.dispose();
+  }, [reportsMarkers, path]);
 
   const onMount: OnMount = (editor) => {
     editorRef.current = editor;
@@ -448,6 +503,7 @@ export default function CodeEditor({
           cursorSmoothCaretAnimation: "on",
           tabSize: 2,
           unicodeHighlight: { ambiguousCharacters: false },
+          inlayHints: { enabled: inlayHints ? "on" : "off" },
           ...(isCoarsePointer() ? TOUCH_OPTIONS : null),
           ...(singleLine ? SINGLE_LINE_OPTIONS : null),
         }}
@@ -666,6 +722,53 @@ function defineTheme(name: string, t: ColorTheme) {
 }
 
 /** Minimal Mermaid grammar: diagram keywords, arrows, labels, comments. */
+/**
+ * The TypeScript language service for `.tsp` playgrounds: strict, modern
+ * output, typed for the Web Worker the code runs in (no DOM). Every file is
+ * its own module, so two playgrounds may both declare `const x`.
+ * Missing-module errors are muted: imports resolve from a CDN at run time,
+ * and their types are not fetched.
+ */
+function configureTypeScript() {
+  const ts = monaco.typescript;
+  ts.typescriptDefaults.setCompilerOptions({
+    target: ts.ScriptTarget.ESNext,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeJs,
+    // File names, not tsconfig's short names: the options go to the
+    // language service as-is.
+    lib: [
+      "lib.esnext.d.ts",
+      "lib.webworker.d.ts",
+      "lib.webworker.iterable.d.ts",
+      "lib.webworker.asynciterable.d.ts",
+    ],
+    strict: true,
+    noImplicitOverride: true,
+    noFallthroughCasesInSwitch: true,
+    useDefineForClassFields: true,
+    allowNonTsExtensions: true,
+    sourceMap: true,
+    // ts.ModuleDetectionKind.Force — not re-exported by Monaco.
+    moduleDetection: 3,
+  });
+  ts.typescriptDefaults.setDiagnosticsOptions({
+    noSemanticValidation: false,
+    noSyntaxValidation: false,
+    // 2307 / 2792: cannot find module (CDN imports have no local types).
+    diagnosticCodesToIgnore: [2307, 2792],
+  });
+  ts.typescriptDefaults.setInlayHintsOptions({
+    includeInlayParameterNameHints: "literals",
+    includeInlayFunctionLikeReturnTypeHints: true,
+    includeInlayVariableTypeHints: true,
+    includeInlayFunctionParameterTypeHints: true,
+    includeInlayPropertyDeclarationTypeHints: true,
+    includeInlayEnumMemberValueHints: true,
+  });
+  ts.typescriptDefaults.setEagerModelSync(true);
+}
+
 function registerMermaid() {
   if (monaco.languages.getLanguages().some((l) => l.id === "mermaid")) return;
   monaco.languages.register({
