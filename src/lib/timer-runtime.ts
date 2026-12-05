@@ -77,7 +77,12 @@ function load(): Pick<TimerState, "runs" | "queues"> {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Pick<TimerState, "runs" | "queues">;
-      if (parsed && typeof parsed === "object" && parsed.runs && parsed.queues) {
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        parsed.runs &&
+        parsed.queues
+      ) {
         return { runs: parsed.runs, queues: parsed.queues };
       }
     }
@@ -211,7 +216,10 @@ function tick() {
       next,
     });
     if (run.sound) chime();
-    desktopAlert(`${label} — time's up`, next ? `Next: ${next}` : "Timer finished");
+    desktopAlert(
+      `${label} — time's up`,
+      next ? `Next: ${next}` : "Timer finished",
+    );
   }
 
   if (changed) {
@@ -326,6 +334,17 @@ export function stopRun(key: string) {
   set({ runs });
 }
 
+/** Forgets every finished single run of `fileId` (running ones stay). */
+export function clearFinishedRuns(fileId: string) {
+  const done = Object.values(state.runs).filter(
+    (r) => r.fileId === fileId && r.status === "done",
+  );
+  if (!done.length) return;
+  const runs = { ...state.runs };
+  for (const run of done) delete runs[run.key];
+  set({ runs });
+}
+
 /**
  * Plays `steps` one after another, beginning with the step whose timer is
  * `startTimerId` (the first one by default); replaces any running queue.
@@ -399,7 +418,10 @@ export function updateQueueOptions(
   const runs = { ...state.runs };
   const run = runs[queueKey(fileId)];
   if (run) runs[run.key] = { ...run, sound: options.sound };
-  set({ queues: { ...state.queues, [fileId]: { ...queue, ...options } }, runs });
+  set({
+    queues: { ...state.queues, [fileId]: { ...queue, ...options } },
+    runs,
+  });
 }
 
 export function dismissNotice(id: string) {

@@ -11,12 +11,15 @@ import {
   IconCopy,
   IconCornerDownLeft,
   IconLoader2,
+  IconAlarm,
+  IconDice5,
   IconMathFunction,
-  IconOption,
+  IconMessageQuestion,
+  IconPalette,
   IconSearch,
+  IconTransform,
   IconWand,
 } from "@tabler/icons-react";
-import { useCommandState } from "cmdk";
 import { AnimatePresence, m } from "motion/react";
 import * as React from "react";
 
@@ -25,12 +28,11 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandInput,
-  CommandItem,
   CommandList,
 } from "@/components/ui/command";
 import { Toggle } from "@/components/ui/toggle";
 import { Kbd } from "@/components/ui/kbd";
-import { MatchArt, SearchArt } from "@/components/empty-art";
+import { MatchArt } from "@/components/empty-art";
 import { ScrollRow } from "@/components/scroll-row";
 import { EmptyState } from "@/components/empty-state";
 import { FileIcon, FolderIcon } from "@/lib/file-icons";
@@ -52,6 +54,51 @@ import type { FsNode, NodeType } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
 import { getPath, getTargetFolderId } from "@/store/selectors";
 import { uiActions } from "@/store/ui-slice";
+import { setActiveTheme } from "@/lib/color-themes";
+import {
+  askInNewChat,
+  canAskAbout,
+  hasKeyFile,
+  parseAskCommand,
+} from "@/features/workspace/ask-command";
+import {
+  convertNode,
+  parseConvertCommand,
+} from "@/features/workspace/convert-command";
+import {
+  AltKey,
+  Highlight,
+  IS_MAC,
+  PaletteEmpty,
+  PaletteItem,
+  parentOf,
+  QuickKeyContext,
+  quickKeyValues,
+  usagePart,
+} from "@/features/workspace/quick-open-parts";
+import {
+  AskMode,
+  ConvertMode,
+  RandomMode,
+  ThemeMode,
+  TimerMode,
+} from "@/features/workspace/QuickOpenTools";
+import {
+  createRandomFile,
+  parseRandomCommand,
+  planRandomTarget,
+} from "@/features/workspace/random-command";
+import {
+  applyThemeFile,
+  parseThemeCommand,
+  themeEntries,
+} from "@/features/workspace/theme-command";
+import {
+  createTimerFile,
+  parseTimerCommand,
+  planTimerTarget,
+  startQuickTimer,
+} from "@/features/workspace/timer-command";
 import {
   buildCommands,
   type PaletteCommand,
@@ -97,12 +144,21 @@ const PLACEHOLDER: Record<Mode, string> = {
 /**
  * Commands that turn into a chip at the start of the field once typed with
  * a space (`:math ` → [ƒx math]), so the field holds only their argument.
+ * The chip shows `file`'s type icon (so it matches the file it makes), or
+ * `icon` for a command with no file type of its own.
  */
-const TOKENS = [
+type Token = {
+  id: string;
+  prefix: string;
+  file?: string;
+  icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  placeholder: string;
+};
+
+const TOKENS: readonly Token[] = [
   {
     id: "math",
     prefix: ":math ",
-    /** Shown with this file type's icon, so the chip matches the file. */
     file: "calc.math",
     placeholder: "1 + 1, 5 km to mile, 20% of 80…",
   },
@@ -112,9 +168,37 @@ const TOKENS = [
     file: "sync.link",
     placeholder: "source > target,target",
   },
-] as const;
-
-type Token = (typeof TOKENS)[number];
+  {
+    id: "convert",
+    prefix: ":convert ",
+    icon: IconTransform,
+    placeholder: "Filter formats: yaml, csv, pdf…",
+  },
+  {
+    id: "theme",
+    prefix: ":theme ",
+    file: "app.theme",
+    placeholder: "Filter themes…",
+  },
+  {
+    id: "timer",
+    prefix: ":timer ",
+    file: "quick.timer",
+    placeholder: "25m focus, 1h 30m, 90s…",
+  },
+  {
+    id: "random",
+    prefix: ":random ",
+    file: "pick.random",
+    placeholder: "pizza, sushi, tacos · 1-100 · 6",
+  },
+  {
+    id: "ask",
+    prefix: ":ask ",
+    file: "ask.chat",
+    placeholder: "Ask anything…",
+  },
+];
 
 /** The command token `query` starts with, and what follows it. */
 function tokenOf(query: string): { token: Token; rest: string } | null {
@@ -138,112 +222,8 @@ function modeOf(query: string): { mode: Mode; term: string } {
   return { mode: "files", term: query.trim() };
 }
 
-/** `text` with the characters at `indices` wrapped in a highlight. */
-function Highlight({ text, indices }: { text: string; indices?: number[] }) {
-  if (!indices?.length) return <>{text}</>;
-  const hit = new Set(indices);
-  const parts: React.ReactNode[] = [];
-  let i = 0;
-  while (i < text.length) {
-    const on = hit.has(i);
-    let j = i;
-    while (j < text.length && hit.has(j) === on) j++;
-    const chunk = text.slice(i, j);
-    parts.push(
-      on ? (
-        <mark key={i} className="quick-open__match">
-          {chunk}
-        </mark>
-      ) : (
-        chunk
-      ),
-    );
-    i = j;
-  }
-  return <>{parts}</>;
-}
-
-/**
- * "Nothing here" for a mode: the app's shared {@link EmptyState} with the
- * looping {@link SearchArt} (a magnifier searching blank rows), a title that
- * echoes the query, a line on what to do, and optional actions. Its rows
- * rise in one after another; the art holds still under reduced motion.
- */
-function PaletteEmpty({
-  title,
-  hint,
-  actions,
-  testId,
-}: {
-  title: React.ReactNode;
-  hint?: React.ReactNode;
-  actions?: React.ReactNode;
-  testId?: string;
-}) {
-  return (
-    <CommandEmpty className="quick-open__empty">
-      <EmptyState
-        compact
-        art={<SearchArt />}
-        title={title}
-        actions={actions}
-        testId={testId}
-      >
-        {hint}
-      </EmptyState>
-    </CommandEmpty>
-  );
-}
-
-/** `a/b/c.md` → `a/b`; a root entry shows nothing. */
-function parentOf(path: string) {
-  return path.slice(0, Math.max(0, path.lastIndexOf("/")));
-}
-
 /** Safety net if the dialog's exit animation never reports its end. */
 const EXIT_FALLBACK_MS = 400;
-
-/** Rows past this index enter together, so a long list never trickles in. */
-const STAGGER_ROWS = 12;
-
-/** Rows that get an ⌥1…⌥9 quick-pick key, top to bottom. */
-const QUICK_KEYS = 9;
-
-const IS_MAC =
-  typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
-
-/** Each row's quick-pick number, by its cmdk value. */
-const QuickKeyContext = React.createContext<ReadonlyMap<string, number>>(
-  new Map(),
-);
-
-/**
- * The values of the first enabled rows, in on-screen order. Read from the
- * DOM so every mode — `:link` and `:math` included — numbers exactly what
- * the user sees, without each list counting its own rows.
- */
-function quickKeyValues(list: HTMLElement | null): string[] {
-  if (!list) return [];
-  const values: string[] = [];
-  for (const row of list.querySelectorAll<HTMLElement>("[cmdk-item]")) {
-    if (values.length === QUICK_KEYS) break;
-    const value = row.getAttribute("data-value");
-    if (value && row.getAttribute("data-disabled") !== "true")
-      values.push(value);
-  }
-  return values;
-}
-
-/** The ⌥ / Alt key cap: an icon on a Mac, a word elsewhere. */
-function AltKey() {
-  return IS_MAC ? (
-    <Kbd className="quick-open__cap">
-      <IconOption aria-label="Option" className="quick-open__glyph" />
-    </Kbd>
-  ) : (
-    <Kbd className="quick-open__cap quick-open__cap--wide">Alt</Kbd>
-  );
-}
 
 /** What Enter does in each mode, for the footer's key hints. */
 const ENTER_LABEL: Record<Mode, string> = {
@@ -252,83 +232,6 @@ const ENTER_LABEL: Record<Mode, string> = {
   content: "open",
   help: "pick",
 };
-
-/**
- * A result row. The selection fill is one shared motion element
- * (`layoutId`), so moving the selection — arrow keys, hover, a new ranking
- * while typing — glides it to the next row instead of jumping.
- *
- * Every row ends in a fixed-width trail: square ⌥ + N quick-pick caps (see
- * {@link quickKeyValues}), swapped for a ↵ cap on the selected row, so the
- * user always sees what Enter will act on and nothing shifts when it moves.
- *
- * `index` staggers the row's entrance. Leave it out for results that change
- * while typing, so they appear at once.
- */
-function PaletteItem({
-  value,
-  variant,
-  index,
-  style,
-  children,
-  ...props
-}: Omit<React.ComponentProps<typeof CommandItem>, "className"> & {
-  value: string;
-  /** `card`: a tall row holding a block of its own (the `:math` answer). */
-  variant?: "card";
-  index?: number;
-}) {
-  const selected = useCommandState((s) => s.value === value.trim());
-  const quickKey = React.useContext(QuickKeyContext).get(value.trim());
-  const rowStyle =
-    index === undefined
-      ? style
-      : ({
-          ...style,
-          "--quick-open-row": Math.min(index, STAGGER_ROWS),
-        } as React.CSSProperties);
-  return (
-    <CommandItem
-      value={value}
-      className={
-        variant
-          ? `quick-open__item quick-open__item--${variant}`
-          : "quick-open__item"
-      }
-      style={rowStyle}
-      data-quick-key={quickKey}
-      {...props}
-    >
-      {selected ? (
-        <m.span
-          aria-hidden
-          layoutId="quick-open-highlight"
-          transition={glide}
-          className="quick-open__highlight"
-        />
-      ) : null}
-      {children}
-      {variant === "card" ? null : (
-        <span aria-hidden className="quick-open__trail">
-          {selected ? (
-            <m.span
-              className="quick-open__enter"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1, transition: quick }}
-            >
-              <IconCornerDownLeft className="quick-open__glyph" />
-            </m.span>
-          ) : quickKey ? (
-            <>
-              <AltKey />
-              <Kbd className="quick-open__cap">{quickKey}</Kbd>
-            </>
-          ) : null}
-        </span>
-      )}
-    </CommandItem>
-  );
-}
 
 type Ranked<T> = {
   item: T;
@@ -400,6 +303,7 @@ export function QuickOpen() {
   const nodes = useAppSelector((s) => s.fs.nodes);
   const selectedId = useAppSelector((s) => s.fs.selectedId);
   const openIds = useAppSelector((s) => s.tabs.openIds);
+  const activeId = useAppSelector((s) => s.tabs.activeId);
   const [query, setQuery] = React.useState(prefix);
   const pending = React.useRef<(() => void) | null>(null);
   /** Set by `runAfterClose`: the closing dialog must not take focus back. */
@@ -506,10 +410,60 @@ export function QuickOpen() {
   };
 
   const baseId = getTargetFolderId(nodes, selectedId);
-  const linkCmd = mode === "commands" ? parseLinkCommand(term) : null;
+  const active = activeId ? nodes[activeId] : undefined;
+  const inCommands = mode === "commands";
+  const linkCmd = inCommands ? parseLinkCommand(term) : null;
+  const convertCmd = inCommands ? parseConvertCommand(term) : null;
+  const themeCmd = inCommands ? parseThemeCommand(term) : null;
+  const timerCmd = inCommands ? parseTimerCommand(term) : null;
+  const randomCmd = inCommands ? parseRandomCommand(term) : null;
+  const askCmd = inCommands ? parseAskCommand(term) : null;
   const mathTarget = mathCmd?.target
     ? planMathTarget(nodes, baseId, mathCmd.target)
     : null;
+  const timerTarget = timerCmd?.target
+    ? planTimerTarget(nodes, baseId, timerCmd.target)
+    : null;
+  const randomTarget = randomCmd?.target
+    ? planRandomTarget(nodes, baseId, randomCmd.target)
+    : null;
+  /** Which argument command the box holds, for the body's cross-fade. */
+  const tool = mathCmd
+    ? "math"
+    : linkCmd
+      ? "link"
+      : convertCmd
+        ? "convert"
+        : themeCmd
+          ? "theme"
+          : timerCmd
+            ? "timer"
+            : randomCmd
+              ? "random"
+              : askCmd
+                ? "ask"
+                : null;
+  const enterLabel = mathCmd
+    ? mathTarget?.ok
+      ? "create"
+      : "copy"
+    : linkCmd
+      ? "complete"
+      : convertCmd
+        ? "convert"
+        : themeCmd
+          ? "apply"
+          : timerCmd
+            ? timerTarget?.ok
+              ? "create"
+              : "start"
+            : randomCmd
+              ? randomTarget?.ok
+                ? "create"
+                : "copy"
+              : askCmd
+                ? "ask"
+                : ENTER_LABEL[mode];
   const body = mathCmd ? (
     <MathMode
       cmd={mathCmd}
@@ -530,6 +484,69 @@ export function QuickOpen() {
       onComplete={switchTo}
       onCreate={(sourceId, picks) =>
         runAfterClose(() => void dispatch(createLinkFile(sourceId, picks)))
+      }
+    />
+  ) : convertCmd ? (
+    <ConvertMode
+      cmd={convertCmd}
+      node={active?.type === "file" ? active : undefined}
+      onConvert={(target, ready) => {
+        if (!active) return;
+        runAfterClose(
+          () => void dispatch(convertNode(active.id, target, ready)),
+        );
+      }}
+    />
+  ) : themeCmd ? (
+    <ThemeMode
+      cmd={themeCmd}
+      themes={themeEntries(entries)}
+      onApply={(id) => {
+        void dispatch(applyThemeFile(id));
+        close();
+      }}
+      onDefault={() => {
+        setActiveTheme(null);
+        close();
+      }}
+      onComplete={switchTo}
+    />
+  ) : timerCmd ? (
+    <TimerMode
+      cmd={timerCmd}
+      target={timerTarget}
+      onStart={(label, ms) => {
+        // Inside the key press, so the chime may play later.
+        startQuickTimer(label, ms);
+        close();
+      }}
+      onCreate={(name, label, ms) =>
+        runAfterClose(
+          () => void dispatch(createTimerFile(baseId, name, label, ms)),
+        )
+      }
+      onComplete={switchTo}
+    />
+  ) : randomCmd ? (
+    <RandomMode
+      cmd={randomCmd}
+      target={randomTarget}
+      onComplete={switchTo}
+      onCreate={(name, values) =>
+        runAfterClose(
+          () => void dispatch(createRandomFile(baseId, name, values)),
+        )
+      }
+    />
+  ) : askCmd ? (
+    <AskMode
+      cmd={askCmd}
+      about={canAskAbout(active) ? active : undefined}
+      hasKeys={hasKeyFile(nodes)}
+      onAsk={(aboutId) =>
+        runAfterClose(
+          () => void dispatch(askInNewChat(baseId, askCmd.question, aboutId)),
+        )
       }
     />
   ) : mode === "commands" ? (
@@ -635,11 +652,18 @@ export function QuickOpen() {
                 animate={{ opacity: 1, scale: 1, x: 0, transition: quick }}
                 exit={{ opacity: 0, scale: 0.85, transition: exit }}
               >
-                <FileIcon
-                  name={tokened.token.file}
-                  unsized
-                  className="quick-open__token-icon"
-                />
+                {tokened.token.icon ? (
+                  <tokened.token.icon
+                    aria-hidden
+                    className="quick-open__token-icon"
+                  />
+                ) : (
+                  <FileIcon
+                    name={tokened.token.file ?? ""}
+                    unsized
+                    className="quick-open__token-icon"
+                  />
+                )}
                 {tokened.token.id}
               </m.span>
             ) : null}
@@ -653,7 +677,7 @@ export function QuickOpen() {
       >
         {/* Each mode fades in rather than snapping over the last one. */}
         <m.div
-          key={mathCmd ? "math" : linkCmd ? "link" : mode}
+          key={tool ?? mode}
           className="quick-open__body"
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0, transition: quick }}
@@ -731,13 +755,7 @@ export function QuickOpen() {
                   <Kbd className="quick-open__cap">
                     <IconCornerDownLeft className="quick-open__glyph" />
                   </Kbd>
-                  {mathCmd
-                    ? mathTarget?.ok
-                      ? "create"
-                      : "copy"
-                    : linkCmd
-                      ? "complete"
-                      : ENTER_LABEL[mode]}
+                  {enterLabel}
                 </span>
                 <span className="quick-open__shortcut">
                   <AltKey />
@@ -1141,7 +1159,7 @@ function CommandsMode({
         hint="Check the spelling, or start with one of these:"
         actions={
           <>
-            {[":link ", ":math ", "?"].map((q) => (
+            {[":link ", ":math ", ":timer ", ":ask ", "?"].map((q) => (
               <button
                 key={q}
                 type="button"
@@ -1357,12 +1375,6 @@ function LinkMode({
       {ready ? null : runGroup}
     </>
   );
-}
-
-function usagePart(active: boolean) {
-  return active
-    ? "quick-open__usage-part quick-open__usage-part--active"
-    : "quick-open__usage-part";
 }
 
 function suggestionKey(s: Suggestion) {
@@ -1734,6 +1746,41 @@ const HELP = [
     icon: IconMathFunction,
     label: "Calculate",
     detail: "math 1 + 1 — Enter copies; add > test.math to save it",
+  },
+  {
+    id: "convert",
+    prefix: ":convert ",
+    icon: IconTransform,
+    label: "Convert the active file",
+    detail: "convert yaml — adds the copy next to the file",
+  },
+  {
+    id: "theme",
+    prefix: ":theme ",
+    icon: IconPalette,
+    label: "Switch app theme",
+    detail: "theme ocean — applies any .theme file of the workspace",
+  },
+  {
+    id: "timer",
+    prefix: ":timer ",
+    icon: IconAlarm,
+    label: "Start a timer",
+    detail: "timer 25m focus — add > focus.timer to save it",
+  },
+  {
+    id: "random",
+    prefix: ":random ",
+    icon: IconDice5,
+    label: "Pick at random",
+    detail: "random pizza, sushi, tacos · random 1-100 · random 6",
+  },
+  {
+    id: "ask",
+    prefix: ":ask ",
+    icon: IconMessageQuestion,
+    label: "Ask AI",
+    detail: "ask why is the sky blue — answers in a new .chat",
   },
   {
     id: "content",

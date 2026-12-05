@@ -8,14 +8,14 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
-import { type ConvertTarget, convertedName } from "@/lib/convert-targets";
-import type { ConvertCheck, ConvertInput } from "@/lib/data-convert";
-import { storage } from "@/lib/storage";
-import { createSiblingFile } from "@/store/actions";
+import {
+  convertNode,
+  readConvertInput,
+} from "@/features/workspace/convert-command";
+import type { ConvertTarget } from "@/lib/convert-targets";
+import type { ConvertCheck } from "@/lib/data-convert";
 import type { FsNode } from "@/store/fs-slice";
 import { useAppDispatch, useAppStore } from "@/store";
-import { getPath } from "@/store/selectors";
-import { uiActions } from "@/store/ui-slice";
 
 /**
  * "Convert to" submenu for any file with conversions (data files, CSV,
@@ -51,51 +51,18 @@ export function ConvertMenu({
     ),
   ];
 
-  const readInput = async (): Promise<ConvertInput> => {
-    const { nodes } = store.getState().fs;
-    return {
-      id: node.id,
-      name: node.name,
-      content: await storage.getContent(node.id),
-      path: getPath(nodes, node.id).join(" / "),
-      pathOf: (id) => {
-        const all = store.getState().fs.nodes;
-        return all[id] ? getPath(all, id).join("/") : undefined;
-      },
-    };
-  };
-
   const load = async () => {
     setChecks(null);
     const [{ checkTargets }, input] = await Promise.all([
       import("@/lib/data-convert"),
-      readInput(),
+      readConvertInput(store.getState, node),
     ]);
     setChecks(await checkTargets(input, targets));
   };
 
-  const run = async (target: ConvertTarget, check: ConvertCheck) => {
+  const run = (target: ConvertTarget, check: ConvertCheck) => {
     if (!check.ok) return;
-    const name = convertedName(node.name, target.id);
-    try {
-      let output = check.output;
-      if (output === undefined) {
-        const [{ convertFile }, input] = await Promise.all([
-          import("@/lib/data-convert"),
-          readInput(),
-        ]);
-        output = await convertFile(input, target.id);
-      }
-      await dispatch(createSiblingFile(node.id, name, output));
-      dispatch(uiActions.explorerNoticeSet(null));
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      dispatch(
-        uiActions.explorerNoticeSet(
-          `Could not convert ${node.name} to ${target.label}: ${reason}`,
-        ),
-      );
-    }
+    void dispatch(convertNode(node.id, target, check.output));
   };
 
   return (
@@ -120,7 +87,7 @@ export function ConvertMenu({
                 data-testid={`node-menu-convert-${target.id}-item`}
                 disabled={!check?.ok}
                 onSelect={() => {
-                  if (check) void run(target, check);
+                  if (check) run(target, check);
                 }}
               >
                 {target.label}

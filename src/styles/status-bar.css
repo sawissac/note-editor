@@ -52,3 +52,18 @@
 .status-bar__update--busy {
   @apply cursor-progress opacity-80;
 }
+
+/* "Downloading update 42%": quiet, it needs no action yet. */
+.status-bar__download {
+  @apply text-app-dim flex h-6 shrink-0 items-center gap-1.5 px-1.5 font-mono text-[11px];
+}
+.status-bar__download-label {
+  @apply max-sm:hidden;
+}
+.status-bar__download-value {
+  @apply text-app-bright w-7 tabular-nums;
+}
+/* Unlayered so it outranks ui/progress's own `w-full`. */
+.status-bar__progress {
+  @apply w-16;
+}

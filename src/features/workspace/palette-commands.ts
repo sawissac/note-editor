@@ -1,9 +1,11 @@
 import {
+  IconAlarm,
   IconBinaryTree,
   IconCopy,
   IconCopyPlus,
   IconDatabaseExport,
   IconDatabaseImport,
+  IconDice5,
   IconDownload,
   IconFileExport,
   IconFilePlus,
@@ -19,11 +21,13 @@ import {
   IconMaximize,
   IconMaximizeOff,
   IconMathFunction,
+  IconMessageQuestion,
   IconPalette,
   IconPencil,
   IconRefresh,
   IconSquare,
   IconSquareX,
+  IconTransform,
   IconTrash,
   IconUpload,
   IconWand,
@@ -43,6 +47,7 @@ import {
 } from "@/store/actions";
 import { isAppUpdateWaiting, updateApp } from "@/features/workspace/app-update";
 import { getActiveThemeSource, setActiveTheme } from "@/lib/color-themes";
+import { convertTargetsOf } from "@/lib/convert-targets";
 import { APP_FILES } from "@/lib/file-types";
 import type { AppDispatch, RootState } from "@/store";
 import { fsActions, type NodeType } from "@/store/fs-slice";
@@ -144,6 +149,38 @@ export function buildCommands(
       icon: IconMathFunction,
       keywords: "calculator calc compute evaluate expression sum convert units",
       complete: ":math ",
+    },
+    {
+      id: "timer",
+      label: "Start a timer… (timer 25m focus)",
+      group: "Workspace",
+      icon: IconAlarm,
+      keywords: "countdown pomodoro alarm stopwatch reminder minutes",
+      complete: ":timer ",
+    },
+    {
+      id: "random",
+      label: "Pick at random… (random a, b, c)",
+      group: "Workspace",
+      icon: IconDice5,
+      keywords: "dice roll coin flip choose draw lottery number shuffle",
+      complete: ":random ",
+    },
+    {
+      id: "ask",
+      label: "Ask AI… (ask a question in a new chat)",
+      group: "Workspace",
+      icon: IconMessageQuestion,
+      keywords: "chat gemini openrouter llm assistant question prompt",
+      complete: ":ask ",
+    },
+    {
+      id: "theme",
+      label: "Switch app theme…",
+      group: "Workspace",
+      icon: IconPalette,
+      keywords: "theme colors colours palette appearance dark light skin",
+      complete: ":theme ",
     },
     {
       id: "import",
@@ -293,6 +330,19 @@ export function buildCommands(
         keywords: "save export",
         run: () => void dispatch(downloadNode(active.id)),
       },
+      ...(convertTargetsOf(active.name).length
+        ? [
+            {
+              id: "convert",
+              label: `Convert ${active.name} to…`,
+              group: "File" as const,
+              icon: IconTransform,
+              keywords:
+                "export save as format json yaml csv markdown pdf image",
+              complete: ":convert ",
+            },
+          ]
+        : []),
       {
         id: "copy-path",
         label: "Copy path of active file",

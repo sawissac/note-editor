@@ -1,6 +1,7 @@
 import { m } from "motion/react";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { useInFileBar } from "@/features/editors/file-bar-slot";
 import { cn } from "@/lib/cn";
 import { exit } from "@/lib/motion";
 
@@ -40,6 +41,8 @@ const LINES: Array<"heading" | "gap" | string> = [
  * ```
  */
 export function MarkdownSkeleton({ overlay = false }: { overlay?: boolean }) {
+  // In a pane the real toolbar lives in the file bar, not above the text.
+  const inFileBar = useInFileBar();
   return (
     <m.div
       className={cn(
@@ -52,11 +55,13 @@ export function MarkdownSkeleton({ overlay = false }: { overlay?: boolean }) {
       data-testid="markdown-skeleton"
       exit={{ opacity: 0, transition: exit }}
     >
-      <div className="markdown-skeleton__toolbar">
-        {TOOLS.map((width, i) => (
-          <Skeleton key={i} className={cn("markdown-skeleton__tool", width)} />
-        ))}
-      </div>
+      {inFileBar ? null : (
+        <div className="markdown-skeleton__toolbar">
+          {TOOLS.map((width, i) => (
+            <Skeleton key={i} className={cn("markdown-skeleton__tool", width)} />
+          ))}
+        </div>
+      )}
       <div className="markdown-skeleton__body">
         {LINES.map((line, i) =>
           line === "gap" ? (

@@ -144,14 +144,14 @@
 
 /* Mafs theme. Mafs's stylesheet is unlayered and sets these variables on
  * `.MafsView` itself, so they can only be overridden from outside the
- * component layers, by a more specific selector. White paper, solid black
- * axes, no grid (its lines are transparent; the labels stay). */
+ * component layers, by a more specific selector. White paper, solid dark
+ * axes, a light solid grid (slate-200 lines, slate-100 halfway between). */
 .math-graph__stage .MafsView {
   --mafs-bg: #ffffff;
   --mafs-fg: #1e293b;
   --mafs-origin-color: #334155;
-  --mafs-line-color: transparent;
-  --grid-line-subdivision-color: transparent;
+  --mafs-line-color: #e2e8f0;
+  --grid-line-subdivision-color: #f1f5f9;
   --mafs-line-stroke-dash-style: none;
   cursor: grab;
 }

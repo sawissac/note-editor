@@ -1,42 +1,30 @@
 import "@mdxeditor/editor/style.css";
 
 import {
-  BlockTypeSelect,
-  BoldItalicUnderlineToggles,
   codeBlockPlugin,
   codeMirrorPlugin,
-  CodeToggle,
-  CreateLink,
   diffSourcePlugin,
-  DiffSourceToggleWrapper,
   frontmatterPlugin,
   headingsPlugin,
   imagePlugin,
-  InsertCodeBlock,
-  InsertImage,
-  InsertTable,
-  InsertThematicBreak,
   linkDialogPlugin,
   linkPlugin,
   listsPlugin,
-  ListsToggle,
   markdownShortcutPlugin,
   MDXEditor,
   type MDXEditorMethods,
   quotePlugin,
-  StrikeThroughSupSubToggles,
   tablePlugin,
   thematicBreakPlugin,
   toolbarPlugin,
-  UndoRedo,
 } from "@mdxeditor/editor";
 import { AnimatePresence } from "motion/react";
 import * as React from "react";
 
 import { ImageDialog } from "@/features/editors/ImageDialog";
 import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
+import { MarkdownToolbar } from "@/features/editors/MarkdownToolbar";
 import { MATH_BLOCK_DESCRIPTOR } from "@/features/editors/MathBlockEditor";
-import { ScrollRow } from "@/components/scroll-row";
 import { cn } from "@/lib/cn";
 
 const CODE_LANGUAGES = {
@@ -106,40 +94,8 @@ export function MarkdownEditor({
       markdownShortcutPlugin(),
       toolbarPlugin({
         toolbarClassName: "md-toolbar",
-        toolbarContents: () => (
-          <DiffSourceToggleWrapper options={["rich-text", "source", "diff"]}>
-            {/* Each cluster renders as one joined button group (index.css
-                .md-group), matching compacto's ButtonGroup. Too narrow a
-                pane: the row scrolls, with arrows, instead of wrapping; the
-                mode toggle stays pinned on the right. */}
-            <ScrollRow
-              className="min-w-0 flex-1"
-              contentClassName="gap-1.5"
-              label="formatting toolbar"
-              testId="md-format-toolbar"
-            >
-              <div className="md-group" role="group" aria-label="History">
-                <UndoRedo />
-              </div>
-              <BlockTypeSelect />
-              <div className="md-group" role="group" aria-label="Text format">
-                <BoldItalicUnderlineToggles />
-                <CodeToggle />
-                <StrikeThroughSupSubToggles />
-              </div>
-              <div className="md-group" role="group" aria-label="Lists">
-                <ListsToggle />
-              </div>
-              <div className="md-group" role="group" aria-label="Insert">
-                <CreateLink />
-                <InsertImage />
-                <InsertTable />
-                <InsertThematicBreak />
-                <InsertCodeBlock />
-              </div>
-            </ScrollRow>
-          </DiffSourceToggleWrapper>
-        ),
+        // Our own controls, portalled into the pane's file bar.
+        toolbarContents: () => <MarkdownToolbar />,
       }),
     ],
     // `markdown` only seeds the diff baseline; the editor is keyed per file.

@@ -1,5 +1,7 @@
 import Papa from "papaparse";
 
+import { randomIndex } from "@/lib/random-index";
+
 /**
  * `.random` files: plain CSV text. Every cell — across commas and lines — is
  * one entry in the draw, so `1,2,3,4,5,6,7` and `1,2,3,4` + `5,6,7` hold the
@@ -12,16 +14,6 @@ export function parseRandomValues(text: string): string[] {
   return data.flatMap((row) =>
     row.map((cell) => cell.trim()).filter((cell) => cell.length > 0),
   );
-}
-
-/** Uniform integer in [0, max) from the platform CSPRNG. */
-function randomIndex(max: number) {
-  // Rejection sampling keeps the draw unbiased for any `max`.
-  const limit = Math.floor(0x1_0000_0000 / max) * max;
-  const buf = new Uint32Array(1);
-  do crypto.getRandomValues(buf);
-  while (buf[0] >= limit);
-  return buf[0] % max;
 }
 
 /**

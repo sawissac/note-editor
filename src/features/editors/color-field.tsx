@@ -65,28 +65,30 @@ export function ColorField({
     <div className="pane-field">
       <span className="pane-field__label">{label}</span>
       <div className="pane-field__row">
-        <input
-          type="color"
-          className="pane-field__color"
-          aria-label={`${label} picker`}
-          data-testid={`${testId}-picker-input`}
-          value={opaqueHex}
-          onChange={(e) => pickHex(e.target.value)}
-        />
-        <Input
-          className={cn("pane-field__hex", !valid && "pane-field__hex--invalid")}
-          aria-invalid={!valid || undefined}
-          aria-label={`${label} value`}
-          data-testid={`${testId}-text-input`}
-          value={draft}
-          spellCheck={false}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            const next = normalize(e.target.value);
-            if (next) onChange(next);
-          }}
-          onBlur={() => setDraft(value)}
-        />
+        <div className="pane-field__swatch-input">
+          <input
+            type="color"
+            className="pane-field__color"
+            aria-label={`${label} picker`}
+            data-testid={`${testId}-picker-input`}
+            value={opaqueHex}
+            onChange={(e) => pickHex(e.target.value)}
+          />
+          <Input
+            className={cn("pane-field__hex", !valid && "pane-field__hex--invalid")}
+            aria-invalid={!valid || undefined}
+            aria-label={`${label} value`}
+            data-testid={`${testId}-text-input`}
+            value={draft}
+            spellCheck={false}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              const next = normalize(e.target.value);
+              if (next) onChange(next);
+            }}
+            onBlur={() => setDraft(value)}
+          />
+        </div>
         {palette && palette.length > 0 ? (
           <SwatchPicker
             label={label}

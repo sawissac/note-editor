@@ -145,6 +145,7 @@ export function ChatComposer({
   autoFocus,
   placeholder,
   mentionFiles = [],
+  showToolbar = true,
   onChange,
   onSubmit,
 }: {
@@ -155,6 +156,8 @@ export function ChatComposer({
   placeholder: string;
   /** Files offered when the user types `@` (`.md` / `.txt`). */
   mentionFiles?: MentionFile[];
+  /** Formatting toolbar under the text. Hidden, Markdown shortcuts still work. */
+  showToolbar?: boolean;
   onChange: (markdown: string) => void;
   /** ⌘/Ctrl + Enter. Plain Enter keeps breaking the line. */
   onSubmit?: () => void;
@@ -281,6 +284,7 @@ export function ChatComposer({
         // `--rich`: MDXEditor inside — see chat-pane.css for why it is scoped.
         "chat-composer chat-composer--rich",
         disabled && "chat-composer--disabled",
+        !showToolbar && "chat-composer--tools-hidden",
       )}
       data-testid="chat-composer"
       onKeyDownCapture={onKeyDownCapture}

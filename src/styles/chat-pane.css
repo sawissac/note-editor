@@ -312,6 +312,17 @@
   padding: 2px 6px;
   gap: 6px;
 }
+/* MDXEditor's format icons ship as 24px SVGs (width/height attributes);
+ * shrink them to match the 16px icons elsewhere. Same hashed-class reach as
+ * the touch rule below — MDXEditor exposes no class of its own for them. */
+.chat-composer--rich [class*="_toolbarToggleItem_"] svg,
+.chat-composer--rich [class*="_toolbarButton_"] svg {
+  width: 16px;
+  height: 16px;
+}
+.chat-composer--tools-hidden .chat-composer__toolbar {
+  display: none;
+}
 .chat-composer--rich .chat-composer__content {
   min-height: 36px;
   max-height: 12rem;
@@ -341,6 +352,11 @@
     min-height: 36px;
     align-items: center;
     justify-content: center;
+  }
+  .chat-composer--rich [class*="_toolbarToggleItem_"] svg,
+  .chat-composer--rich [class*="_toolbarButton_"] svg {
+    width: 18px;
+    height: 18px;
   }
 }
 
@@ -430,4 +446,8 @@
    Button's own radius utility. */
 .chat-pane__send {
   @apply shrink-0 rounded-full;
+}
+/* Shows / hides the composer's formatting toolbar; lit while it shows. */
+.chat-pane__tools-toggle {
+  @apply text-app-dim hover:text-app-bright data-active:text-app-accent shrink-0 rounded-full;
 }

@@ -47,7 +47,7 @@ import "@glideapps/glide-data-grid/dist/index.css"
 
 import * as React from "react"
 import { ToolbarGroup } from "@/components/ui/toolbar-group"
-import { ScrollRow } from "@/components/scroll-row"
+import { FileBarSlot } from "@/features/editors/file-bar-slot"
 import Papa from "papaparse"
 import { IconDots, IconDownload, IconUpload, IconSearch, IconChevronLeft, IconCircleMinus, IconCirclePlus, IconLoader2, IconChevronRight } from "@tabler/icons-react"
 
@@ -689,7 +689,11 @@ export function CsvViewer({ className, data, search = false }: CsvViewerProps) {
         className
       )}
     >
-      <ScrollRow className="min-h-12 border-b bg-background px-3 py-2" contentClassName="gap-2" align="end" label="toolbar" testId="csv-viewer-toolbar">
+      {/* In a pane this merges into the file bar (next to Raw/Table). */}
+      <FileBarSlot
+        className="flex min-h-12 items-center justify-end gap-2 border-b bg-background px-3 py-2"
+        data-testid="csv-viewer-toolbar"
+      >
         <TooltipProvider>
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
             <ToolbarGroup aria-label="Zoom">
@@ -773,7 +777,7 @@ export function CsvViewer({ className, data, search = false }: CsvViewerProps) {
             </ToolbarGroup>
           </div>
         </TooltipProvider>
-      </ScrollRow>
+      </FileBarSlot>
       <div className="min-h-0 flex-1">
         {parsed.error ? (
           <div className="flex h-full items-center justify-center px-4 text-center text-sm text-destructive">

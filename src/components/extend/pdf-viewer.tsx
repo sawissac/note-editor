@@ -1,6 +1,7 @@
 import * as React from "react"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
 import { ScrollRow } from "@/components/scroll-row"
+import { FileBarSlot, useInFileBar } from "@/features/editors/file-bar-slot"
 import { createPluginRegistration, refreshPages } from "@embedpdf/core"
 import { EmbedPDF, useRegistry } from "@embedpdf/core/react"
 import type {
@@ -981,6 +982,7 @@ function PDFViewerToolbar({
   onZoomChange: (zoomLevel: ZoomMode | number) => void
   zoomLevel: ZoomMode | number
 }) {
+  const inFileBar = useInFileBar()
   const selectValue = isZoomMode(zoomLevel)
     ? zoomLevel
     : String(Number(currentZoomLevel.toFixed(2)))
@@ -989,9 +991,14 @@ function PDFViewerToolbar({
     : [...ZOOM_OPTIONS, Number(currentZoomLevel.toFixed(2))].sort(
         (left, right) => left - right
       )
-  return (
-    <ScrollRow className="bg-background min-h-12 border-b px-3 py-2" contentClassName="min-w-full justify-between gap-2" label="toolbar" testId="pdf-viewer-toolbar">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+  const controls = (
+    <>
+      <div
+        className={cn(
+          "flex items-center gap-2",
+          inFileBar ? "shrink-0" : "min-w-0 flex-wrap"
+        )}
+      >
         <TooltipProvider>
           <ToolbarTooltip label="Pages sidebar">
             <Button
@@ -1020,7 +1027,12 @@ function PDFViewerToolbar({
         />
       </div>
       <TooltipProvider>
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
+        <div
+          className={cn(
+            "flex items-center justify-end gap-1",
+            inFileBar ? "shrink-0" : "min-w-0 flex-wrap"
+          )}
+        >
           <ToolbarGroups separators={[Separator]}>
             {showRotateControls ? (
               <>
@@ -1162,6 +1174,18 @@ function PDFViewerToolbar({
           </ToolbarGroups>
         </div>
       </TooltipProvider>
+    </>
+  )
+  // In a pane the controls merge into the app's file bar (which scrolls);
+  // standalone they keep their own scrolling row.
+  if (inFileBar) {
+    return (
+      <FileBarSlot data-testid="pdf-viewer-toolbar">{controls}</FileBarSlot>
+    )
+  }
+  return (
+    <ScrollRow className="bg-background min-h-12 border-b px-3 py-2" contentClassName="min-w-full justify-between gap-2" label="toolbar" testId="pdf-viewer-toolbar">
+      {controls}
     </ScrollRow>
   )
 }

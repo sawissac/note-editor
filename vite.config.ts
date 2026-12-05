@@ -24,58 +24,35 @@ function lastModified(): string | undefined {
 }
 
 /**
- * Offline support: a Workbox service worker precaches the whole build (app
- * shell, every lazy editor chunk, Monaco workers, SQLite + PDFium wasm), so
- * any editor opens offline even if it was never visited online.
+ * Offline support: a Workbox service worker (`src/sw.ts`) precaches the
+ * whole build (app shell, every lazy editor chunk, Monaco workers, SQLite +
+ * PDFium wasm), so any editor opens offline even if it was never visited
+ * online.
  *
  * - Manifest stays hand-written in public/manifest.webmanifest.
+ * - `injectManifest`: our own worker, so it can post install progress to
+ *   open tabs — the status bar shows "Downloading update 42%".
  * - registerType "prompt": a new version installs in the background and
  *   waits. The status bar then shows an "Update" button (UpdateButton.tsx,
  *   which registers the worker itself — hence `injectRegister: false`);
  *   clicking it saves open editors and reloads every tab onto the new
  *   build. Ignored, it takes over on the next launch as before, so an open
  *   editor is never reloaded under the user mid-edit.
- * - Third-party assets (Google Fonts, PDF stamp manifest) are cached at
- *   runtime the first time they load online.
+ * - Runtime caching (Google Fonts, jsDelivr) lives in `src/sw.ts`.
  */
 function bentoPwa(): Plugin[] {
   return VitePWA({
+    strategies: "injectManifest",
+    srcDir: "src",
+    filename: "sw.ts",
     registerType: "prompt",
     injectRegister: false,
     manifest: false,
     includeAssets: ["favicon.ico", "icon.svg", "apple-touch-icon.png", "manifest.webmanifest"],
-    workbox: {
+    injectManifest: {
       globPatterns: ["**/*.{js,mjs,css,html,wasm,svg,png,ico,woff,woff2,ttf,json,webmanifest}"],
       // Monaco's TS worker and PDFium wasm are several MB each.
       maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
-      navigateFallback: "/index.html",
-      navigateFallbackDenylist: [/^\/(robots\.txt|sitemap\.xml)$/, /^\/api\//],
-      cleanupOutdatedCaches: true,
-      runtimeCaching: [
-        {
-          urlPattern: ({ url }) => url.origin === "https://fonts.googleapis.com",
-          handler: "StaleWhileRevalidate",
-          options: { cacheName: "google-fonts-css" },
-        },
-        {
-          urlPattern: ({ url }) => url.origin === "https://fonts.gstatic.com",
-          handler: "CacheFirst",
-          options: {
-            cacheName: "google-fonts-files",
-            expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-            cacheableResponse: { statuses: [0, 200] },
-          },
-        },
-        {
-          urlPattern: ({ url }) => url.origin === "https://cdn.jsdelivr.net",
-          handler: "CacheFirst",
-          options: {
-            cacheName: "cdn-assets",
-            expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            cacheableResponse: { statuses: [0, 200] },
-          },
-        },
-      ],
     },
   });
 }

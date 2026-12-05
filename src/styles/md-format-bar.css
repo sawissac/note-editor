@@ -1,0 +1,28 @@
+/* MarkdownToolbar — BEM block `md-format-bar`.
+ *
+ * The Markdown editor's formatting controls. In a pane they portal into the
+ * file bar (FileBarSlot), where only the element classes below apply; the
+ * block class itself styles the standalone fallback row inside MDXEditor's
+ * `.md-toolbar`. Imported from `src/index.css`. */
+
+@layer components {
+  .md-format-bar {
+    @apply flex min-w-0 flex-1 items-center;
+  }
+  .md-format-bar__scroll {
+    @apply min-w-0 flex-1;
+  }
+  .md-format-bar__scroll-content {
+    @apply gap-1.5;
+  }
+  /* Tooltip trigger around a (possibly disabled) button. */
+  .md-format-bar__tip {
+    @apply inline-flex;
+  }
+  .md-format-bar__block-type {
+    @apply w-28 min-w-28;
+  }
+  .md-format-bar__mode-title {
+    @apply text-app-dim shrink-0 px-1 text-[12px] font-medium;
+  }
+}

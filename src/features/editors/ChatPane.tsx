@@ -1,5 +1,6 @@
 import "@/styles/chat-pane.css";
 import {
+  IconAdjustmentsAlt,
   IconArrowUp,
   IconAlertTriangle,
   IconCheck,
@@ -168,6 +169,7 @@ export default function ChatPane({
   const [models, setModels] = React.useState<string[]>([]);
   const [modelsLoading, setModelsLoading] = React.useState(false);
   const composerRef = React.useRef<ChatComposerHandle>(null);
+  const [showTools, setShowTools] = React.useState(readShowTools);
   const [focusOnMount] = React.useState(autoFocus);
   const abortRef = React.useRef<AbortController | null>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -419,6 +421,20 @@ export default function ChatPane({
     if (messages.length) void run(messages);
   };
 
+  // A chat made by `:ask` answers its question once a key is picked. With
+  // no key the question waits; its "Get a reply" button sends it later.
+  const autoReply = useAppSelector((s) => s.ui.chatAutoReplyId === id);
+  React.useEffect(() => {
+    if (!autoReply || options === null) return;
+    // Keys found but none chosen yet: the effect above picks the first.
+    if (options.length && !selected) return;
+    dispatch(uiActions.chatAutoReplySet(null));
+    const tail = docRef.current.messages.at(-1);
+    if (selected && tail?.role === "user") regenerate();
+    // Runs once per flag; `regenerate` reads the latest doc through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoReply, options, selected]);
+
   const setProvider = (provider: ChatProvider) =>
     update((d) => ({
       ...d,
@@ -641,6 +657,7 @@ export default function ChatPane({
                 : "Add an API key to start"
             }
             mentionFiles={mentionFiles}
+            showToolbar={showTools}
             onChange={setDraft}
             onSubmit={send}
           />
@@ -662,6 +679,28 @@ export default function ChatPane({
           ) : null}
           {/* Prompt chips (one scrolling line) beside the send button. */}
           <div className="chat-pane__composer-footer">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="chat-pane__tools-toggle"
+              data-active={showTools || undefined}
+              aria-pressed={showTools}
+              aria-label={
+                showTools ? "Hide formatting tools" : "Show formatting tools"
+              }
+              title={
+                showTools ? "Hide formatting tools" : "Show formatting tools"
+              }
+              data-testid="chat-pane-tools-toggle-button"
+              onClick={() => {
+                const next = !showTools;
+                setShowTools(next);
+                writeShowTools(next);
+              }}
+            >
+              <IconAdjustmentsAlt aria-hidden className="pane-icon" />
+            </Button>
             <div className="chat-pane__composer-prompts">
               {editingPrompt === undefined ? (
                 <PromptChips
@@ -843,4 +882,24 @@ function Pending({ since }: { since: number }) {
       </span>
     </span>
   );
+}
+
+/** Whether the composer's formatting toolbar shows (hidden by default) — one choice for every chat. */
+const SHOW_TOOLS_KEY = "chat-composer-tools";
+
+function readShowTools() {
+  try {
+    return localStorage.getItem(SHOW_TOOLS_KEY) === "shown";
+  } catch {
+    return false;
+  }
+}
+
+function writeShowTools(show: boolean) {
+  try {
+    if (show) localStorage.setItem(SHOW_TOOLS_KEY, "shown");
+    else localStorage.removeItem(SHOW_TOOLS_KEY);
+  } catch {
+    // Storage blocked: the choice lasts until the pane closes.
+  }
 }

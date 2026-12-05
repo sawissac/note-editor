@@ -3277,9 +3277,32 @@ function PdfEditorInner({
                       stackToolbar && "gap-0 px-0 py-0"
                     )}
                   >
+                    {/* In the file bar the mode switch and its tools lead the
+                        one merged row (standalone they get a ribbon below). */}
+                    {inFileBar ? (
+                      <>
+                        <PdfEditorModeSwitch
+                          mode={mode}
+                          features={features}
+                          compact={compactToolbar}
+                          onModeChange={setMode}
+                        />
+                        {ribbon ? (
+                          <div
+                            data-slot="pdf-editor-ribbon"
+                            data-testid="pdf-editor-ribbon"
+                            className="flex shrink-0 items-center gap-1.5"
+                          >
+                            {ribbon}
+                          </div>
+                        ) : null}
+                        <PdfEditorToolbarSeparator className="mx-1" />
+                      </>
+                    ) : null}
                     <div
                       className={cn(
-                        "flex min-w-0 items-center gap-2",
+                        "flex items-center gap-2",
+                        inFileBar ? "shrink-0" : "min-w-0",
                         stackToolbar && "w-full px-3 py-2"
                       )}
                     >
@@ -3308,7 +3331,10 @@ function PdfEditorInner({
                     >
                       <div
                         className={cn(
-                          "flex w-max min-w-full items-center gap-1",
+                          "flex items-center gap-1",
+                          // The file bar lays its row out itself; a full-width
+                          // strip here would push the page controls away.
+                          inFileBar ? "shrink-0" : "w-max min-w-full",
                           stackToolbar ? "justify-start" : "justify-end"
                         )}
                       >
@@ -3565,26 +3591,28 @@ function PdfEditorInner({
                       </div>
                     </ToolbarScroller>
                   </FileBarSlot>
-                  <div
-                    data-slot="pdf-editor-ribbon"
-                    className="bg-muted/30 flex min-h-10 items-center gap-1 border-b px-3 py-1.5"
-                  >
-                    <PdfEditorModeSwitch
-                      mode={mode}
-                      features={features}
-                      compact={compactToolbar}
-                      onModeChange={setMode}
-                    />
-                    <PdfEditorToolbarSeparator className="mx-1.5" />
-                    <ScrollRow
-                      className="min-w-0 flex-1"
-                      contentClassName="gap-1.5 py-0.5"
-                      label="tools"
-                      testId="pdf-editor-ribbon"
+                  {inFileBar ? null : (
+                    <div
+                      data-slot="pdf-editor-ribbon"
+                      className="bg-muted/30 flex min-h-10 items-center gap-1 border-b px-3 py-1.5"
                     >
-                      {ribbon}
-                    </ScrollRow>
-                  </div>
+                      <PdfEditorModeSwitch
+                        mode={mode}
+                        features={features}
+                        compact={compactToolbar}
+                        onModeChange={setMode}
+                      />
+                      <PdfEditorToolbarSeparator className="mx-1.5" />
+                      <ScrollRow
+                        className="min-w-0 flex-1"
+                        contentClassName="gap-1.5 py-0.5"
+                        label="tools"
+                        testId="pdf-editor-ribbon"
+                      >
+                        {ribbon}
+                      </ScrollRow>
+                    </div>
+                  )}
                 </fieldset>
               </TooltipProvider>
             ) : null}

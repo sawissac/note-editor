@@ -36,6 +36,11 @@ export type UiState = {
   /** Selections waiting to be sent with a chat message. */
   chatReferences: ChatReference[];
   /**
+   * A `.chat` made by `:ask` whose pane should answer its question as soon
+   * as it has a key; cleared once it starts (or finds no key).
+   */
+  chatAutoReplyId: string | null;
+  /**
    * Bumped when a file's stored content is replaced from outside its editor
    * (a `.link` run): an open editor re-reads the file. Not persisted.
    */
@@ -54,6 +59,7 @@ export const initialUiState: UiState = {
   workspaceImportOpen: false,
   explorerNotice: null,
   chatReferences: [],
+  chatAutoReplyId: null,
   contentRevision: {},
 };
 
@@ -115,6 +121,9 @@ const uiSlice = createSlice({
       state.chatReferences = state.chatReferences.filter(
         (r) => r.chatId !== action.payload,
       );
+    },
+    chatAutoReplySet(state, action: PayloadAction<string | null>) {
+      state.chatAutoReplyId = action.payload;
     },
     /** These files were re-written in storage: open editors reload them. */
     contentReplaced(state, action: PayloadAction<string[]>) {

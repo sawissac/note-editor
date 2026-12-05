@@ -49,6 +49,9 @@
     "@extend-ai/react-docx": "0.14.10",
     "@extend-ai/react-xlsx": "0.22.0",
     "@glideapps/glide-data-grid": "6.0.4-alpha24",
+    "@lexical/extension": "0.48.0",
+    "@lexical/history": "0.48.0",
+    "@lexical/rich-text": "0.48.0",
     "@mdxeditor/editor": "^4.5.0",
     "@monaco-editor/react": "^4.7.0",
     "@pierre/diffs": "^1.6.4",
@@ -118,6 +121,12 @@
     "typescript": "^5.9.3",
     "vite": "^8.3.8",
     "vite-plugin-pwa": "^2.0.0",
+    "workbox-cacheable-response": "^7.4.1",
+    "workbox-core": "^7.4.1",
+    "workbox-expiration": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
+    "workbox-strategies": "^7.4.1",
     "workbox-window": "^7.4.1",
     "wrangler": "^4.169.0"
   }

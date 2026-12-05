@@ -885,32 +885,34 @@ function ColorField({
     <div className="pane-field">
       <span className="pane-field__label">{label}</span>
       <div className="pane-field__row">
-        <input
-          type="color"
-          className="pane-field__color"
-          aria-label={`${label} picker`}
-          data-testid={`${testId}-picker-input`}
-          value={valid ? draft : value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <Input
-          className={cn(
-            "pane-field__hex",
-            !valid && "pane-field__hex--invalid",
-          )}
-          aria-invalid={!valid || undefined}
-          aria-label={`${label} hex`}
-          data-testid={`${testId}-hex-input`}
-          value={draft}
-          disabled={disabled}
-          spellCheck={false}
-          maxLength={7}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            if (/^#[0-9a-f]{6}$/i.test(e.target.value)) onChange(e.target.value);
-          }}
-        />
+        <div className="pane-field__swatch-input">
+          <input
+            type="color"
+            className="pane-field__color"
+            aria-label={`${label} picker`}
+            data-testid={`${testId}-picker-input`}
+            value={valid ? draft : value}
+            disabled={disabled}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <Input
+            className={cn(
+              "pane-field__hex",
+              !valid && "pane-field__hex--invalid",
+            )}
+            aria-invalid={!valid || undefined}
+            aria-label={`${label} hex`}
+            data-testid={`${testId}-hex-input`}
+            value={draft}
+            disabled={disabled}
+            spellCheck={false}
+            maxLength={7}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (/^#[0-9a-f]{6}$/i.test(e.target.value)) onChange(e.target.value);
+            }}
+          />
+        </div>
       </div>
     </div>
   );

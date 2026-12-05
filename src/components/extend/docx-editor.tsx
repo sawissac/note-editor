@@ -3,7 +3,6 @@
 import * as React from "react"
 import { FileBarSlot } from "@/features/editors/file-bar-slot"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
-import { ScrollRow } from "@/components/scroll-row"
 import {
   useRegisterDocumentBytes,
   useReportDocumentChange,
@@ -1083,102 +1082,10 @@ function DocxEditorToolbar({
   return (
     <div className="bg-background">
       <TooltipProvider>
-        <FileBarSlot className="flex min-h-11 items-center gap-2 overflow-x-auto overflow-y-hidden border-b px-3">
-          <ToolbarGroups separators={[ToolbarSeparator, Separator]}>
-          <ToolbarIconButton
-            label="Toggle pages"
-            disabled={controlsDisabled}
-            onClick={onToggleSidebar}
-          >
-            <IconLayoutSidebar className="size-4" />
-          </ToolbarIconButton>
-          <div className="flex items-center gap-1.5 px-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-            <span>Page</span>
-            <span className="inline-flex h-6 min-w-7 items-center justify-center rounded-md border border-border bg-background px-1.5 font-medium text-foreground">
-              {pageCount ? activePage : 1}
-            </span>
-            <span>of {pageCount || "–"}</span>
-          </div>
-          <div className="min-w-0 flex-1" />
-          {showNightRenderToggle ? (
-            <>
-              <ToolbarIconButton
-                label={
-                  documentTheme === "dark"
-                    ? "Use light document"
-                    : "Use dark document"
-                }
-                disabled={controlsDisabled}
-                onClick={() => {
-                  const nextIsDark = documentTheme !== "dark"
-                  setDocumentTheme(nextIsDark ? "dark" : "light")
-                  onIsDarkChange(nextIsDark)
-                }}
-              >
-                {documentTheme === "dark" ? (
-                  <Sun03Glyph className="size-4" />
-                ) : (
-                  <Moon02Glyph className="size-4" />
-                )}
-              </ToolbarIconButton>
-              <Separator
-                orientation="vertical"
-                className="mx-1 h-4 self-center"
-              />
-            </>
-          ) : null}
-          <ToolbarIconButton
-            label="Show tracked changes"
-            active={showTrackedChanges}
-            disabled={controlsDisabled}
-            onClick={() => setShowTrackedChanges(!showTrackedChanges)}
-          >
-            <IconFileDiff className="size-4" />
-          </ToolbarIconButton>
-          <ToolbarIconButton
-            label="Show comments"
-            active={showComments}
-            disabled={controlsDisabled}
-            onClick={() => setShowComments(!showComments)}
-          >
-            <IconMessage className="size-4" />
-          </ToolbarIconButton>
-          <ToolbarIconButton
-            label={isReadOnly ? "Switch to edit mode" : "Switch to read-only"}
-            active={isReadOnly}
-            disabled={controlsDisabled}
-            onClick={() => onIsReadOnlyChange(!isReadOnly)}
-          >
-            {isReadOnly ? (
-              <IconPencil className="size-4" />
-            ) : (
-              <IconPencilOff className="size-4" />
-            )}
-          </ToolbarIconButton>
-          <Separator orientation="vertical" className="mx-1 h-4 self-center" />
-          <ToolbarTooltip label="Replace this document with a DOCX file">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={editor.isImporting}
-              onClick={onUploadClick}
-              className="font-title text-[11px] font-semibold tracking-[0.06em] uppercase"
-              data-testid="docx-editor-import-button"
-            >
-              {editor.isImporting ? (
-                <InlineSpinner className="size-4" />
-              ) : (
-                <IconUpload className="size-4" />
-              )}
-              Import
-            </Button>
-          </ToolbarTooltip>
-          {/* Download lives in the app's file bar. */}
-          </ToolbarGroups>
-        </FileBarSlot>
-
-        <ScrollRow className="min-h-12 border-b px-3 py-2" contentClassName="gap-2" label="formatting toolbar" testId="docx-format-toolbar">
+        <FileBarSlot className="flex min-h-11 items-center justify-end gap-2 overflow-x-auto overflow-y-hidden border-b px-3"
+          data-testid="docx-format-toolbar">
+          {/* Formatting, then document view controls — one row, merged
+              into the app's file bar when shown in a pane. */}
           <ToolbarGroups separators={[ToolbarSeparator, Separator]}>
           <div className="flex shrink-0 items-center gap-1">
             <ToolbarIconButton
@@ -1677,7 +1584,98 @@ function DocxEditorToolbar({
             </ToolbarIconButton>
           </div>
           </ToolbarGroups>
-        </ScrollRow>
+          <ToolbarGroups separators={[ToolbarSeparator, Separator]}>
+          <ToolbarIconButton
+            label="Toggle pages"
+            disabled={controlsDisabled}
+            onClick={onToggleSidebar}
+          >
+            <IconLayoutSidebar className="size-4" />
+          </ToolbarIconButton>
+          <div className="flex items-center gap-1.5 px-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+            <span>Page</span>
+            <span className="inline-flex h-6 min-w-7 items-center justify-center rounded-md border border-border bg-background px-1.5 font-medium text-foreground">
+              {pageCount ? activePage : 1}
+            </span>
+            <span>of {pageCount || "–"}</span>
+          </div>
+          {showNightRenderToggle ? (
+            <>
+              <ToolbarIconButton
+                label={
+                  documentTheme === "dark"
+                    ? "Use light document"
+                    : "Use dark document"
+                }
+                disabled={controlsDisabled}
+                onClick={() => {
+                  const nextIsDark = documentTheme !== "dark"
+                  setDocumentTheme(nextIsDark ? "dark" : "light")
+                  onIsDarkChange(nextIsDark)
+                }}
+              >
+                {documentTheme === "dark" ? (
+                  <Sun03Glyph className="size-4" />
+                ) : (
+                  <Moon02Glyph className="size-4" />
+                )}
+              </ToolbarIconButton>
+              <Separator
+                orientation="vertical"
+                className="mx-1 h-4 self-center"
+              />
+            </>
+          ) : null}
+          <ToolbarIconButton
+            label="Show tracked changes"
+            active={showTrackedChanges}
+            disabled={controlsDisabled}
+            onClick={() => setShowTrackedChanges(!showTrackedChanges)}
+          >
+            <IconFileDiff className="size-4" />
+          </ToolbarIconButton>
+          <ToolbarIconButton
+            label="Show comments"
+            active={showComments}
+            disabled={controlsDisabled}
+            onClick={() => setShowComments(!showComments)}
+          >
+            <IconMessage className="size-4" />
+          </ToolbarIconButton>
+          <ToolbarIconButton
+            label={isReadOnly ? "Switch to edit mode" : "Switch to read-only"}
+            active={isReadOnly}
+            disabled={controlsDisabled}
+            onClick={() => onIsReadOnlyChange(!isReadOnly)}
+          >
+            {isReadOnly ? (
+              <IconPencil className="size-4" />
+            ) : (
+              <IconPencilOff className="size-4" />
+            )}
+          </ToolbarIconButton>
+          <Separator orientation="vertical" className="mx-1 h-4 self-center" />
+          <ToolbarTooltip label="Replace this document with a DOCX file">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={editor.isImporting}
+              onClick={onUploadClick}
+              className="font-title text-[11px] font-semibold tracking-[0.06em] uppercase"
+              data-testid="docx-editor-import-button"
+            >
+              {editor.isImporting ? (
+                <InlineSpinner className="size-4" />
+              ) : (
+                <IconUpload className="size-4" />
+              )}
+              Import
+            </Button>
+          </ToolbarTooltip>
+          {/* Download lives in the app's file bar. */}
+          </ToolbarGroups>
+        </FileBarSlot>
       </TooltipProvider>
     </div>
   )

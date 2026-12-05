@@ -222,20 +222,57 @@ function round(n: number) {
   return Object.is(r, -0) ? "0" : String(r);
 }
 
-/** Height of the element `ref` points at, kept current. */
-function useHeight<T extends HTMLElement>() {
+/** Width and height of the element `ref` points at, kept current. */
+function useSize<T extends HTMLElement>() {
   const ref = React.useRef<T>(null);
-  const [height, setHeight] = React.useState(0);
+  const [size, setSize] = React.useState({ width: 0, height: 0 });
   React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setHeight(Math.floor(entry.contentRect.height)),
-    );
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.floor(entry.contentRect.width);
+      const height = Math.floor(entry.contentRect.height);
+      setSize((s) =>
+        s.width === width && s.height === height ? s : { width, height },
+      );
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  return [ref, height] as const;
+  return [ref, size] as const;
+}
+
+/** The 1-2-5 number (1, 2, 5, 10, 20, …) nearest `n` on a log scale. */
+function nearestNice(n: number) {
+  const power = 10 ** Math.floor(Math.log10(n));
+  let best = power;
+  for (const m of [1, 2, 5, 10]) {
+    if (Math.abs(Math.log((power * m) / n)) < Math.abs(Math.log(best / n))) {
+      best = power * m;
+    }
+  }
+  return best;
+}
+
+/**
+ * Stretches `y` (about its middle) so one y grid step is a 1-2-5 multiple of
+ * one x grid step at the same pixel length — square grid boxes with round
+ * labels on both axes. The x axis stays in view.
+ */
+function squareY(
+  y: [number, number],
+  width: number,
+  height: number,
+): [number, number] {
+  const xSpan = X_RANGE[1] - X_RANGE[0];
+  if (width <= 0 || height <= 0) return y;
+  // y units per x unit, at equal pixel lengths.
+  const ratio = nearestNice((y[1] - y[0]) / height / (xSpan / width));
+  const span = (ratio * xSpan * height) / width;
+  let lo = (y[0] + y[1]) / 2 - span / 2;
+  if (lo > 0) lo = -span * 0.05;
+  else if (lo + span < 0) lo = -span * 0.95;
+  return [lo, lo + span];
 }
 
 /**
@@ -270,8 +307,8 @@ export default function MathGraph({
   onInsertLine?: (line: string) => void;
 }) {
   const guarded = useGuardedSeries(series);
-  const [stageRef, measured] = useHeight<HTMLDivElement>();
-  const height = measured;
+  const [stageRef, { width, height }] = useSize<HTMLDivElement>();
+  const sized = width > 0 && height > 0;
   const [hoverKey, setHoverKey] = React.useState<string | null>(null);
   // Bumped by "Fit": remounts Mafs on a freshly fitted view.
   const [fitCount, setFitCount] = React.useState(0);
@@ -280,10 +317,15 @@ export default function MathGraph({
   const focus = visible.find((s) => s.key === focusKey) ?? null;
 
   const view = React.useMemo(
-    () => ({ x: X_RANGE, y: fitY(guarded), padding: 0 }),
-    // Fitted on mount and on "Fit" only, so editing never yanks the view.
+    () => ({
+      x: X_RANGE,
+      y: squareY(fitY(guarded), width, height),
+      padding: 0,
+    }),
+    // Fitted on mount (once the stage is measured) and on "Fit" only, so
+    // editing or resizing never yanks the view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fitCount],
+    [fitCount, sized],
   );
 
   return (
@@ -296,7 +338,7 @@ export default function MathGraph({
         {series.length === 0 ? (
           <EmptyGraph onInsertLine={onInsertLine} />
         ) : (
-          height > 0 && (
+          sized && (
             <Mafs
               key={fitCount}
               height={height}
@@ -441,13 +483,18 @@ function axisLabel(n: number) {
 }
 
 /**
- * Grid lines and labels that stay readable at any zoom: the step on each
- * axis is re-picked (1-2-5 steps) so lines sit at least ~56px apart.
+ * A square grid that stays readable at any zoom: the x step is re-picked
+ * (1-2-5 steps) so lines sit at least ~48px apart, and the y step covers
+ * the same pixel length, so every box is square. The fitted view makes
+ * that y step a round number too (see {@link squareY}); zoom scales both
+ * axes alike, so it stays round.
  */
 function AdaptiveAxes() {
   const { viewTransform } = useTransformContext();
-  const xStep = niceStep(56 / Math.max(1e-9, Math.abs(viewTransform[0])));
-  const yStep = niceStep(40 / Math.max(1e-9, Math.abs(viewTransform[4])));
+  const sx = Math.max(1e-9, Math.abs(viewTransform[0]));
+  const sy = Math.max(1e-9, Math.abs(viewTransform[4]));
+  const xStep = niceStep(48 / sx);
+  const yStep = (xStep * sx) / sy;
   return (
     <Coordinates.Cartesian
       xAxis={{ lines: xStep, labels: axisLabel }}

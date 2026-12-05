@@ -1,9 +1,10 @@
-import { IconLoader2, IconRefresh } from "@tabler/icons-react";
+import { IconDownload, IconLoader2, IconRefresh } from "@tabler/icons-react";
 import { AnimatePresence, m } from "motion/react";
 import * as React from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import {
   Tooltip,
   TooltipContent,
@@ -12,6 +13,7 @@ import {
 import { saveAllOpenEditors } from "@/features/editors/pane-context";
 import { registerAppUpdater } from "@/features/workspace/app-update";
 import { enter, exit } from "@/lib/motion";
+import { isSwProgress } from "@/lib/sw-messages";
 
 /** How often a long-open tab asks the server for a newer build. */
 const CHECK_EVERY_MS = 30 * 60 * 1000;
@@ -31,6 +33,59 @@ async function saveAndReload() {
   }
 }
 
+/** Files of a new version in the offline cache so far; total 0 = not known yet. */
+type Download = { done: number; total: number };
+
+/**
+ * Tracks a new version downloading for `reg`: null when none is. Only an
+ * update to a running app counts — the very first install (no worker in
+ * control yet) just makes the app work offline and shows nothing.
+ */
+function useUpdateDownload(reg: ServiceWorkerRegistration | null) {
+  const [download, setDownload] = React.useState<Download | null>(null);
+
+  React.useEffect(() => {
+    if (!reg || !("serviceWorker" in navigator)) return;
+    const container = navigator.serviceWorker;
+    const isUpdate = () => container.controller !== null;
+    const watched = new Set<ServiceWorker>();
+
+    const onState = (event: Event) => {
+      const worker = event.target as ServiceWorker;
+      if (worker.state === "installing") return;
+      worker.removeEventListener("statechange", onState);
+      watched.delete(worker);
+      setDownload(null);
+    };
+    const watch = () => {
+      const worker = reg.installing;
+      if (!worker || !isUpdate() || watched.has(worker)) return;
+      watched.add(worker);
+      worker.addEventListener("statechange", onState);
+      setDownload((d) => d ?? { done: 0, total: 0 });
+    };
+    const onMessage = (event: MessageEvent) => {
+      // A late message after install finished must not bring the bar back.
+      if (!isSwProgress(event.data) || !reg.installing || !isUpdate()) return;
+      const { done, total } = event.data;
+      watch();
+      setDownload((d) => (d && d.total === total && d.done > done ? d : { done, total }));
+    };
+
+    reg.addEventListener("updatefound", watch);
+    container.addEventListener("message", onMessage);
+    container.startMessages();
+    watch();
+    return () => {
+      reg.removeEventListener("updatefound", watch);
+      container.removeEventListener("message", onMessage);
+      for (const worker of watched) worker.removeEventListener("statechange", onState);
+    };
+  }, [reg]);
+
+  return download;
+}
+
 /**
  * Registers the offline service worker and, when a new version of the app
  * has been downloaded and is waiting, shows an "Update" button in the
@@ -43,17 +98,26 @@ async function saveAndReload() {
  * Also registers itself with `app-update.ts`, so the quick-open
  * "Update app" command can check on demand and apply the update.
  *
- * Mount once (it owns the worker registration). Renders nothing until an
- * update is waiting; nothing at all in `vite dev`, which has no worker.
+ * While a new version downloads, shows "Downloading update" with a
+ * progress bar and percentage (files cached of the new build; unchanged
+ * files count at once, so it starts part-way and climbs).
  *
- * Test ids: `status-bar-update-button`.
- * CSS: `status-bar__update` (+ `--busy`), `status-bar__icon`
- * (+ `--spinning`) (`src/styles/status-bar.css`).
+ * Mount once (it owns the worker registration). Renders nothing until an
+ * update is downloading or waiting; nothing at all in `vite dev`, which has
+ * no worker.
+ *
+ * Test ids: `status-bar-update-button`, `status-bar-update-progress`.
+ * CSS: `status-bar__update` (+ `--busy`), `status-bar__download`,
+ * `status-bar__download-label`, `status-bar__download-value`,
+ * `status-bar__progress`, `status-bar__icon` (+ `--spinning`)
+ * (`src/styles/status-bar.css`).
  */
 export function UpdateButton() {
   const [updating, setUpdating] = React.useState(false);
   const lastCheck = React.useRef(0);
   const registration = React.useRef<ServiceWorkerRegistration | null>(null);
+  const [reg, setReg] = React.useState<ServiceWorkerRegistration | null>(null);
+  const download = useUpdateDownload(reg);
 
   const check = React.useCallback((force = false) => {
     const reg = registration.current;
@@ -71,6 +135,7 @@ export function UpdateButton() {
   } = useRegisterSW({
     onRegisteredSW(_url, reg) {
       registration.current = reg ?? null;
+      setReg(reg ?? null);
       lastCheck.current = Date.now();
     },
     // Called in every open tab when the new worker takes over.
@@ -116,9 +181,36 @@ export function UpdateButton() {
     [update],
   );
 
+  const percent =
+    download && download.total > 0
+      ? Math.min(100, Math.floor((download.done / download.total) * 100))
+      : null;
+
   return (
-    <AnimatePresence initial={false}>
-      {needRefresh ? (
+    <AnimatePresence initial={false} mode="wait">
+      {!needRefresh && download ? (
+        <m.span
+          key="download"
+          className="status-bar__download"
+          data-testid="status-bar-update-progress"
+          title="A new version of Bento is downloading. Keep working — you can switch to it when it's ready."
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0, transition: enter }}
+          exit={{ opacity: 0, y: 4, transition: exit }}
+        >
+          <IconDownload aria-hidden className="status-bar__icon" />
+          <span className="status-bar__download-label">Downloading update</span>
+          <Progress
+            size="sm"
+            value={percent}
+            aria-label="Update download progress"
+            className="status-bar__progress"
+          />
+          <span className="status-bar__download-value">
+            {percent === null ? "…" : `${percent}%`}
+          </span>
+        </m.span>
+      ) : needRefresh ? (
         <m.span
           key="update"
           initial={{ opacity: 0, y: 4 }}

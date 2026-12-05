@@ -14,6 +14,7 @@
 @import "./styles/pane-controls.css";
 @import "./styles/timer-dock.css";
 @import "./styles/markdown-skeleton.css";
+@import "./styles/md-format-bar.css";
 @import "./styles/pane-skeleton.css";
 @import "./styles/code-skeleton.css";
 @import "./styles/ask-ai.css";
@@ -99,69 +100,15 @@ body {
   overflow: auto;
 }
 
-/* Toolbar clusters as joined button groups — compacto ButtonGroup look:
-   one hairline frame, merged seams, only outer corners rounded. */
+/* One line: the controls scroll inside MarkdownToolbar's ScrollRow. In a
+   pane they portal into the file bar instead, leaving this root empty. */
 .app-mdx .md-toolbar {
-  gap: 6px;
-  /* One line: the groups scroll inside a ScrollRow (MarkdownEditor.tsx). */
   flex-wrap: nowrap;
   height: auto;
   overflow: visible;
 }
-.app-mdx .md-group,
-.app-mdx [class*="_diffSourceToggle_"] {
-  display: inline-flex;
-  align-items: stretch;
-  height: 28px;
-  overflow: hidden;
-  border: 1px solid var(--app-border);
-  border-radius: calc(var(--radius) - 2px);
-  background: var(--app-bg);
-}
-.app-mdx .md-group > *,
-.app-mdx .md-group [class*="_toolbarGroupOfGroups_"],
-.app-mdx .md-group [role="radiogroup"] {
-  display: flex;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-}
-.app-mdx .md-group button,
-.app-mdx [class*="_diffSourceToggle_"] button {
-  height: 26px;
-  min-width: 28px;
-  margin: 0;
-  padding: 0 5px;
-  border-radius: 0;
-  color: var(--app-dim);
-  background: transparent;
-  /* Seam on the left; the first one tucks under the group's own border. */
-  box-shadow: -1px 0 0 var(--app-border);
-  transition: background-color 150ms, color 150ms;
-}
-.app-mdx .md-group button:hover:not(:disabled),
-.app-mdx [class*="_diffSourceToggle_"] button:hover {
-  background: var(--app-hover);
-  color: var(--app-bright);
-}
-.app-mdx .md-group button[data-state="on"],
-.app-mdx [class*="_diffSourceToggle_"] button[data-state="on"] {
-  background: var(--app-selected);
-  color: var(--app-accent);
-}
-.app-mdx .md-group button:disabled {
-  opacity: 0.45;
-}
-.app-mdx .md-group svg,
-.app-mdx [class*="_diffSourceToggle_"] svg {
-  width: 16px;
-  height: 16px;
-}
-.app-mdx .md-toolbar [class*="_selectTrigger_"] {
-  height: 28px;
-  border: 1px solid var(--app-border);
-  border-radius: calc(var(--radius) - 2px);
-  background: var(--app-bg);
+.app-mdx .md-toolbar:empty {
+  display: none;
 }
 
 .app-mdx [role="dialog"],
@@ -501,31 +448,11 @@ body {
    pointer (iPad); desktop density above is untouched. MDXEditor reveals its
    table tools on `:hover` (behind `@media (hover: hover)`) and its image
    toolbar here does too, so on touch they would stay faded forever — show
-   them outright. The toolbar keeps wrapping, so at tablet widths every tool
-   stays reachable on a second row instead of clipping. */
+   them outright. Toolbar controls (ToolbarGroup) size themselves. */
 @media (pointer: coarse) {
   .app-mdx .md-toolbar {
     gap: 6px;
     padding: 6px 12px;
-  }
-  .app-mdx .md-group,
-  .app-mdx [class*="_diffSourceToggle_"] {
-    height: 38px;
-  }
-  .app-mdx .md-group button,
-  .app-mdx [class*="_diffSourceToggle_"] button {
-    height: 36px;
-    min-width: 34px;
-    padding: 0 8px;
-  }
-  .app-mdx .md-group svg,
-  .app-mdx [class*="_diffSourceToggle_"] svg {
-    width: 18px;
-    height: 18px;
-  }
-  .app-mdx .md-toolbar [class*="_selectTrigger_"] {
-    width: 7.5rem;
-    height: 38px;
   }
   .mdxeditor-popup-container [class*="_selectItem_"] {
     min-height: 40px;

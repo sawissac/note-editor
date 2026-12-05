@@ -1,9 +1,13 @@
 import * as React from "react";
 
-import { extensionOf } from "@/lib/file-types";
+import {
+  type FileTargetPlan,
+  planFileTarget,
+  splitFileTarget,
+} from "@/features/workspace/command-target";
 import type { LineResult } from "@/lib/math-doc";
 import type { AppThunk } from "@/store";
-import { addFileWithContent, validateName } from "@/store/actions";
+import { addFileWithContent } from "@/store/actions";
 import type { FsNode } from "@/store/fs-slice";
 
 /**
@@ -23,27 +27,12 @@ export type MathCommand = {
   target: string | null;
 };
 
-/**
- * Text after `>` that reads as a file name rather than the right-hand side
- * of a comparison: letters, digits, `-`, `_`, `.`, with at least one letter
- * and no spaces (`test`, `test.math`, `q3-budget`). `x > 0` stays a
- * comparison; `a > b` is read as "save to b.math".
- */
-const FILE_LIKE = /^(?=[^\s]*[a-z])[\w\-.]+$/i;
-
 /** `math 1 + 1 > test.math` → its parts; null when it is not `math …`. */
 export function parseMathCommand(term: string): MathCommand | null {
   const match = /^math(?:\s+([\s\S]*))?$/i.exec(term);
   if (!match) return null;
-  const rest = match[1] ?? "";
-  const gt = rest.lastIndexOf(">");
-  if (gt >= 0 && rest[gt + 1] !== "=") {
-    const after = rest.slice(gt + 1).trim();
-    if (after === "" || FILE_LIKE.test(after)) {
-      return { expr: rest.slice(0, gt).trim(), target: after };
-    }
-  }
-  return { expr: rest.trim(), target: null };
+  const { body, target } = splitFileTarget(match[1] ?? "");
+  return { expr: body, target };
 }
 
 /** The query text for a command, as completions write it back. */
@@ -51,8 +40,7 @@ export function mathQuery(expr: string, target?: string) {
   return target === undefined ? `:math ${expr}` : `:math ${expr} > ${target}`;
 }
 
-export type MathTargetPlan =
-  { ok: true; name: string } | { ok: false; name: string; message: string };
+export type MathTargetPlan = FileTargetPlan;
 
 /** The `.math` file `target` would create in `parentId`, or why it can't. */
 export function planMathTarget(
@@ -60,12 +48,7 @@ export function planMathTarget(
   parentId: string | null,
   target: string,
 ): MathTargetPlan {
-  const ext = extensionOf(target);
-  const name = ext ? target : `${target}.math`;
-  if (ext && ext !== "math")
-    return { ok: false, name, message: `Use a .math name, not .${ext}.` };
-  const error = validateName(nodes, parentId, name, "file");
-  return error ? { ok: false, name, message: error } : { ok: true, name };
+  return planFileTarget(nodes, parentId, target, "math");
 }
 
 /** Creates `name` in `parentId` holding `expr` and opens it. */

@@ -70,6 +70,80 @@ export type CodeEditorApi = {
   focus: () => void;
 };
 
+/** A suggestion offered by a pane's {@link CompletionSource}. */
+export type EditorCompletion = {
+  label: string;
+  /** Short grey text beside the label. */
+  detail?: string;
+  /** Markdown shown in the suggestion's side panel. */
+  documentation?: string;
+  /** Snippet syntax (`${1:name}` tab stops); `$`, `}` and `\\` escaped. */
+  insertText: string;
+};
+
+/**
+ * Suggestions for the cursor's line, up to the cursor. `replace` is how many
+ * characters before the cursor the chosen suggestion overwrites; `null`
+ * offers nothing here.
+ */
+export type CompletionSource = (
+  textBefore: string,
+) => Promise<{ replace: number; items: EditorCompletion[] } | null>;
+
+/** Model URI → the source of the editor showing it. */
+const completionSources = new Map<string, CompletionSource>();
+const completionLanguages = new Set<string>();
+
+/**
+ * One provider per language (Monaco's are global), dispatching to the
+ * source of the editor that owns the model. Space is a trigger character so
+ * a source can answer right after a keyword (`CREATE TABLE `); sources
+ * return null fast everywhere else.
+ */
+function ensureCompletionProvider(language: string) {
+  if (completionLanguages.has(language)) return;
+  completionLanguages.add(language);
+  monaco.languages.registerCompletionItemProvider(language, {
+    triggerCharacters: [" "],
+    provideCompletionItems: async (model, position) => {
+      const source = completionSources.get(model.uri.toString());
+      if (!source) return { suggestions: [] };
+      // The cursor's line only: Monaco filters suggestions against the
+      // typed text on that line, so a range may not reach above it.
+      const textBefore = model
+        .getLineContent(position.lineNumber)
+        .slice(0, position.column - 1);
+      const answer = await source(textBefore);
+      if (!answer || model.isDisposed()) return { suggestions: [] };
+      const range = new monaco.Range(
+        position.lineNumber,
+        position.column - Math.min(answer.replace, textBefore.length),
+        position.lineNumber,
+        position.column,
+      );
+      const typed = textBefore.slice(textBefore.length - answer.replace);
+      return {
+        suggestions: answer.items.map((item, i) => ({
+          label: item.label,
+          detail: item.detail,
+          documentation: item.documentation
+            ? { value: item.documentation }
+            : undefined,
+          kind: monaco.languages.CompletionItemKind.File,
+          insertText: item.insertText,
+          insertTextRules:
+            monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+          // The range starts before the typed word, so the filter has to
+          // start with everything already typed in it.
+          filterText: `${typed.replace(/\S*$/, "")}${item.label}`,
+          sortText: String(i).padStart(4, "0"),
+          range,
+        })),
+      };
+    },
+  });
+}
+
 registerMermaid();
 registerCsv();
 registerToml();
@@ -95,6 +169,7 @@ export default function CodeEditor({
   singleLine = false,
   apiRef,
   onRun,
+  completions,
 }: {
   /** Model URI — one model per file. */
   path: string;
@@ -119,6 +194,8 @@ export default function CodeEditor({
   apiRef?: React.RefObject<CodeEditorApi | null>;
   /** Bound to ⌘/Ctrl+Enter. */
   onRun?: () => void;
+  /** Extra autocomplete for this editor only (see {@link CompletionSource}). */
+  completions?: CompletionSource;
 }) {
   React.useMemo(installAppTheme, []);
   const editorRef = React.useRef<monaco.editor.IStandaloneCodeEditor | null>(
@@ -126,6 +203,22 @@ export default function CodeEditor({
   );
   const onRunRef = React.useRef(onRun);
   onRunRef.current = onRun;
+  const completionsRef = React.useRef(completions);
+  completionsRef.current = completions;
+  const hasCompletions = completions !== undefined;
+  React.useEffect(() => {
+    if (!hasCompletions) return;
+    ensureCompletionProvider(language);
+    const key = monaco.Uri.parse(path).toString();
+    completionSources.set(key, (text) =>
+      completionsRef.current
+        ? completionsRef.current(text)
+        : Promise.resolve(null),
+    );
+    return () => {
+      completionSources.delete(key);
+    };
+  }, [hasCompletions, language, path]);
   const markersRef = React.useRef(markers);
   markersRef.current = markers;
   const decorationsRef = React.useRef(decorations);

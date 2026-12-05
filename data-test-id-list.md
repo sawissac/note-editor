@@ -242,6 +242,8 @@
 ## StatusBar
 - `status-bar` — StatusBar / root
 - `status-bar-quick-open-button` — StatusBar / "Go to file" (quick open)
+- `status-bar-update-button` — UpdateButton / "Update available" (apply new version)
+- `status-bar-update-progress` — UpdateButton / "Downloading update" progress + percentage
 
 ## PaneToolbar (EditorArea)
 - `pane-download-button` — PaneToolbar / download the active file
@@ -304,8 +306,32 @@
 - `quick-open-link-error-item-<index>` — QuickOpen / `:link` target problem row
 - `quick-open-link-create-item` — QuickOpen / `:link` "Create link" row
 - `quick-open-empty-message` — QuickOpen / animated empty state of the current mode
-- `quick-open-empty-link-button` / `quick-open-empty-math-button` / `quick-open-empty-help-button` — QuickOpen / `:` mode empty state: try `:link`, `:math`, `?`
-- `quick-open-math-token` / `quick-open-link-token` — QuickOpen / command chip at the start of the search field (`:math ` / `:link `)
+- `quick-open-empty-link-button` / `quick-open-empty-math-button` / `quick-open-empty-timer-button` / `quick-open-empty-ask-button` / `quick-open-empty-help-button` — QuickOpen / `:` mode empty state: try `:link`, `:math`, `:timer`, `:ask`, `?`
+- `quick-open-<command>-token` — QuickOpen / command chip at the start of the search field (`math`, `link`, `convert`, `theme`, `timer`, `random`, `ask`)
+- `quick-open-convert-usage-message` — QuickOpenTools / `:convert` syntax line
+- `quick-open-convert-no-file-message` / `quick-open-convert-no-targets-message` — QuickOpenTools / `:convert` with no active file / a file with no conversions
+- `quick-open-convert-item-<target-id>` — QuickOpenTools / `:convert` target row (`yml`, `csv`, `pdf`, `img-png`, …)
+- `quick-open-convert-item-<target-id>-error-message` — QuickOpenTools / why that target can't hold the file
+- `quick-open-theme-usage-message` — QuickOpenTools / `:theme` syntax line
+- `quick-open-theme-default-item` — QuickOpenTools / `:theme` "Default app theme" row
+- `quick-open-theme-item-<id>` — QuickOpenTools / `:theme` `.theme` file row (per node id)
+- `quick-open-theme-active-message` — QuickOpenTools / "active" badge on the theme in use
+- `quick-open-theme-create-item` — QuickOpenTools / `:theme` "Create a .theme file…" row (no themes yet)
+- `quick-open-timer-usage-message` — QuickOpenTools / `:timer` syntax line
+- `quick-open-timer-hint-message` / `quick-open-timer-try-<text>-button` — QuickOpenTools / `:timer` examples before a time is typed
+- `quick-open-timer-error-message` — QuickOpenTools / why the typed text isn't a time
+- `quick-open-timer-start-item` — QuickOpenTools / `:timer` "Start …" row
+- `quick-open-timer-save-item` / `quick-open-timer-create-item` / `quick-open-timer-create-item-error-message` — QuickOpenTools / `:timer` save to `.timer` rows
+- `quick-open-random-usage-message` — QuickOpenTools / `:random` syntax line
+- `quick-open-random-hint-message` / `quick-open-random-try-<text>-button` — QuickOpenTools / `:random` examples before anything is typed
+- `quick-open-random-error-message` — QuickOpenTools / why the typed text can't be drawn from
+- `quick-open-random-answer-item` / `quick-open-random-answer-message` — QuickOpenTools / `:random` draw card (Enter copies) and the drawn value
+- `quick-open-random-again-item` — QuickOpenTools / `:random` "Draw again" row
+- `quick-open-random-save-item` / `quick-open-random-create-item` / `quick-open-random-create-item-error-message` — QuickOpenTools / `:random` save to `.random` rows
+- `quick-open-ask-usage-message` — QuickOpenTools / `:ask` syntax line
+- `quick-open-ask-hint-message` — QuickOpenTools / `:ask` hint before a question is typed
+- `quick-open-ask-no-key-message` — QuickOpenTools / no `.gemini` / `.openrouter` key file yet
+- `quick-open-ask-new-item` / `quick-open-ask-about-item` — QuickOpenTools / "Ask in a new chat" / "Ask about <file>" rows
 - `quick-open-math-usage-message` — QuickOpen / `:math` syntax line
 - `quick-open-math-hint-message` — QuickOpen / `:math` hint before an expression is typed
 - `quick-open-math-try-<expr>-button` — QuickOpen / `:math` example chip (`1-1`, `5-km-to-mile`, `20-of-80`) that fills in the expression
