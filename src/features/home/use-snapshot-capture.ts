@@ -1,6 +1,11 @@
 import * as React from "react";
 
-import { canSnapshot, captureSnapshot } from "@/lib/snapshots";
+import {
+  canSnapshot,
+  captureSnapshot,
+  markSnapshotStale,
+  snapshotFresh,
+} from "@/lib/snapshots";
 import { useAppSelector } from "@/store";
 
 /** Runs `fn` when the main thread is free (or after `timeout` ms at most). */
@@ -26,9 +31,10 @@ const HOME_DELAY = 800;
 
 /**
  * Keeps file `id`'s Home snapshot fresh while its pane is open: pictures
- * the pane body shortly after it is ready, after each save, and as soon as
- * Home opens (the workbench stays mounted under Home, so the picture shows
- * exactly what was on screen). All captures wait for an idle moment.
+ * the pane body shortly after it is ready, after each save, and when Home
+ * opens if the file changed since its last picture (the workbench stays
+ * mounted under Home, so the picture shows what was on screen). Captures
+ * wait for an idle moment and run in slices (see `captureSnapshot`).
  */
 export function useSnapshotCapture(
   id: string,
@@ -61,12 +67,20 @@ export function useSnapshotCapture(
   }, [allowed, ready, homeOpen, schedule]);
 
   React.useEffect(() => {
+    if (saveState === "saved") markSnapshotStale(id);
+  }, [id, saveState]);
+
+  React.useEffect(() => {
     if (allowed && ready && saveState === "saved" && !homeOpen) {
       return schedule(SAVE_DELAY);
     }
   }, [allowed, ready, saveState, homeOpen, schedule]);
 
   React.useEffect(() => {
-    if (allowed && ready && homeOpen) return schedule(HOME_DELAY, true);
+    // Home's cards animate in: only picture again when the file changed
+    // since its last picture (or has none yet).
+    if (allowed && ready && homeOpen && !snapshotFresh(id)) {
+      return schedule(HOME_DELAY, true);
+    }
   }, [allowed, ready, homeOpen, schedule]);
 }
