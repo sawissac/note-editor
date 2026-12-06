@@ -58,8 +58,12 @@ export function ExplorerSearch({
   onSubmit,
   onLeave,
   summary,
+  inline = false,
 }: {
   inputRef: React.RefObject<HTMLInputElement | null>;
+  /** Placed in a toolbar (Home) rather than under the explorer header:
+   *  no own border or padding. */
+  inline?: boolean;
   onSubmit: () => void;
   onLeave: () => void;
   summary?: React.ReactNode;
@@ -83,7 +87,10 @@ export function ExplorerSearch({
     dispatch(uiActions.explorerSearchSet({ query: next }));
 
   return (
-    <div className="explorer-search" data-testid="explorer-search">
+    <div
+      className={cn("explorer-search", inline && "explorer-search--inline")}
+      data-testid="explorer-search"
+    >
       <div className="explorer-search__bar">
         <Input
           ref={inputRef}

@@ -31,6 +31,22 @@ export const initialExplorerSearch: ExplorerSearch = {
   kinds: [],
 };
 
+/** How Home shows the workspace; saved with it, so a reload keeps it. */
+export type HomeViewPrefs = {
+  /** "recent" = every file flat ("All files"); "folders" = walk the tree. */
+  mode: "recent" | "folders";
+  /** Folder shown in "folders"; null = the top level. */
+  folderId: string | null;
+  /** Card order (a `SortKey` from `@/store/actions`). */
+  sort: "name" | "name-desc" | "modified" | "created" | "type";
+};
+
+export const initialHomeView: HomeViewPrefs = {
+  mode: "recent",
+  folderId: null,
+  sort: "modified",
+};
+
 export type UiState = {
   sidebarOpen: boolean;
   quickOpen: boolean;
@@ -86,9 +102,11 @@ export type UiState = {
   shortcutsOpen: boolean;
   /**
    * Home mode: the workbench (explorer + editors) steps back and a grid of
-   * file snapshots takes its place. Not persisted.
+   * file snapshots takes its place. Saved with the workspace, so a reload
+   * comes back to Home.
    */
   homeOpen: boolean;
+  homeView: HomeViewPrefs;
 };
 
 export const initialUiState: UiState = {
@@ -113,6 +131,7 @@ export const initialUiState: UiState = {
   historyFileId: null,
   shortcutsOpen: false,
   homeOpen: false,
+  homeView: initialHomeView,
 };
 
 const uiSlice = createSlice({
@@ -203,10 +222,7 @@ const uiSlice = createSlice({
         state.contentRevision[id] = (state.contentRevision[id] ?? 0) + 1;
       }
     },
-    trashToastSet(
-      state,
-      action: PayloadAction<UiState["trashToast"]>,
-    ) {
+    trashToastSet(state, action: PayloadAction<UiState["trashToast"]>) {
       state.trashToast = action.payload;
     },
     trashOpenSet(state, action: PayloadAction<boolean>) {
@@ -223,6 +239,9 @@ const uiSlice = createSlice({
     },
     homeSet(state, action: PayloadAction<boolean>) {
       state.homeOpen = action.payload;
+    },
+    homeViewSet(state, action: PayloadAction<Partial<HomeViewPrefs>>) {
+      state.homeView = { ...state.homeView, ...action.payload };
     },
     focusRequested(state, action: PayloadAction<string | null>) {
       state.focusRequestId = action.payload;

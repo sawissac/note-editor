@@ -134,6 +134,10 @@
   .explorer-search {
     @apply border-app-border flex shrink-0 flex-col gap-1 border-b px-2 py-1.5;
   }
+  /* In Home's toolbar row: the row draws the edge and the spacing. */
+  .explorer-search--inline {
+    @apply border-b-0 p-0;
+  }
   .explorer-search__bar {
     @apply flex items-center gap-0.5;
   }

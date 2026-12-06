@@ -1,6 +1,8 @@
 import {
   IconChevronRight,
+  IconArrowsSort,
   IconClock,
+  IconDots,
   IconFolder,
   IconLayoutGrid,
   IconSearch,
@@ -15,10 +17,27 @@ import {
 import * as React from "react";
 
 import { BentoLogo } from "@/components/bento-logo";
+import { ExplorerSearch } from "@/features/explorer/ExplorerSearch";
+import { NameInput } from "@/features/explorer/NameInput";
 import { HomePreview } from "@/features/home/HomePreview";
+import { HomeToolbar } from "@/features/home/HomeToolbar";
 import { ModeSwitch } from "@/features/home/ModeSwitch";
+import { useContentSearch } from "@/features/workspace/use-content-search";
+import {
+  HomeCardMenu,
+  type HomeCardActions,
+  useCardKeys,
+} from "@/features/home/HomeCardMenu";
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { cn } from "@/lib/cn";
 import { FileIcon, FolderIcon } from "@/lib/file-icons";
+import {
+  extensionOf,
+  kindOf,
+  suggestFileNames,
+  suggestRenameNames,
+} from "@/lib/file-types";
+import { fuzzyMatch } from "@/lib/fuzzy";
 import {
   DURATION,
   EASE_ACCELERATE,
@@ -27,16 +46,36 @@ import {
   quick,
 } from "@/lib/motion";
 import { pruneSnapshots } from "@/lib/snapshots";
-import { useAppSelector, useAppStore } from "@/store";
-import type { FsNode } from "@/store/fs-slice";
-import { collator, getPath, selectChildrenMap } from "@/store/selectors";
+import {
+  commitRename,
+  createAtPath,
+  openFile,
+  validateName,
+  planCreate,
+  SORT_OPTIONS,
+  type SortKey,
+} from "@/store/actions";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
+import { type FsNode, fsActions, type NodeType } from "@/store/fs-slice";
+import {
+  collator,
+  getPath,
+  selectChildrenMap,
+  useDisabledKinds,
+} from "@/store/selectors";
+import { uiActions } from "@/store/ui-slice";
 
 export type HomeViewMode = "recent" | "folders";
 
-/** Remembered while the app runs, so Home reopens where it was left. */
-const memory: { mode: HomeViewMode; folderId: string | null } = {
-  mode: "recent",
-  folderId: null,
+/** Card order for each "Sort cards by" choice. */
+const COMPARE: Record<SortKey, (a: FsNode, b: FsNode) => number> = {
+  name: (a, b) => collator.compare(a.name, b.name),
+  "name-desc": (a, b) => collator.compare(b.name, a.name),
+  modified: (a, b) => b.updatedAt - a.updatedAt,
+  created: (a, b) => b.createdAt - a.createdAt,
+  type: (a, b) =>
+    collator.compare(extensionOf(a.name), extensionOf(b.name)) ||
+    collator.compare(a.name, b.name),
 };
 
 /** Cards rendered at once before "Show more". */
@@ -82,14 +121,15 @@ const CARD_VARIANTS: Variants = {
 
 type Item =
   | { type: "folder"; node: FsNode; files: FsNode[]; count: number }
-  | { type: "file"; node: FsNode };
+  | { type: "file"; node: FsNode; matches?: number };
 
 /**
  * Home mode: every file as a card with a snapshot of how it looks in its
  * editor, like a design tool's file browser. "Recent" lists every file,
  * last edited first; "Folders" walks the tree. Typing filters across the
- * whole workspace. Picking a card opens the file and zooms back into the
- * editor from that card (see `App`); Esc returns to the editor as it was.
+ * whole workspace. A click highlights a card, a double click (or Enter) opens the file
+ * and zooms back into the editor from that card (see `App`); right click or
+ * ⋯ gives the explorer's actions (rename, delete, duplicate, …); Esc returns to the editor as it was.
  *
  * Uses BEM blocks `home-view`, `home-card` and `home-tabs`
  * (`src/styles/home-view.css`).
@@ -110,39 +150,53 @@ export function HomeView({
   onOpen: (id: string, from: HTMLElement) => void;
   onClose: () => void;
 }) {
+  const dispatch = useAppDispatch();
   const store = useAppStore();
   const nodes = useAppSelector((s) => s.fs.nodes);
   const children = useAppSelector(selectChildrenMap);
   const activeId = useAppSelector((s) => s.tabs.activeId);
+  const renamingId = useAppSelector((s) =>
+    s.fs.draft?.mode === "rename" ? s.fs.draft.id : null,
+  );
+  // One filter for both modes: what is typed here also filters the tree.
+  const search = useAppSelector((s) => s.ui.explorerSearch);
   const reduce = useReducedMotion();
 
-  const [mode, setModeState] = React.useState(memory.mode);
+  // Saved with the workspace (ui.homeView): a reload reopens Home as left.
+  const saved = store.getState().ui.homeView;
+  const [mode, setModeState] = React.useState<HomeViewMode>(saved.mode);
   const [folderId, setFolderState] = React.useState<string | null>(() =>
-    memory.folderId && nodes[memory.folderId] ? memory.folderId : null,
+    saved.folderId && nodes[saved.folderId] ? saved.folderId : null,
   );
+  const [sort, setSortState] = React.useState<SortKey>(saved.sort);
   const [direction, setDirection] = React.useState(1);
-  const [query, setQuery] = React.useState("");
   const [limit, setLimit] = React.useState(PAGE);
+  const [draft, setDraft] = React.useState<NodeType | null>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
 
   const setMode = (next: HomeViewMode) => {
-    memory.mode = next;
+    dispatch(uiActions.homeViewSet({ mode: next }));
     setDirection(next === "folders" ? 1 : -1);
     setLimit(PAGE);
     setModeState(next);
   };
+  const setSort = (next: SortKey) => {
+    dispatch(uiActions.homeViewSet({ sort: next }));
+    setSortState(next);
+  };
   const goTo = (id: string | null) => {
     const depth = (x: string | null) => (x ? getPath(nodes, x).length : 0);
     setDirection(depth(id) >= depth(folderId) ? 1 : -1);
-    memory.folderId = id;
+    dispatch(uiActions.homeViewSet({ folderId: id }));
     setLimit(PAGE);
+    setDraft(null);
     setFolderState(id);
   };
   // The folder being shown was deleted: back to the top.
   if (folderId && !nodes[folderId]) goTo(null);
 
-  // Esc: clear the search first, then leave Home. Dialogs on top (quick
-  // open, confirmations) handle their own Esc.
+  // Esc: clear the filter first, then leave Home. Fields (the filter, a
+  // new item's name) and dialogs on top handle their own Esc.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
@@ -150,12 +204,23 @@ export function HomeView({
         return;
       }
       e.preventDefault();
-      if (searchRef.current?.value) setQuery("");
-      else onClose();
+      if (store.getState().ui.explorerSearch.query) {
+        dispatch(uiActions.explorerSearchSet({ query: "" }));
+      } else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, store, dispatch]);
+
+  // A rename left open when Home closes would reappear in the tree.
+  React.useEffect(
+    () => () => {
+      if (store.getState().fs.draft?.mode === "rename") {
+        dispatch(fsActions.draftCancelled());
+      }
+    },
+    [store, dispatch],
+  );
 
   // Snapshots of files that are gone (and not waiting in the trash).
   React.useEffect(() => {
@@ -170,21 +235,43 @@ export function HomeView({
     return () => window.clearTimeout(timer);
   }, [store]);
 
-  const q = query.trim().toLowerCase();
+  const query = React.useDeferredValue(search.query.trim());
+  const content = search.mode === "content";
+  const { hits, busy } = useContentSearch(nodes, query, content);
+  const q = query.toLowerCase();
+
   const items = React.useMemo<Item[]>(() => {
-    const all = Object.values(nodes);
-    const byRecent = (a: FsNode, b: FsNode) => b.updatedAt - a.updatedAt;
+    const kinds = new Set(search.kinds);
+    const compare = COMPARE[sort];
+    const keepKind = (n: FsNode) => !kinds.size || kinds.has(kindOf(n.name));
+    const files = (list: FsNode[]) =>
+      list.filter((n) => n.type === "file" && keepKind(n)).sort(compare);
+
+    if (q && content) {
+      const counts = new Map<string, number>();
+      for (const hit of hits) {
+        counts.set(hit.fileId, (counts.get(hit.fileId) ?? 0) + 1);
+      }
+      return files(Object.values(nodes).filter((n) => counts.has(n.id))).map(
+        (node) => ({ type: "file", node, matches: counts.get(node.id) }),
+      );
+    }
     if (q) {
-      return all
-        .filter((n) => n.type === "file" && n.name.toLowerCase().includes(q))
-        .sort(byRecent)
-        .map((node) => ({ type: "file", node }));
+      // Like the tree: letters in order on the name; with a `/`, the path.
+      const byPath = q.includes("/");
+      return files(
+        Object.values(nodes).filter((n) =>
+          byPath
+            ? fuzzyMatch(q, getPath(nodes, n.id).join("/"), { strict: true })
+            : fuzzyMatch(q, n.name),
+        ),
+      ).map((node) => ({ type: "file", node }));
     }
     if (mode === "recent") {
-      return all
-        .filter((n) => n.type === "file")
-        .sort(byRecent)
-        .map((node) => ({ type: "file", node }));
+      return files(Object.values(nodes)).map((node) => ({
+        type: "file",
+        node,
+      }));
     }
     const here = children.get(folderId ?? "") ?? [];
     const filesUnder = (id: string) => {
@@ -196,26 +283,25 @@ export function HomeView({
         }
       };
       walk(id);
-      return out.sort(byRecent);
+      return files(out);
     };
     const folders = here
       .filter((n) => n.type === "folder")
-      .sort((a, b) => collator.compare(a.name, b.name))
-      .map<Item>((node) => {
-        const files = filesUnder(node.id);
-        return {
-          type: "folder",
-          node,
-          files: files.slice(0, 4),
-          count: (children.get(node.id) ?? []).length,
-        };
-      });
-    const files = here
-      .filter((n) => n.type === "file")
-      .sort(byRecent)
-      .map<Item>((node) => ({ type: "file", node }));
-    return [...folders, ...files];
-  }, [nodes, children, q, mode, folderId]);
+      .map((node) => ({ node, inside: filesUnder(node.id) }))
+      // A type filter hides folders with nothing of that type inside.
+      .filter((f) => !kinds.size || f.inside.length > 0)
+      .sort((a, b) => compare(a.node, b.node))
+      .map<Item>(({ node, inside }) => ({
+        type: "folder",
+        node,
+        files: inside.slice(0, 4),
+        count: (children.get(node.id) ?? []).length,
+      }));
+    return [
+      ...folders,
+      ...files(here).map<Item>((node) => ({ type: "file", node })),
+    ];
+  }, [nodes, children, q, content, hits, search.kinds, sort, mode, folderId]);
 
   const shown = items.slice(0, limit);
   const gridKey = q
@@ -242,6 +328,56 @@ export function HomeView({
     [nodes],
   );
 
+  // New items go to the folder on screen (Folders), else the top level.
+  const createIn = mode === "folders" && !q ? folderId : null;
+  const startCreate = (type: NodeType) => {
+    if (search.query) dispatch(uiActions.explorerSearchSet({ query: "" }));
+    setDraft(type);
+  };
+  const commitCreate = (value: string) => {
+    if (!draft) return false;
+    const plan = planCreate(nodes, createIn, value, draft);
+    if (plan.error) return false;
+    setDraft(null);
+    if (plan.existingId) {
+      // Already there: go to it instead.
+      if (draft === "file") {
+        dispatch(uiActions.sidebarSet(false));
+        dispatch(openFile(plan.existingId));
+        dispatch(uiActions.homeSet(false));
+      } else {
+        if (mode !== "folders") setMode("folders");
+        goTo(plan.existingId);
+      }
+      return true;
+    }
+    // A new file opens in its editor (and Home steps aside); a new folder
+    // shows up among the cards.
+    const node = dispatch(createAtPath(createIn, value, draft));
+    if (node?.type === "folder" && mode !== "folders") setMode("folders");
+    return !!node;
+  };
+
+  // What a card's menu (and keys) can ask of Home.
+  const cardActions: HomeCardActions = {
+    open: (node, from) => {
+      if (node.type === "folder") {
+        if (mode !== "folders") setMode("folders");
+        goTo(node.id);
+      } else if (from) onOpen(node.id, from);
+    },
+    create: (target, type) => {
+      if (search.query) dispatch(uiActions.explorerSearchSet({ query: "" }));
+      if (mode !== "folders") setMode("folders");
+      goTo(target);
+      setDraft(type);
+    },
+    sort,
+    onSort: setSort,
+  };
+
+  const sortLabel = SORT_OPTIONS.find((o) => o.key === sort)?.label ?? "";
+
   return (
     <div className="home-view__body">
       <header className="home-view__bar">
@@ -257,28 +393,42 @@ export function HomeView({
 
         <HomeTabs value={mode} onChange={setMode} />
 
-        <label className="home-view__search">
-          <IconSearch aria-hidden className="home-view__search-icon" />
-          <input
-            ref={searchRef}
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setLimit(PAGE);
-            }}
-            placeholder="Find a file"
-            aria-label="Find a file"
-            spellCheck={false}
-            data-testid="home-view-search-input"
-            className="home-view__search-input"
+        <div className="home-view__tools">
+          <HomeToolbar
+            folderId={createIn}
+            sort={sort}
+            onSort={setSort}
+            onCreate={startCreate}
           />
-        </label>
-
-        <ModeSwitch testId="home-view-mode-switch" labels />
+          <ModeSwitch testId="home-view-mode-switch" labels />
+        </div>
       </header>
 
-      <div className="home-view__scroll">
+      <div className="home-view__filter">
+        <ExplorerSearch
+          inline
+          inputRef={searchRef}
+          onSubmit={() => {
+            const first = shown.find((item) => item.type === "file");
+            if (!first) return;
+            const card = document.querySelector<HTMLElement>(
+              `[data-home-card="${first.node.id}"]`,
+            );
+            if (card) onOpen(first.node.id, card);
+          }}
+          onLeave={() => searchRef.current?.blur()}
+        />
+      </div>
+
+      <div
+        className="home-view__scroll"
+        onClick={(e) => {
+          // A click on empty space drops the highlight, like in the tree.
+          if (!(e.target as HTMLElement).closest(".home-card")) {
+            dispatch(fsActions.selected(null));
+          }
+        }}
+      >
         <AnimatePresence mode="wait" initial={false}>
           {mode === "folders" && !q ? (
             <m.nav
@@ -320,12 +470,24 @@ export function HomeView({
               {q ? (
                 <>
                   <IconSearch aria-hidden className="home-view__crumb-icon" />
-                  {items.length === 1 ? "1 match" : `${items.length} matches`}
+                  {content && busy
+                    ? "Searching inside files…"
+                    : `${items.length === 1 ? "1 file" : `${items.length} files`} ${
+                        content ? "contain" : "match"
+                      } “${query}”`}
                 </>
-              ) : (
+              ) : sort === "modified" ? (
                 <>
                   <IconClock aria-hidden className="home-view__crumb-icon" />
                   Recently edited
+                </>
+              ) : (
+                <>
+                  <IconArrowsSort
+                    aria-hidden
+                    className="home-view__crumb-icon"
+                  />
+                  All files · {sortLabel}
                 </>
               )}
             </m.p>
@@ -341,7 +503,7 @@ export function HomeView({
             animate="center"
             exit="exit"
           >
-            {shown.length ? (
+            {shown.length || draft ? (
               <div
                 role="list"
                 aria-label="Files"
@@ -349,6 +511,29 @@ export function HomeView({
                 data-testid="home-view-grid-list"
               >
                 <AnimatePresence mode="popLayout">
+                  {draft ? (
+                    <m.div
+                      key="draft"
+                      role="listitem"
+                      layout="position"
+                      custom={{ index: 0, stagger: false }}
+                      variants={CARD_VARIANTS}
+                      initial="hidden"
+                      animate="shown"
+                      exit="gone"
+                      transition={{ layout: glide }}
+                      className="home-view__cell home-view__cell--editing"
+                    >
+                      <DraftCard
+                        type={draft}
+                        validate={(v) =>
+                          planCreate(nodes, createIn, v, draft).error
+                        }
+                        onCommit={commitCreate}
+                        onCancel={() => setDraft(null)}
+                      />
+                    </m.div>
+                  ) : null}
                   {shown.map((item, index) => (
                     <m.div
                       key={item.node.id}
@@ -360,14 +545,18 @@ export function HomeView({
                       animate="shown"
                       exit="gone"
                       transition={{ layout: glide }}
-                      className="home-view__cell"
+                      className={cn(
+                        "home-view__cell",
+                        item.node.id === renamingId &&
+                          "home-view__cell--editing",
+                      )}
                     >
                       {item.type === "folder" ? (
                         <FolderCard
                           node={item.node}
                           files={item.files}
                           count={item.count}
-                          onGo={goTo}
+                          actions={cardActions}
                         />
                       ) : (
                         <FileCard
@@ -375,7 +564,8 @@ export function HomeView({
                           path={getPath(nodes, item.node.id)}
                           active={item.node.id === activeId}
                           showPath={!!q}
-                          onOpen={onOpen}
+                          matches={item.matches}
+                          actions={cardActions}
                         />
                       )}
                     </m.div>
@@ -388,10 +578,16 @@ export function HomeView({
                 data-testid="home-view-empty-message"
               >
                 {q
-                  ? `No file name contains “${query.trim()}”.`
-                  : fileCount
-                    ? "This folder is empty."
-                    : "Your workspace is empty — create a file to see it here."}
+                  ? content
+                    ? busy
+                      ? "Searching…"
+                      : `No file contains “${query}”.`
+                    : `No file name matches “${query}”.`
+                  : search.kinds.length
+                    ? "No files of the picked types here."
+                    : fileCount
+                      ? "This folder is empty."
+                      : "Your workspace is empty — create a file to see it here."}
               </p>
             )}
             {items.length > shown.length ? (
@@ -455,7 +651,7 @@ function HomeTabs({
   onChange: (mode: HomeViewMode) => void;
 }) {
   const tabs: Array<[HomeViewMode, string, typeof IconClock]> = [
-    ["recent", "Recent", IconClock],
+    ["recent", "All files", IconLayoutGrid],
     ["folders", "Folders", IconFolder],
   ];
   return (
@@ -498,40 +694,36 @@ function FileCard({
   path,
   active,
   showPath,
-  onOpen,
+  matches,
+  actions,
 }: {
   node: FsNode;
   path: string[];
   active: boolean;
   /** Search results: say which folder each match lives in. */
   showPath: boolean;
-  onOpen: (id: string, from: HTMLElement) => void;
+  /** "Search inside files": how many lines matched. */
+  matches?: number;
+  actions: HomeCardActions;
 }) {
   const folder = path.slice(0, -1).join(" / ");
   return (
-    <button
-      type="button"
-      className={cn("home-card", active && "home-card--active")}
-      onClick={(e) => onOpen(node.id, e.currentTarget)}
+    <HomeCard
+      node={node}
+      active={active}
       title={path.join(" / ")}
-      data-testid={`home-card-${node.id}`}
-    >
-      <span className="home-card__preview">
+      actions={actions}
+      icon={<FileIcon name={node.name} />}
+      detail={
+        (showPath && folder ? `${folder} · ` : "") +
+        (matches
+          ? `${matches} match${matches === 1 ? "" : "es"} inside`
+          : edited(node.updatedAt))
+      }
+      preview={
         <HomePreview id={node.id} name={node.name} updatedAt={node.updatedAt} />
-      </span>
-      <span className="home-card__meta">
-        <span className="home-card__icon">
-          <FileIcon name={node.name} />
-        </span>
-        <span className="home-card__text">
-          <span className="home-card__name">{node.name}</span>
-          <span className="home-card__detail">
-            {showPath && folder ? `${folder} · ` : ""}
-            {edited(node.updatedAt)}
-          </span>
-        </span>
-      </span>
-    </button>
+      }
+    />
   );
 }
 
@@ -539,28 +731,25 @@ function FolderCard({
   node,
   files,
   count,
-  onGo,
+  actions,
 }: {
   node: FsNode;
   files: FsNode[];
   count: number;
-  onGo: (id: string) => void;
+  actions: HomeCardActions;
 }) {
   return (
-    <button
-      type="button"
-      className="home-card home-card--folder"
-      onClick={() => onGo(node.id)}
-      data-testid={`home-card-${node.id}`}
-    >
-      <span
-        className={cn(
-          "home-card__preview",
-          "home-card__preview--mosaic",
-          files.length === 1 && "home-card__preview--single",
-        )}
-      >
-        {files.length ? (
+    <HomeCard
+      node={node}
+      actions={actions}
+      icon={<FolderIcon open={false} />}
+      detail={count === 1 ? "1 item" : `${count} items`}
+      previewClassName={cn(
+        "home-card__preview--mosaic",
+        files.length === 1 && "home-card__preview--single",
+      )}
+      preview={
+        files.length ? (
           files.map((file) => (
             <HomePreview
               key={file.id}
@@ -574,19 +763,219 @@ function FolderCard({
           <span className="home-card__empty-folder">
             <IconFolder aria-hidden className="home-card__folder-glyph" />
           </span>
-        )}
+        )
+      }
+    />
+  );
+}
+
+/**
+ * One card: a click highlights it, a double click (or Enter) opens the
+ * file or steps into the folder; right click or its ⋯ button brings up the
+ * explorer's actions; F2 / Del / ⌘D /
+ * ⌘⇧C work on the focused card. Rename happens in place, on the card.
+ */
+function HomeCard({
+  node,
+  active = false,
+  title,
+  icon,
+  detail,
+  preview,
+  previewClassName,
+  actions,
+}: {
+  node: FsNode;
+  active?: boolean;
+  title?: string;
+  icon: React.ReactNode;
+  detail: string;
+  preview: React.ReactNode;
+  previewClassName?: string;
+  actions: HomeCardActions;
+}) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const keys = useCardKeys();
+  const dispatch = useAppDispatch();
+  const renaming = useAppSelector(
+    (s) => s.fs.draft?.mode === "rename" && s.fs.draft.id === node.id,
+  );
+  // Shared with the explorer: the highlighted card is the tree's selection.
+  const selected = useAppSelector((s) => s.fs.selectedId === node.id);
+  const select = () => {
+    if (!selected) dispatch(fsActions.selected(node.id));
+  };
+  const isFolder = node.type === "folder";
+  const body = (
+    <>
+      <span className={cn("home-card__preview", previewClassName)}>
+        {preview}
+      </span>
+      <span className="home-card__meta">
+        <span className="home-card__icon">{icon}</span>
+        <span className="home-card__text">
+          {renaming ? (
+            <RenameField node={node} />
+          ) : (
+            <>
+              <span className="home-card__name">{node.name}</span>
+              <span className="home-card__detail">{detail}</span>
+            </>
+          )}
+        </span>
+      </span>
+    </>
+  );
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild disabled={renaming}>
+        <div
+          ref={ref}
+          className={cn(
+            "home-card",
+            isFolder && "home-card--folder",
+            active && "home-card--active",
+            selected && "home-card--selected",
+            renaming && "home-card--renaming",
+          )}
+          onContextMenu={select}
+        >
+          {renaming ? (
+            <div className="home-card__open">{body}</div>
+          ) : (
+            <button
+              type="button"
+              className="home-card__open"
+              // Click highlights, double click (or Enter) opens.
+              onClick={select}
+              onDoubleClick={(e) => actions.open(node, e.currentTarget)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
+                  e.preventDefault();
+                  actions.open(node, e.currentTarget);
+                } else keys(e, node);
+              }}
+              aria-pressed={selected}
+              title={title}
+              data-home-card={node.id}
+              data-testid={`home-card-${node.id}`}
+            >
+              {body}
+            </button>
+          )}
+          {renaming ? null : (
+            <button
+              type="button"
+              className="home-card__more"
+              aria-label={`More actions for ${node.name}`}
+              title="More actions"
+              data-testid={`home-card-more-button-${node.id}`}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                ref.current?.dispatchEvent(
+                  new MouseEvent("contextmenu", {
+                    bubbles: true,
+                    clientX: rect.left,
+                    clientY: rect.bottom,
+                  }),
+                );
+              }}
+            >
+              <IconDots aria-hidden className="home-card__more-icon" />
+            </button>
+          )}
+        </div>
+      </ContextMenuTrigger>
+      <HomeCardMenu node={node} actions={actions} from={() => ref.current} />
+    </ContextMenu>
+  );
+}
+
+/** In-place rename, with the explorer's name completion. */
+function RenameField({ node }: { node: FsNode }) {
+  const dispatch = useAppDispatch();
+  const nodes = useAppSelector((s) => s.fs.nodes);
+  const isFolder = node.type === "folder";
+  const validate = React.useCallback(
+    (v: string) => validateName(nodes, node.parentId, v, node.type, node.id),
+    [nodes, node.parentId, node.type, node.id],
+  );
+  const suggest = React.useMemo(
+    () => (isFolder ? undefined : suggestRenameNames(node.name)),
+    [isFolder, node.name],
+  );
+  return (
+    <NameInput
+      data-testid={`home-card-rename-input-${node.id}`}
+      action="rename"
+      initialValue={node.name}
+      placeholder={isFolder ? "New folder name" : "New file name"}
+      currentKind={isFolder ? undefined : kindOf(node.name)}
+      validate={validate}
+      suggest={suggest}
+      onCommit={(v) => dispatch(commitRename(v))}
+      onCancel={() => dispatch(fsActions.draftCancelled())}
+    />
+  );
+}
+
+/**
+ * The card a new file or folder is named on, first in the grid. Enter
+ * creates it (a file opens in its editor), Esc or clicking away drops it.
+ */
+function DraftCard({
+  type,
+  validate,
+  onCommit,
+  onCancel,
+}: {
+  type: NodeType;
+  validate: (value: string) => string | null;
+  onCommit: (value: string) => boolean;
+  onCancel: () => void;
+}) {
+  const disabledKinds = useDisabledKinds();
+  const suggest = React.useCallback(
+    (name: string) => suggestFileNames(name, disabledKinds),
+    [disabledKinds],
+  );
+  const isFolder = type === "folder";
+  return (
+    <div
+      className="home-card home-card--draft"
+      data-testid="home-view-draft-card"
+    >
+      <span className="home-card__preview">
+        <span className="home-card__empty-folder">
+          {isFolder ? (
+            <IconFolder aria-hidden className="home-card__folder-glyph" />
+          ) : (
+            <FileIcon
+              name="new.md"
+              unsized
+              className="home-card__folder-glyph"
+            />
+          )}
+        </span>
       </span>
       <span className="home-card__meta">
         <span className="home-card__icon">
-          <FolderIcon open={false} />
+          {isFolder ? <FolderIcon open={false} /> : <FileIcon name="new.md" />}
         </span>
         <span className="home-card__text">
-          <span className="home-card__name">{node.name}</span>
-          <span className="home-card__detail">
-            {count === 1 ? "1 item" : `${count} items`}
-          </span>
+          <NameInput
+            data-testid="home-view-draft-input"
+            placeholder={
+              isFolder ? "Folder name" : "File name (.md by default)"
+            }
+            validate={validate}
+            suggest={isFolder ? undefined : suggest}
+            onCommit={onCommit}
+            onCancel={onCancel}
+          />
         </span>
       </span>
-    </button>
+    </div>
   );
 }

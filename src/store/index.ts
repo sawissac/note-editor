@@ -15,7 +15,11 @@ import settings, {
 } from "@/store/settings-slice";
 import tabs, { initialTabsState, type TabsState } from "@/store/tabs-slice";
 import trash, { initialTrashState, type TrashEntry } from "@/store/trash-slice";
-import ui, { initialUiState } from "@/store/ui-slice";
+import ui, {
+  type HomeViewPrefs,
+  initialHomeView,
+  initialUiState,
+} from "@/store/ui-slice";
 
 const rootReducer = combineReducers({ fs, tabs, ui, settings, trash });
 
@@ -26,6 +30,10 @@ export type PersistedWorkspace = {
   fs: Pick<FsState, "nodes" | "expanded" | "selectedId">;
   tabs: TabsState;
   sidebarOpen: boolean;
+  /** Home mode was on (absent in older saves = off). */
+  homeOpen?: boolean;
+  /** Home's view settings (absent in older saves = defaults). */
+  homeView?: HomeViewPrefs;
 };
 
 export const WORKSPACE_KEY = "workspace";
@@ -96,7 +104,12 @@ export async function createAppStore() {
               anchorId: saved.fs.selectedId,
             },
             tabs: restoreTabs(saved.tabs),
-            ui: { ...initialUiState, sidebarOpen: saved.sidebarOpen },
+            ui: {
+              ...initialUiState,
+              sidebarOpen: saved.sidebarOpen,
+              homeOpen: saved.homeOpen === true,
+              homeView: { ...initialHomeView, ...saved.homeView },
+            },
           }
         : {}),
       settings: {
@@ -112,21 +125,42 @@ export async function createAppStore() {
     },
   });
   persist(store);
-  persistSlice(store, SETTINGS_KEY, (s) => s.settings.disabledKinds, (s) => ({
-    disabledKinds: s.settings.disabledKinds,
-  }));
-  persistSlice(store, TRASH_KEY, (s) => s.trash.entries, (s) => s.trash.entries);
+  persistSlice(
+    store,
+    SETTINGS_KEY,
+    (s) => s.settings.disabledKinds,
+    (s) => ({
+      disabledKinds: s.settings.disabledKinds,
+    }),
+  );
+  persistSlice(
+    store,
+    TRASH_KEY,
+    (s) => s.trash.entries,
+    (s) => s.trash.entries,
+  );
   return { store, isFirstRun: !saved };
 }
 
 /** Writes the workspace back to IndexedDB, debounced, whenever it changes. */
-function persist(store: { getState(): RootState; subscribe(cb: () => void): () => void }) {
+function persist(store: {
+  getState(): RootState;
+  subscribe(cb: () => void): () => void;
+}) {
   let last: unknown[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   store.subscribe(() => {
     if (persistSuspended) return;
     const s = store.getState();
-    const next = [s.fs.nodes, s.fs.expanded, s.fs.selectedId, s.tabs, s.ui.sidebarOpen];
+    const next = [
+      s.fs.nodes,
+      s.fs.expanded,
+      s.fs.selectedId,
+      s.tabs,
+      s.ui.sidebarOpen,
+      s.ui.homeOpen,
+      s.ui.homeView,
+    ];
     if (next.every((v, i) => v === last[i])) return;
     last = next;
     clearTimeout(timer);
@@ -141,6 +175,8 @@ function persist(store: { getState(): RootState; subscribe(cb: () => void): () =
         },
         tabs: s.tabs,
         sidebarOpen: s.ui.sidebarOpen,
+        homeOpen: s.ui.homeOpen,
+        homeView: s.ui.homeView,
       };
       void storage.setMeta(WORKSPACE_KEY, payload);
     }, 250);

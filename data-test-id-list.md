@@ -802,14 +802,29 @@
 
 ## HomeView (Home mode)
 - `home-view` — App / Home mode root (section over the workbench)
-- `home-view-search-input` — HomeView / "Find a file" field
+- `home-view-new-file-button` — HomeToolbar / "New file" (draft card)
+- `home-view-new-folder-button` — HomeToolbar / "New folder" (draft card)
+- `home-view-import-button` — HomeToolbar / import files into the folder on screen
+- `home-view-export-pdf-button` — HomeToolbar / export files as one PDF
+- `home-view-backup-button` — HomeToolbar / export workspace backup
+- `home-view-restore-button` — HomeToolbar / import workspace backup
+- `home-view-sort-button` — HomeToolbar / "Sort cards" menu trigger
+- `home-view-sort-<key>-item` — HomeToolbar / sort choice (`name`, `name-desc`, `modified`, `created`, `type`)
+- `home-view-draft-card` — DraftCard / card a new file or folder is named on
+- `home-view-draft-input` — DraftCard / name field (NameInput)
+- (The filter row reuses ExplorerSearch: `explorer-search-input`, `explorer-search-options-*`.)
 - `home-view-mode-switch-explorer-button` — ModeSwitch (Home header) / "Explorer" side — back to the editor
 - `home-view-mode-switch-home-button` — ModeSwitch (Home header) / "Home" side
-- `home-view-recent-button` — HomeTabs / "Recent" tab
+- `home-view-recent-button` — HomeTabs / "All files" tab
 - `home-view-folders-button` — HomeTabs / "Folders" tab
 - `home-view-crumb-button-<id|root>` — CrumbButton / breadcrumb entry (folder id, or `root` for "All folders")
 - `home-view-grid-list` — HomeView / card grid container
-- `home-card-<id>` — FileCard / FolderCard, per node id
+- `home-card-<id>` — HomeCard / open button, per node id (click highlights, double click opens)
+- `home-card-more-button-<id>` — HomeCard / ⋯ button (opens the card menu)
+- `home-card-rename-input-<id>` — RenameField / in-place rename (NameInput)
+- `home-card-menu-<id>` — HomeCardMenu / context menu content, per node id
+- `home-card-menu-{open,reveal,new-file,new-folder,import,rename,duplicate,copy-name,copy-path,download,history,delete}-item` — HomeCardMenu / items
+- `home-card-menu-sort-trigger`, `home-card-menu-sort-<key>-item` — HomeCardMenu / "Sort cards by" submenu
 - `home-view-more-button` — HomeView / "Show N more"
 - `home-view-empty-message` — HomeView / empty folder, empty workspace or no matches
 

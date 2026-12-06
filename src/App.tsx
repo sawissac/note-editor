@@ -176,7 +176,7 @@ function useHomeMode(compact: boolean) {
   const dispatch = useAppDispatch();
   const homeOpen = useAppSelector((s) => s.ui.homeOpen);
   const activeId = useAppSelector((s) => s.tabs.activeId);
-  const drafting = useAppSelector((s) => s.fs.draft !== null);
+  const drafting = useAppSelector((s) => s.fs.draft?.mode === "create");
   const stageRef = React.useRef<HTMLDivElement>(null);
   // "x y" in px inside the stage; the picked card's centre, else the
   // upper middle of the screen.
@@ -197,6 +197,9 @@ function useHomeMode(compact: boolean) {
   const lastActive = React.useRef(activeId);
   useEffect(() => {
     if (lastActive.current !== activeId && homeOpen) {
+      // Opened from Home (quick open, a new file): straight to the editor,
+      // explorer kept away — the tab bar's Home button leads back.
+      dispatch(uiActions.sidebarSet(false));
       dispatch(uiActions.homeSet(false));
     }
     lastActive.current = activeId;
@@ -219,6 +222,8 @@ function useHomeMode(compact: boolean) {
       const y = rect.top + rect.height / 2 - stage.top;
       setOrigin(`${Math.round(x)}px ${Math.round(y)}px`);
     }
+    // A file picked in Home opens full width: no explorer beside it.
+    dispatch(uiActions.sidebarSet(false));
     dispatch(openFile(id));
     dispatch(uiActions.homeSet(false));
   };
@@ -229,7 +234,8 @@ function useHomeMode(compact: boolean) {
   // The explorer is put away while Home is up. It goes once the workbench
   // has faded out (so nothing reflows on screen) and is back the moment
   // Home closes, sliding in as the editor zooms back.
-  const [explorerAway, setExplorerAway] = useState(false);
+  // Booting straight into Home: no workbench animation runs, so start away.
+  const [explorerAway, setExplorerAway] = useState(homeOpen);
   if (!homeOpen && explorerAway) setExplorerAway(false);
   const onWorkbenchSettled = () => {
     if (homeOpen) setExplorerAway(true);

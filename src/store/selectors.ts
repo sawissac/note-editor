@@ -135,10 +135,12 @@ export function getTargetFolderId(
  * was once the first file or folder exists.
  */
 export const selectSidebarVisible = (s: RootState) =>
-  s.ui.sidebarOpen && (s.fs.draft !== null || Object.keys(s.fs.nodes).length > 0);
+  s.ui.sidebarOpen &&
+  (s.fs.draft !== null || Object.keys(s.fs.nodes).length > 0);
 
 /** Whether the workspace has any file or folder at all. */
-export const selectHasNodes = (s: RootState) => Object.keys(s.fs.nodes).length > 0;
+export const selectHasNodes = (s: RootState) =>
+  Object.keys(s.fs.nodes).length > 0;
 
 /**
  * File types switched off in `app.info`, as a set — stable while the
