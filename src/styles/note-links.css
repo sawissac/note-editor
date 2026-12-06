@@ -1,0 +1,53 @@
+/* Links between notes — BEM blocks:
+ *   `markdown-pane`     the note's column: editor above, backlinks below
+ *                       (src/features/editors/MarkdownPane.tsx)
+ *   `note-backlinks`    "Linked from" strip (NoteBacklinks.tsx)
+ *   `note-link-picker`  the `[[` file picker (note-link-plugin.tsx)
+ * Imported from `src/index.css`, so `@apply` resolves the app-* theme. */
+
+@layer components {
+  .markdown-pane {
+    @apply flex h-full min-h-0 flex-col;
+  }
+  .markdown-pane__editor {
+    @apply min-h-0 flex-1;
+  }
+
+  .note-backlinks {
+    @apply border-app-border bg-app-sidebar flex min-h-8 shrink-0 items-center gap-2 overflow-x-auto border-t px-3 py-1;
+  }
+  .note-backlinks__label {
+    @apply text-app-dim flex shrink-0 items-center gap-1 font-mono text-[11px];
+  }
+  .note-backlinks__icon {
+    @apply size-3;
+  }
+  .note-backlinks__list {
+    @apply flex items-center gap-1;
+  }
+  .note-backlinks__item {
+    @apply border-app-border bg-app-bg text-app-text hover:border-app-border-accent hover:text-app-accent focus-visible:ring-app-accent flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] whitespace-nowrap outline-none focus-visible:ring-2;
+  }
+
+  .note-link-picker {
+    @apply border-app-border-mid bg-app-panel text-app-text fixed z-150 flex w-[min(360px,90vw)] flex-col gap-0.5 rounded-lg border p-1;
+  }
+  .note-link-picker__title {
+    @apply text-app-dim truncate px-2 pt-1 pb-1.5 font-mono text-[10.5px];
+  }
+  .note-link-picker__item {
+    @apply flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px];
+  }
+  .note-link-picker__item--active {
+    @apply bg-app-selected text-app-accent;
+  }
+  .note-link-picker__name {
+    @apply text-app-bright shrink-0 truncate font-medium;
+  }
+  .note-link-picker__path {
+    @apply text-app-dim ml-auto min-w-0 truncate font-mono text-[10.5px];
+  }
+  .note-link-picker__empty {
+    @apply text-app-dim px-2 py-2 text-[12px];
+  }
+}

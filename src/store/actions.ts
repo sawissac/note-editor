@@ -8,6 +8,7 @@ import {
   isAppFileName,
   isEnvName,
   isImportable,
+  isVersioned,
   KIND_LABEL,
   kindOf,
 } from "@/lib/file-types";
@@ -23,6 +24,7 @@ import {
   type AppThunk,
   type PersistedWorkspace,
   suspendPersist,
+  TRASH_KEY,
   WORKSPACE_KEY,
 } from "@/store";
 import type { BackupFile, WorkspaceBackup } from "@/lib/workspace-backup";
@@ -36,7 +38,16 @@ import {
   uniqueName,
 } from "@/store/selectors";
 import { tabsActions } from "@/store/tabs-slice";
+import { TRASH_DAYS, type TrashEntry, trashActions } from "@/store/trash-slice";
 import { uiActions } from "@/store/ui-slice";
+import {
+  clearHistory,
+  hasHistory,
+  readSnapshot,
+  recordSnapshot,
+  removeHistory,
+} from "@/lib/file-history";
+import { saveOpenEditors } from "@/features/editors/pane-context";
 
 // Lazy: the blank templates pull in the diff / calendar / kanban / qr doc
 // modules, which only matter once someone creates such a file.
@@ -167,12 +178,21 @@ export function commitCreate(rawName: string): AppThunk<boolean> {
     // Land where the input was: right below the sibling it was opened
     // under, via the same manual order drag-to-reorder sets.
     const { afterId } = draft;
+    const siblings = getSortedChildren(
+      getState().fs.nodes,
+      draft.parentId,
+    ).filter((n) => n.id !== node.id);
     if (afterId && getState().fs.nodes[afterId]?.parentId === draft.parentId) {
-      const order = getSortedChildren(getState().fs.nodes, draft.parentId)
-        .map((n) => n.id)
-        .filter((id) => id !== node.id);
+      const order = siblings.map((n) => n.id);
       order.splice(order.indexOf(afterId) + 1, 0, node.id);
       dispatch(fsActions.childrenOrdered(order));
+    } else if (siblings.some((n) => n.order !== undefined)) {
+      // The input sat at the top of a folder with a manual order: without
+      // an order of its own the new row would sink below every ordered
+      // sibling, so it takes the first place, where it was named.
+      dispatch(
+        fsActions.childrenOrdered([node.id, ...siblings.map((n) => n.id)]),
+      );
     }
     return true;
   };
@@ -204,28 +224,6 @@ function addEntry(
             dispatch(uiActions.focusRequested(node.id));
             dispatch(openFile(node.id));
           });
-      } else if (
-        kind === "calendar" ||
-        kind === "kanban" ||
-        kind === "json" ||
-        kind === "sql" ||
-        kind === "tsp" ||
-        kind === "regex" ||
-        kind === "math" ||
-        kind === "diff" ||
-        kind === "link" ||
-        kind === "logger" ||
-        kind === "qr" ||
-        kind === "color" ||
-        kind === "theme" ||
-        kind === "timer" ||
-        kind === "bookmark" ||
-        kind === "pptx" ||
-        kind === "chat"
-      ) {
-        void blankContent(kind)
-          .then((content) => storage.setContent(node.id, content))
-          .then(() => dispatch(openFile(node.id)));
       } else if (kind === "mermaid" || kind === "random") {
         // Starts from a sample, opened in the split editor.
         dispatch(tabsActions.modeSet({ id: node.id, mode: "edit" }));
@@ -236,13 +234,19 @@ function addEntry(
             dispatch(openFile(node.id));
           });
       } else {
-        void storage.setContent(node.id, "");
-        // An empty CSV has no table to show yet — open it in the raw editor.
-        if (kind === "csv") {
-          dispatch(tabsActions.modeSet({ id: node.id, mode: "edit" }));
-        }
-        dispatch(uiActions.focusRequested(node.id));
-        dispatch(openFile(node.id));
+        // Every other type starts from its starter document (see
+        // `blank-documents.ts`), or empty with the caret in it.
+        void blankContent(kind).then(async (content) => {
+          await storage.setContent(node.id, content);
+          const empty =
+            typeof content === "string" ? !content : !content.byteLength;
+          // An empty CSV has no table to show yet — open it in the raw editor.
+          if (kind === "csv") {
+            dispatch(tabsActions.modeSet({ id: node.id, mode: "edit" }));
+          }
+          if (empty) dispatch(uiActions.focusRequested(node.id));
+          dispatch(openFile(node.id));
+        });
       }
     } else {
       dispatch(fsActions.expandedSet({ id: node.id, open: true }));
@@ -453,21 +457,147 @@ export function topLevelIds(nodes: Record<string, FsNode>, ids: string[]) {
   );
 }
 
-/** Deletes several rows (and everything inside the folders among them). */
+/**
+ * Deletes several rows (and everything inside the folders among them) by
+ * moving them to the trash: the rows leave the tree, their content stays
+ * in storage until the trash entry is purged. Shows the "Undo" toast.
+ */
 export function deleteNodes(targetIds: string[]): AppThunk {
   return (dispatch, getState) => {
     const { nodes } = getState().fs;
+    const rootIds = topLevelIds(nodes, targetIds);
     const ids = [
-      ...new Set(
-        topLevelIds(nodes, targetIds).flatMap((id) =>
-          getDescendantIds(nodes, id),
-        ),
-      ),
+      ...new Set(rootIds.flatMap((id) => getDescendantIds(nodes, id))),
     ];
     dispatch(uiActions.deleteRequested(null));
     if (!ids.length) return;
+    const entry: TrashEntry = {
+      id: newId(),
+      deletedAt: Date.now(),
+      rootIds,
+      nodes: ids.map((id) => nodes[id]),
+      paths: rootIds.map((id) => getPath(nodes, id).join(" / ")),
+      openIds: getState().tabs.openIds.filter((id) => ids.includes(id)),
+    };
+    dispatch(trashActions.added(entry));
     dispatch(fsActions.nodesRemoved(ids));
-    for (const removed of ids) void storage.removeContent(removed);
+    const first = nodes[rootIds[0]];
+    dispatch(
+      uiActions.trashToastSet({
+        entryId: entry.id,
+        message:
+          rootIds.length === 1
+            ? `Moved “${first.name}” to Trash`
+            : `Moved ${rootIds.length} items to Trash`,
+      }),
+    );
+  };
+}
+
+/**
+ * Puts a trash entry back into the tree. A root whose folder is gone lands
+ * at the top level; a name taken in the meantime gets a free one. The
+ * restored rows are selected and shown in the explorer.
+ */
+export function restoreTrashEntry(entryId: string): AppThunk<boolean> {
+  return (dispatch, getState) => {
+    const entry = getState().trash.entries.find((e) => e.id === entryId);
+    if (!entry) return false;
+    const present = getState().fs.nodes;
+    const roots = new Set(entry.rootIds);
+    const restored: FsNode[] = [];
+    const taken = { ...present };
+    for (const node of entry.nodes) {
+      if (!roots.has(node.id)) {
+        restored.push(node);
+        continue;
+      }
+      const parentId =
+        node.parentId && present[node.parentId]?.type === "folder"
+          ? node.parentId
+          : null;
+      const name = uniqueName(taken, parentId, node.name);
+      const root = { ...node, parentId, name };
+      if (parentId !== node.parentId) delete root.order;
+      taken[root.id] = root;
+      restored.push(root);
+    }
+    dispatch(fsActions.nodesAdded(restored));
+    dispatch(trashActions.removed([entry.id]));
+    const toast = getState().ui.trashToast;
+    if (toast?.entryId === entry.id) dispatch(uiActions.trashToastSet(null));
+    // Tabs that closed with the delete open again.
+    for (const id of entry.openIds ?? []) dispatch(openFile(id));
+    for (const id of entry.rootIds) dispatch(revealInExplorer(id));
+    dispatch(
+      fsActions.selectionSet({
+        ids: entry.rootIds,
+        focusId: entry.rootIds[0],
+      }),
+    );
+    return true;
+  };
+}
+
+/** Deletes trash entries for good: their content and history go too. */
+export function purgeTrashEntries(entryIds: string[]): AppThunk<Promise<void>> {
+  return async (dispatch, getState) => {
+    const wanted = new Set(entryIds);
+    const entries = getState().trash.entries.filter((e) => wanted.has(e.id));
+    if (!entries.length) return;
+    dispatch(trashActions.removed(entries.map((e) => e.id)));
+    const fileIds = entries.flatMap((e) =>
+      e.nodes.filter((n) => n.type === "file").map((n) => n.id),
+    );
+    await Promise.all(fileIds.map((id) => storage.removeContent(id)));
+    await removeHistory(fileIds);
+  };
+}
+
+/** Empties the trash. */
+export function emptyTrash(): AppThunk<Promise<void>> {
+  return (dispatch, getState) =>
+    dispatch(purgeTrashEntries(getState().trash.entries.map((e) => e.id)));
+}
+
+/** Start-up: purges entries older than {@link TRASH_DAYS} days. */
+export function purgeExpiredTrash(): AppThunk<Promise<void>> {
+  return (dispatch, getState) => {
+    const cutoff = Date.now() - TRASH_DAYS * 24 * 60 * 60 * 1000;
+    return dispatch(
+      purgeTrashEntries(
+        getState()
+          .trash.entries.filter((e) => e.deletedAt < cutoff)
+          .map((e) => e.id),
+      ),
+    );
+  };
+}
+
+/**
+ * Brings a file back to one of its snapshots. What it holds now is kept as
+ * a snapshot first, so the restore itself can be undone from the history.
+ */
+export function restoreSnapshot(
+  id: string,
+  key: string,
+): AppThunk<Promise<boolean>> {
+  return async (dispatch) => {
+    await saveOpenEditors([id]);
+    const [content, current] = await Promise.all([
+      readSnapshot(key),
+      storage.getContent(id),
+    ]);
+    if (content == null) return false;
+    if (current != null) {
+      await recordSnapshot(id, current, { checkpoint: true });
+    }
+    await storage.setContent(id, content);
+    await recordSnapshot(id, content, { checkpoint: true });
+    dispatch(fsActions.nodeTouched(id));
+    // Open editors re-read the file.
+    dispatch(uiActions.contentReplaced([id]));
+    return true;
   };
 }
 
@@ -862,9 +992,9 @@ export function importWorkspace(
         const isFile = (id: string | null) =>
           id !== null && source.fs.nodes[id]?.type === "file";
         const tabs = source.tabs;
-        const openIds = (Array.isArray(tabs.openIds) ? tabs.openIds : []).filter(
-          isFile,
-        );
+        const openIds = (
+          Array.isArray(tabs.openIds) ? tabs.openIds : []
+        ).filter(isFile);
         const payload: PersistedWorkspace = {
           version: 1,
           fs: {
@@ -887,6 +1017,9 @@ export function importWorkspace(
           sidebarOpen: source.sidebarOpen,
         };
         await storage.setMeta(WORKSPACE_KEY, payload);
+        // The trash and the version history belong to the old tree.
+        await storage.setMeta(TRASH_KEY, []);
+        await clearHistory();
         // The tree is swapped: what's left over belongs to no file now.
         for (const id of await storage.contentKeys()) {
           if (!backup.files[id]) await storage.removeContent(id);
@@ -916,7 +1049,9 @@ export function importWorkspace(
     try {
       const ids = new Map<string, string>();
       for (const id of Object.keys(source.fs.nodes)) ids.set(id, newId());
-      const stamp = backup.exportedAt ? new Date(backup.exportedAt) : new Date();
+      const stamp = backup.exportedAt
+        ? new Date(backup.exportedAt)
+        : new Date();
       const { format } = await import("date-fns");
       const folder = makeNode(
         uniqueName(
@@ -964,17 +1099,34 @@ export function importWorkspace(
   };
 }
 
+/** Files whose history was checked this session (see `saveContent`). */
+const historyChecked = new Set<string>();
+
 export function saveContent(
   id: string,
   value: string | ArrayBuffer | Uint8Array,
 ): AppThunk<Promise<void>> {
-  return async (dispatch) => {
+  return async (dispatch, getState) => {
     dispatch(uiActions.saveStateSet({ id, state: "saving" }));
     try {
-      await storage.setContent(
-        id,
-        typeof value === "string" ? value : toArrayBuffer(value),
-      );
+      const content = typeof value === "string" ? value : toArrayBuffer(value);
+      const node = getState().fs.nodes[id];
+      const versioned = !!node && isVersioned(node.name);
+      // The first save of a file this session hands the history what was
+      // stored before, so a file with no history yet keeps its old version.
+      let previous: FileContent | null | undefined;
+      if (versioned && !historyChecked.has(id)) {
+        historyChecked.add(id);
+        if (!(await hasHistory(id))) {
+          previous = await storage.getContent(id).catch(() => null);
+        }
+      }
+      await storage.setContent(id, content);
+      if (versioned) {
+        void recordSnapshot(id, content, { previous }).catch((error) =>
+          console.warn("Version history not recorded", error),
+        );
+      }
       dispatch(fsActions.nodeTouched(id));
       dispatch(uiActions.saveStateSet({ id, state: "saved" }));
     } catch (error) {
@@ -1021,10 +1173,21 @@ Everything you write here is saved in this browser (IndexedDB), automatically.
 | \`.random\` | Random picker — list values (CSV), draw any number of them |
 | \`.bookmark\` | Bookmark manager — links with tags, folders, descriptions and website previews |
 | \`.pptx\` | Slide editor — text, shapes, pictures and colours; present, or export to .pptx / PDF |
-| \`.canvas\` | Whiteboard — pen, shapes, arrows and text on an endless board; export as PNG |
+| \`.canvas\` | Whiteboard — pen, shapes, arrows, text and pictures on an endless board; export as PNG |
 | \`.chat\` | Chat with Gemini or OpenRouter, using a key from a \`.gemini\` / \`.openrouter\` file |
 
-Create any of these from the explorer — type a name and pick the type — or use **Import** to bring in files you already have.
+Create any of these from the explorer — type a name and pick the type — or use **Import** to bring in files you already have. Open \`app.info\` to switch off types you never use.
+
+## Safety net
+
+- **Deleted by mistake?** Deletes go to the **Trash** for 30 days — hit **Undo** on the toast, or open Trash from the status bar.
+- **Version history:** the clock button in the file bar (**⌘/Ctrl + Shift + H**) compares a file with earlier versions and restores one.
+
+## Linking notes
+
+Type **[[** in a note to link to any file. **⌘/Ctrl-click** a link to open it; links follow files when you rename or move them, and each note lists the notes that link to it at the bottom.
+
+Press **?** (or **⌘/Ctrl + Alt + /**) for every keyboard shortcut. Rebind them in \`app.keymap\`.
 `;
 
 /** First run: only the welcome note, opened. */

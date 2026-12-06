@@ -1,0 +1,209 @@
+/* Home mode — BEM blocks `home-view`, `home-tabs`, `home-card` and
+ * `home-preview` (src/features/home/HomeView.tsx, HomePreview.tsx).
+ *
+ * Flat like the rest of the app: borders, no shadows. Motion lives in the
+ * components (motion/react); hover feedback here is transform + border
+ * colour only, so it stays on the compositor. Imported from src/index.css. */
+
+@layer components {
+  /* ---- home-view ------------------------------------------------------ */
+  .home-view {
+    @apply bg-app-bg absolute inset-0 z-10 flex min-h-0 flex-col;
+    backface-visibility: hidden;
+  }
+  .home-view__body {
+    @apply flex min-h-0 flex-1 flex-col;
+  }
+  .home-view__bar {
+    @apply border-app-border flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-6 py-3;
+  }
+  .home-view__brand {
+    @apply flex min-w-0 items-center gap-3;
+  }
+  .home-view__logo {
+    @apply size-8 shrink-0;
+  }
+  .home-view__heading {
+    @apply flex min-w-0 flex-col;
+  }
+  .home-view__title {
+    @apply font-display text-app-bright text-[16px] leading-tight font-semibold tracking-[-0.01em];
+  }
+  .home-view__subtitle {
+    @apply font-description text-app-dim text-[11px];
+  }
+  .home-view__search {
+    @apply border-app-border bg-app-panel focus-within:border-app-border-accent ml-auto flex h-8 w-[min(320px,100%)] items-center gap-2 rounded-lg border px-2.5 transition-colors;
+  }
+  .home-view__search-icon {
+    @apply text-app-dim size-3.5 shrink-0;
+  }
+  .home-view__search-input {
+    @apply text-app-text placeholder:text-app-dim min-w-0 flex-1 bg-transparent text-[12.5px] outline-none;
+  }
+  .home-view__scroll {
+    @apply min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-12;
+    scrollbar-gutter: stable;
+  }
+  .home-view__crumbs,
+  .home-view__section {
+    @apply font-title text-app-dim mb-4 flex min-h-7 flex-wrap items-center gap-1 text-[12px] font-medium;
+  }
+  .home-view__crumb {
+    @apply hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-7 items-center gap-1.5 rounded-md px-2 transition-colors outline-none focus-visible:ring-2;
+  }
+  .home-view__crumb--current {
+    @apply text-app-bright font-semibold;
+  }
+  .home-view__crumb-icon {
+    @apply size-3.5 shrink-0;
+  }
+  .home-view__crumb-sep {
+    @apply text-app-dim size-3 shrink-0;
+  }
+  .home-view__grid {
+    @apply grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-5;
+  }
+  .home-view__cell {
+    @apply min-w-0;
+  }
+  .home-view__empty {
+    @apply font-description text-app-dim py-20 text-center text-[13px];
+  }
+  .home-view__more {
+    @apply border-app-border text-app-text hover:bg-app-hover mx-auto mt-6 flex h-8 items-center rounded-lg border px-4 text-[12px] transition-colors;
+  }
+
+  /* ---- home-tabs (Recent ⇄ Folders) ----------------------------------- */
+  .home-tabs {
+    @apply border-app-border bg-app-sidebar flex items-center rounded-lg border p-0.5;
+  }
+  .home-tabs__tab {
+    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-7 items-center gap-1.5 rounded-md px-3 text-[12px] font-medium transition-colors outline-none focus-visible:ring-2;
+  }
+  .home-tabs__tab--selected {
+    @apply text-app-bright;
+  }
+  .home-tabs__pill {
+    @apply border-app-border bg-app-panel absolute inset-0 rounded-md border;
+  }
+  .home-tabs__icon {
+    @apply relative size-3.5;
+  }
+  .home-tabs__label {
+    @apply relative;
+  }
+
+  /* ---- mode-switch (Explorer ⇄ Home) ---------------------------------- */
+  .mode-switch {
+    @apply border-app-border bg-app-sidebar flex shrink-0 items-center rounded-md border p-px;
+  }
+  .mode-switch__option {
+    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-[22px] w-6 items-center justify-center rounded-[5px] transition-colors outline-none focus-visible:ring-2;
+  }
+  .mode-switch__option--selected {
+    @apply text-app-accent;
+  }
+  .mode-switch--labelled {
+    @apply rounded-lg p-0.5;
+  }
+  .mode-switch--labelled .mode-switch__option {
+    @apply h-7 w-auto gap-1.5 rounded-md px-3 text-[12px] font-medium;
+  }
+  .mode-switch__pill {
+    @apply border-app-border bg-app-panel absolute inset-0 rounded-[inherit] border;
+  }
+  .mode-switch__icon {
+    @apply relative size-3.5;
+  }
+  .mode-switch__label {
+    @apply relative;
+  }
+
+  /* ---- home-card ------------------------------------------------------ */
+  .home-card {
+    @apply border-app-border bg-app-panel hover:border-app-border-accent focus-visible:ring-app-accent flex w-full flex-col overflow-hidden rounded-xl border text-left outline-none hover:-translate-y-[3px] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.985];
+    transition:
+      translate 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      scale 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 160ms ease;
+  }
+  .home-card--active {
+    @apply border-app-accent-dim;
+  }
+  .home-card__preview {
+    @apply border-app-border bg-app-sidebar relative block aspect-[16/10] overflow-hidden border-b;
+  }
+  .home-card__preview--mosaic {
+    @apply grid grid-cols-2 grid-rows-2 gap-1 p-1.5;
+  }
+  .home-card__preview--single {
+    @apply grid-cols-1 grid-rows-1;
+  }
+  .home-card__empty-folder {
+    @apply text-app-warn col-span-2 row-span-2 flex items-center justify-center;
+  }
+  .home-card__folder-glyph {
+    @apply size-12 opacity-70;
+  }
+  .home-card__meta {
+    @apply flex min-w-0 items-center gap-2.5 px-3 py-2.5;
+  }
+  .home-card__icon {
+    @apply bg-app-sidebar flex size-8 shrink-0 items-center justify-center rounded-lg;
+  }
+  .home-card__text {
+    @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  }
+  .home-card__name {
+    @apply font-title text-app-bright truncate text-[13px] font-semibold;
+  }
+  .home-card__detail {
+    @apply font-description text-app-dim truncate text-[11px];
+  }
+
+  /* ---- home-preview --------------------------------------------------- */
+  .home-preview {
+    @apply absolute inset-0 overflow-hidden;
+  }
+  .home-preview--small {
+    @apply border-app-border relative rounded-md border;
+  }
+  .home-preview__art {
+    @apply bg-app-sidebar absolute inset-0 flex flex-col items-center justify-center gap-2;
+  }
+  .home-preview__glyph {
+    @apply size-10 opacity-80;
+  }
+  .home-preview--small .home-preview__glyph {
+    @apply size-6;
+  }
+  .home-preview__label {
+    @apply font-title text-app-dim text-[10.5px] font-medium tracking-[0.06em] uppercase;
+  }
+  .home-preview__page {
+    @apply bg-app-editor text-app-text absolute inset-0 flex flex-col overflow-hidden px-5 py-4 text-[8.5px] leading-[1.55];
+  }
+  .home-preview__page--code {
+    @apply font-mono text-[8px];
+  }
+  .home-preview__line {
+    @apply block truncate whitespace-pre;
+  }
+  .home-preview__line--title {
+    @apply font-display text-app-bright mb-1 text-[13px] font-semibold whitespace-normal;
+  }
+  .home-preview__line--heading {
+    @apply font-title text-app-bright mt-1 text-[10px] font-semibold;
+  }
+  .home-preview__image {
+    @apply absolute inset-0 block size-full object-cover object-top-left opacity-0;
+    transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .home-preview__image--stand-in {
+    @apply bg-app-sidebar object-center;
+  }
+  .home-preview__image--loaded {
+    @apply opacity-100;
+  }
+}

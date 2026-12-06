@@ -202,6 +202,8 @@
 - `canvas-pane-export-png-button` — CanvasPane / download PNG (bottom right)
 - `canvas-pane-tool-toolbar` — CanvasPane / tool bar (top centre)
 - `canvas-pane-tool-{select|hand|pen|rect|ellipse|arrow|line|text|eraser}-button` — CanvasPane / tool
+- `canvas-pane-image-button` — CanvasPane / add image (opens the file picker; also I, paste, drop)
+- `canvas-pane-image-input` — CanvasPane / hidden image file input
 - `canvas-pane-style-toolbar` — CanvasPane / style panel (left; shown for drawing tools or a selection)
 - `canvas-pane-color-{ink|hex}-button` — CanvasPane / colour swatch
 - `canvas-pane-width-{s|m|l}-button` — CanvasPane / stroke width
@@ -258,12 +260,42 @@
 
 ## Explorer footer
 - `explorer-notice-dismiss-button` — Explorer / dismiss "Skipped unsupported" notice
+- `explorer-flash-message` — Explorer footer / short-lived "Copied path" confirmation
+
+## ExplorerSearch (explorer search bar)
+- `explorer-search` — ExplorerSearch / root under the explorer header
+- `explorer-search-input` — ExplorerSearch / filter-by-name or search-inside-files field
+- `explorer-search-input-clear-button` — ExplorerSearch / clear the query
+- `explorer-search-summary-message` — ExplorerSearch / "N of M files" while the name / type filter is on
+- `explorer-search-options-trigger` — ExplorerSearch / the one search-and-filter options button
+- `explorer-search-options-count-message` — ExplorerSearch / badge: how many options are on (contents search + each type)
+- `explorer-search-options-content` — ExplorerSearch / options menu
+- `explorer-search-options-name-item` — options menu / search file names
+- `explorer-search-options-content-item` — options menu / search file contents
+- `explorer-search-options-kind-<kind>-item` — options menu / keep only this file type (`<kind>`: a `FileKind`, e.g. `markdown`)
+- `explorer-search-options-reset-item` — options menu / back to names, every type
+
+## Explorer filter / content results
+- `explorer-no-matches-message` — Explorer / the name or type filter left no row
+- `explorer-no-matches-clear-button` — Explorer / clear that filter
+- `tree-row-<id>-count` — TreeRow / item count on a closed folder
+- `explorer-results-list` — ContentResults / list of matches inside files
+- `explorer-results-summary-message` — ContentResults / "N matches in M files"
+- `explorer-results-busy-message` — ContentResults / "Searching…" before the first hit
+- `explorer-results-empty-message` — ContentResults / nothing matched
+- `explorer-results-clear-button` — ContentResults / clear the search
+- `explorer-results-group-<fileId>` — ContentResults / one file's group
+- `explorer-results-file-<fileId>-button` — ContentResults / file header (click folds, double-click opens)
+- `explorer-results-hit-<hitId>-button` — ContentResults / one matching line (opens the file)
+
+## NodeMenu copy actions
+- `node-menu-copy-name-item` — NodeMenu / copy the row's name
+- `node-menu-copy-path-item` — NodeMenu / copy the row's path (⌘⇧C in the tree)
+- `node-menu-copy-paths-item` — NodeMenu (multi-selection) / copy every selected path
 
 ## StatusBar
 - `status-bar` — StatusBar / root
 - `status-bar-quick-open-button` — StatusBar / "Go to file" (quick open)
-- `status-bar-update-button` — UpdateButton / "Update available" (apply new version)
-- `status-bar-update-progress` — UpdateButton / "Downloading update" progress + percentage
 
 ## PaneToolbar (EditorArea)
 - `pane-download-button` — PaneToolbar / download the active file
@@ -580,7 +612,7 @@
 - `explorer-drawer-scrim` — App / dimmed backdrop behind the drawer; tap closes it
 
 ## TabBar
-- `tab-bar-show-sidebar-button` — TabBar / "Show sidebar" button (sidebar hidden, or the drawer closed on narrow layouts)
+- `tab-bar-home-button` — TabBar / "Home" button, in place of the old "Show sidebar" toggle while the explorer is hidden
 
 ## XlsxContextMenu (xlsx editor / viewer)
 - `xlsx-context-menu-<action-id>-item` — xlsx context menu / one row per library action id (cut, copy, merge, …); 40px on touch
@@ -722,3 +754,65 @@
 - `theme-pane-token-<key>` — ThemePane / token field (ColorField base id)
 - `theme-pane-copy-current-button` — ThemePane / copy current app theme
 - `theme-pane-reset-button` — ThemePane / reset tokens to built-in
+
+## TrashToast
+- `trash-toast` — TrashToast / "Moved … to Trash" toast root
+- `trash-toast-undo-button` — TrashToast / Undo (restores the delete)
+- `trash-toast-open-button` — TrashToast / open the Trash dialog
+- `trash-toast-close-button` — TrashToast / dismiss
+
+## TrashDialog
+- `trash-dialog` — TrashDialog / dialog root
+- `trash-dialog-list` — TrashDialog / deleted entries
+- `trash-dialog-row-<entryId>` — TrashDialog / one delete (with what it took along)
+- `trash-dialog-restore-button-<entryId>` — TrashDialog / Restore
+- `trash-dialog-purge-button-<entryId>` — TrashDialog / Delete forever
+- `trash-dialog-empty-message` — TrashDialog / "The trash is empty."
+- `trash-dialog-empty-button` — TrashDialog / Empty trash (two clicks)
+
+## HistoryDialog
+- `history-dialog` — HistoryDialog / dialog root
+- `history-dialog-list` — HistoryDialog / versions, newest first
+- `history-dialog-item-<at>` — HistoryDialog / one version (timestamp ms)
+- `history-dialog-diff-content` — HistoryDialog / line diff against the current file
+- `history-dialog-empty-message` — HistoryDialog / no versions yet
+- `history-dialog-restore-button` — HistoryDialog / Restore this version
+- `pane-history-button` — PaneToolbar (EditorArea) / open version history
+
+## ShortcutsDialog
+- `shortcuts-dialog` — ShortcutsDialog / cheat sheet root
+- `shortcuts-dialog-row-<id>` — ShortcutsDialog / one shortcut (id from `@/lib/keymap`)
+- `shortcuts-dialog-customize-button` — ShortcutsDialog / open `app.keymap`
+
+## StatusBar (trash / shortcuts)
+- `status-bar-trash-button` — StatusBar / Trash icon button, shown while the trash holds anything
+- `status-bar-trash-count` — StatusBar / count badge on the Trash button
+- `status-bar-shortcuts-button` — StatusBar / keyboard shortcuts
+
+## AppInfoPane (extensions)
+- `app-info-pane-toggle-<kind>` — AppInfoPane / switch: offer this type for new files
+- `app-info-pane-reset-button` — AppInfoPane / Turn all on
+
+## Note links (Markdown)
+- `note-link-picker` — note-link-plugin / `[[` file picker root
+- `note-link-picker-item-<id>` — note-link-plugin / one file to link
+- `note-link-picker-empty-message` — note-link-plugin / no file matches
+- `note-backlinks` — NoteBacklinks / "Linked from" strip under a note
+- `note-backlinks-item-<id>` — NoteBacklinks / one note that links here
+
+## HomeView (Home mode)
+- `home-view` — App / Home mode root (section over the workbench)
+- `home-view-search-input` — HomeView / "Find a file" field
+- `home-view-mode-switch-explorer-button` — ModeSwitch (Home header) / "Explorer" side — back to the editor
+- `home-view-mode-switch-home-button` — ModeSwitch (Home header) / "Home" side
+- `home-view-recent-button` — HomeTabs / "Recent" tab
+- `home-view-folders-button` — HomeTabs / "Folders" tab
+- `home-view-crumb-button-<id|root>` — CrumbButton / breadcrumb entry (folder id, or `root` for "All folders")
+- `home-view-grid-list` — HomeView / card grid container
+- `home-card-<id>` — FileCard / FolderCard, per node id
+- `home-view-more-button` — HomeView / "Show N more"
+- `home-view-empty-message` — HomeView / empty folder, empty workspace or no matches
+
+## Explorer header (Home)
+- `explorer-mode-switch-explorer-button` — ModeSwitch (explorer header) / "Explorer" side
+- `explorer-mode-switch-home-button` — ModeSwitch (explorer header) / "Home" side

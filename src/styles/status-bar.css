@@ -17,9 +17,6 @@
   .status-bar__icon {
     @apply size-3 shrink-0 pointer-coarse:size-3.5;
   }
-  .status-bar__icon--spinning {
-    @apply animate-spin motion-reduce:animate-none;
-  }
   .status-bar__spacer {
     @apply flex-1;
   }
@@ -32,6 +29,15 @@
 .status-bar__action {
   @apply hover:text-app-accent h-6 gap-1.5 rounded-md px-2 text-[11.5px] font-medium transition-colors duration-(--motion-duration-fast);
 }
+/* Icon-only action carrying a count badge on its top-right corner. */
+.status-bar__action--badged {
+  @apply relative px-2.5;
+}
+/* Notification badge: accent pill with the count, ringed in the bar's own
+   colour so it reads as sitting on top of the icon. */
+.status-bar__badge {
+  @apply bg-app-accent text-app-on-solid ring-app-sidebar pointer-events-none absolute top-0.5 right-0.5 flex h-3 min-w-3 items-center justify-center rounded-full px-[3px] font-mono text-[8px] leading-none font-bold ring-[1.5px] tabular-nums;
+}
 /* Square key cap; `--wide` for a word (`Ctrl`). Unlayered so it outranks
    ui/kbd's own height, width and padding. */
 .status-bar__key {
@@ -43,27 +49,4 @@
 /* Icon inside a cap: follows the cap's colour, not the button's svg rules. */
 .status-bar__glyph {
   @apply size-2.5 text-current;
-}
-
-/* "Update available": accent, so a waiting new version is noticed. */
-.status-bar__update {
-  @apply text-app-accent bg-app-accent-faint hover:bg-app-accent-faint hover:text-app-accent h-6 gap-1 px-1.5 font-mono text-[11px] font-semibold;
-}
-.status-bar__update--busy {
-  @apply cursor-progress opacity-80;
-}
-
-/* "Downloading update 42%": quiet, it needs no action yet. */
-.status-bar__download {
-  @apply text-app-dim flex h-6 shrink-0 items-center gap-1.5 px-1.5 font-mono text-[11px];
-}
-.status-bar__download-label {
-  @apply max-sm:hidden;
-}
-.status-bar__download-value {
-  @apply text-app-bright w-7 tabular-nums;
-}
-/* Unlayered so it outranks ui/progress's own `w-full`. */
-.status-bar__progress {
-  @apply w-16;
 }

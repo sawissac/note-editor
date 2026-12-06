@@ -1,7 +1,8 @@
 /**
  * `.canvas` files: a freeform whiteboard drawn with Konva (see
  * `CanvasPane`). The file is JSON — the shapes in paint order plus the last
- * view (pan / zoom), so a board reopens where it was left.
+ * view (pan / zoom), so a board reopens where it was left. Pictures are
+ * embedded as `data:image/…` URLs, so a board stays one self-contained file.
  */
 
 /** Drawing tools of the canvas pane. */
@@ -48,7 +49,19 @@ export type TextShape = ShapeBase & {
   text: string;
   fontSize: number;
 };
-export type CanvasShape = PenShape | BoxShape | LineShape | TextShape;
+/**
+ * A picture placed on the board; `src` is a `data:image/…` URL. `width` /
+ * `height` are its size on the board at scale 1. `color` / `strokeWidth`
+ * are unused.
+ */
+export type ImageShape = ShapeBase & {
+  type: "image";
+  src: string;
+  width: number;
+  height: number;
+};
+export type CanvasShape =
+  PenShape | BoxShape | LineShape | TextShape | ImageShape;
 
 export type CanvasView = { x: number; y: number; scale: number };
 
@@ -100,7 +113,15 @@ export function paintColor(color: string, isDark: boolean) {
   return isDark ? "#e9ecef" : "#1e1e1e";
 }
 
-const TYPES = new Set(["pen", "rect", "ellipse", "line", "arrow", "text"]);
+const TYPES = new Set([
+  "pen",
+  "rect",
+  "ellipse",
+  "line",
+  "arrow",
+  "text",
+  "image",
+]);
 const num = (value: unknown, fallback: number) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 const numbers = (value: unknown) =>
@@ -154,6 +175,16 @@ function normalizeShape(raw: unknown): CanvasShape | null {
       return typeof r.text === "string"
         ? { ...base, type: "text", text: r.text, fontSize: num(r.fontSize, 24) }
         : null;
+    case "image":
+      return typeof r.src === "string" && r.src.startsWith("data:image/")
+        ? {
+            ...base,
+            type: "image",
+            src: r.src,
+            width: num(r.width, 200),
+            height: num(r.height, 200),
+          }
+        : null;
   }
   return null;
 }
@@ -165,7 +196,11 @@ function normalizeShape(raw: unknown): CanvasShape | null {
 export function parseCanvas(text: string): CanvasDoc {
   if (!text.trim()) return emptyCanvas();
   const raw = JSON.parse(text) as unknown;
-  if (!raw || typeof raw !== "object" || !Array.isArray((raw as CanvasDoc).shapes)) {
+  if (
+    !raw ||
+    typeof raw !== "object" ||
+    !Array.isArray((raw as CanvasDoc).shapes)
+  ) {
     throw new Error("no shapes list");
   }
   const doc = raw as Partial<CanvasDoc>;

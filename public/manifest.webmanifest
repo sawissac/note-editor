@@ -1,7 +1,7 @@
 {
   "name": "Bento — local-first notes & documents",
   "short_name": "Bento",
-  "description": "Local-first workspace in your browser: Markdown notes, Word, Excel, PDF and CSV editors, plus kanban, calendar, SQL, regex and more. No account, saved offline.",
+  "description": "Local-first workspace in your browser: Markdown notes, Word, Excel, PDF and CSV editors, plus kanban, calendar, SQL, regex and more. No account, saved in your browser.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

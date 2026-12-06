@@ -5,43 +5,9 @@ import {
   sniffImageFormat,
 } from "@/lib/image-formats";
 
-/** Which editor surface a file opens in. */
-export type FileKind =
-  | "markdown"
-  | "csv"
-  | "pdf"
-  | "docx"
-  | "xlsx"
-  | "schema"
-  | "mermaid"
-  | "calendar"
-  | "kanban"
-  | "json"
-  | "yaml"
-  | "toml"
-  | "sql"
-  | "tsp"
-  | "env"
-  | "apikeys"
-  | "prompt"
-  | "regex"
-  | "math"
-  | "diff"
-  | "link"
-  | "logger"
-  | "qr"
-  | "color"
-  | "theme"
-  | "timer"
-  | "random"
-  | "bookmark"
-  | "pptx"
-  | "chat"
-  | "canvas"
-  | "appinfo"
-  | "appstate"
-  | "image"
-  | "text";
+import { type FileKind, KIND_IDS, KINDS, type KindDef } from "@/lib/kind-registry";
+
+export type { FileKind } from "@/lib/kind-registry";
 
 /**
  * Constant file names with a built-in, read-only view of the app itself:
@@ -51,11 +17,13 @@ export type FileKind =
 export const APP_FILES = {
   info: "app.info",
   state: "app.state",
+  keymap: "app.keymap",
 } as const;
 
 const APP_FILE_KIND: Record<string, FileKind> = {
   [APP_FILES.info]: "appinfo",
   [APP_FILES.state]: "appstate",
+  [APP_FILES.keymap]: "keymap",
 };
 
 /** `app.info` / `app.state` (case-insensitive). */
@@ -63,50 +31,10 @@ export function isAppFileName(name: string) {
   return name.trim().toLowerCase() in APP_FILE_KIND;
 }
 
-const EXT_KIND: Record<string, FileKind> = {
-  md: "markdown",
-  markdown: "markdown",
-  csv: "csv",
-  pdf: "pdf",
-  docx: "docx",
-  xlsx: "xlsx",
-  xlsm: "xlsx",
-  xls: "xlsx",
-  txt: "text",
-  log: "text",
-  schema: "schema",
-  mermaid: "mermaid",
-  mmd: "mermaid",
-  calendar: "calendar",
-  kanban: "kanban",
-  json: "json",
-  yaml: "yaml",
-  yml: "yaml",
-  toml: "toml",
-  sql: "sql",
-  tsp: "tsp",
-  env: "env",
-  gemini: "apikeys",
-  openrouter: "apikeys",
-  prompt: "prompt",
-  regex: "regex",
-  math: "math",
-  diff: "diff",
-  patch: "diff",
-  link: "link",
-  logger: "logger",
-  qr: "qr",
-  color: "color",
-  theme: "theme",
-  timer: "timer",
-  random: "random",
-  bookmark: "bookmark",
-  pptx: "pptx",
-  chat: "chat",
-  canvas: "canvas",
-  // Holds one image of any format (PNG, JPEG, WebP, SVG, HEIC, …).
-  img: "image",
-};
+/** Extension → kind, built from the registry. */
+const EXT_KIND: Record<string, FileKind> = Object.fromEntries(
+  KIND_IDS.flatMap((kind) => KINDS[kind].exts.map((ext) => [ext, kind])),
+);
 
 /** Every extension that opens in a dedicated editor, with its kind. */
 export const EXTENSION_KINDS: ReadonlyArray<{ ext: string; kind: FileKind }> =
@@ -118,60 +46,41 @@ export function isEnvName(name: string) {
 }
 
 /** Kinds whose content is stored as bytes rather than a string. */
-export const BINARY_KINDS: ReadonlySet<FileKind> = new Set([
-  "pdf",
-  "docx",
-  "xlsx",
-  "image",
-]);
+export const BINARY_KINDS: ReadonlySet<FileKind> = new Set(
+  KIND_IDS.filter((kind) => (KINDS[kind] as KindDef).binary),
+);
+
+/** Kinds whose content the app writes itself: no version history. */
+const UNVERSIONED: ReadonlySet<FileKind> = new Set(["appinfo", "appstate"]);
+
+/** Whether saves of this file are kept in its version history. */
+export function isVersioned(name: string) {
+  return !UNVERSIONED.has(kindOf(name));
+}
 
 /** Extensions a user may create from the explorer (blank files). */
-export const CREATABLE_EXTENSIONS = [
-  "md",
-  "docx",
-  "xlsx",
-  "pdf",
-  "csv",
-  "json",
-  "yaml",
-  "yml",
-  "toml",
-  "sql",
-  "tsp",
-  "env",
-  "gemini",
-  "openrouter",
-  "prompt",
-  "regex",
-  "math",
-  "diff",
-  "link",
-  "logger",
-  "schema",
-  "mermaid",
-  "mmd",
-  "calendar",
-  "kanban",
-  "qr",
-  "color",
-  "theme",
-  "timer",
-  "random",
-  "bookmark",
-  "pptx",
-  "chat",
-  "canvas",
-  "img",
-  "txt",
-  "log",
-];
+export const CREATABLE_EXTENSIONS: string[] = KIND_IDS.flatMap(
+  (kind) => (KINDS[kind] as KindDef).create ?? [],
+);
+
+/**
+ * The creatable extensions minus those of switched-off kinds (see the
+ * Extensions list in `app.info`).
+ */
+export function creatableExtensions(disabled?: ReadonlySet<FileKind>) {
+  if (!disabled?.size) return CREATABLE_EXTENSIONS;
+  return CREATABLE_EXTENSIONS.filter((ext) => !disabled.has(EXT_KIND[ext]));
+}
 
 /**
  * Complete names to offer while a new file's name is typed: `hello_world`
  * → `hello_world.md`, `.docx`, `.xlsx`, …; `notes.c` → `notes.csv`. Empty once
  * the name already ends in a supported extension.
  */
-export function suggestFileNames(rawName: string) {
+export function suggestFileNames(
+  rawName: string,
+  disabled?: ReadonlySet<FileKind>,
+) {
   const typed = rawName.trim().toLowerCase();
   const appFiles =
     typed.length >= 3
@@ -180,7 +89,7 @@ export function suggestFileNames(rawName: string) {
         )
       : [];
   if (isAppFileName(typed)) return [];
-  return [...appFiles, ...completeName(rawName, CREATABLE_EXTENSIONS)];
+  return [...appFiles, ...completeName(rawName, creatableExtensions(disabled))];
 }
 
 /**
@@ -266,44 +175,6 @@ export const IMPORT_ACCEPT: Record<string, string[]> = {
   ...IMAGE_ACCEPT,
 };
 
-const MIME: Record<FileKind, string> = {
-  markdown: "text/markdown",
-  csv: "text/csv",
-  text: "text/plain",
-  schema: "application/json",
-  mermaid: "text/vnd.mermaid",
-  calendar: "application/json",
-  kanban: "application/json",
-  json: "application/json",
-  yaml: "application/yaml",
-  toml: "application/toml",
-  sql: "application/sql",
-  tsp: "text/plain",
-  env: "text/plain",
-  apikeys: "application/json",
-  prompt: "application/json",
-  regex: "text/plain",
-  math: "text/plain",
-  diff: "text/x-diff",
-  link: "application/json",
-  logger: "application/json",
-  qr: "application/json",
-  color: "application/json",
-  theme: "application/json",
-  timer: "application/json",
-  random: "text/plain",
-  bookmark: "application/json",
-  pptx: "application/json",
-  chat: "application/json",
-  canvas: "application/json",
-  appinfo: "application/json",
-  appstate: "application/json",
-  image: "application/octet-stream",
-  pdf: "application/pdf",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-};
-
 export function extensionOf(name: string) {
   const dot = name.lastIndexOf(".");
   if (dot > 0) return name.slice(dot + 1).toLowerCase();
@@ -333,7 +204,7 @@ export function isImportable(name: string) {
 }
 
 export function mimeOf(name: string) {
-  return MIME[kindOf(name)];
+  return KINDS[kindOf(name)].mime;
 }
 
 /**
@@ -357,40 +228,7 @@ export function downloadTarget(
   return { name, mime: mimeOf(name) };
 }
 
-export const KIND_LABEL: Record<FileKind, string> = {
-  markdown: "Markdown",
-  csv: "CSV",
-  pdf: "PDF",
-  docx: "Word",
-  xlsx: "Excel",
-  schema: "JSON Schema",
-  mermaid: "Mermaid",
-  calendar: "Calendar",
-  kanban: "Kanban",
-  json: "JSON",
-  yaml: "YAML",
-  toml: "TOML",
-  sql: "SQL",
-  tsp: "TypeScript playground",
-  env: "Environment",
-  apikeys: "API keys",
-  prompt: "Prompts",
-  regex: "Regex",
-  math: "Math",
-  diff: "Diff",
-  link: "Link",
-  logger: "Logger",
-  qr: "QR code",
-  color: "Color palette",
-  theme: "Theme",
-  timer: "Timer",
-  random: "Random picker",
-  bookmark: "Bookmarks",
-  pptx: "Slides",
-  chat: "Chat",
-  canvas: "Canvas",
-  appinfo: "App info",
-  appstate: "App state",
-  image: "Image",
-  text: "Plain text",
-};
+/** Display name per kind, in registry order. */
+export const KIND_LABEL = Object.fromEntries(
+  KIND_IDS.map((kind) => [kind, KINDS[kind].label]),
+) as Record<FileKind, string>;

@@ -158,6 +158,7 @@ export async function toBlocks(
       return codeFileBlocks(maskApiKeys(text), "json");
     case "appinfo":
     case "appstate":
+    case "keymap":
     case "canvas":
     case "color":
     case "theme":

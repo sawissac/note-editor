@@ -1,0 +1,11 @@
+/* KeyCaps — BEM block `key-caps` (src/features/workspace/KeyCaps.tsx):
+ * a chord as small caps, used by the cheat sheet and the palette.
+ * Imported from `src/index.css`. */
+@layer components {
+  .key-caps {
+    @apply flex shrink-0 items-center gap-0.5;
+  }
+  .key-caps__key {
+    @apply min-w-5 px-1 text-[10px];
+  }
+}

@@ -12,11 +12,13 @@ import { NotAvailable } from "@/features/workspace/NotAvailable";
 import { applyAppTheme } from "@/lib/color-themes";
 import { isDesktopDevice, NOT_DESKTOP_QUERY } from "@/lib/desktop-only";
 import { installLinkSync } from "@/lib/link-sync";
+import { installKeymapSync } from "@/lib/keymap-sync";
 import { installLogger } from "@/lib/logger-runtime";
+import { installNoteLinkSync } from "@/lib/note-link-sync";
 import { installTouchDrag } from "@/lib/touch-drag";
 import { installViewportReset } from "@/lib/viewport-reset";
 import { createAppStore } from "@/store";
-import { seedWorkspace } from "@/store/actions";
+import { purgeExpiredTrash, seedWorkspace } from "@/store/actions";
 
 /**
  * In production the entry stylesheet loads without blocking first paint
@@ -42,7 +44,27 @@ function appStylesReady(): Promise<void> {
  */
 const MIN_SPLASH_MS = 2000;
 
+/**
+ * Earlier versions installed an offline service worker. Drop any that is
+ * still registered and the caches it filled (`public/sw.js` does the same
+ * from inside the worker, for tabs the old worker still serves).
+ */
+function retireServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  void navigator.serviceWorker
+    .getRegistrations()
+    .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+    .catch(() => undefined);
+  if ("caches" in window) {
+    void caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .catch(() => undefined);
+  }
+}
+
 async function boot() {
+  retireServiceWorker();
   // Phones, tablets and narrow windows get a "not available" screen; nothing else loads.
   if (!isDesktopDevice()) {
     applyAppTheme();
@@ -69,10 +91,16 @@ async function boot() {
   installViewportReset();
   const { store, isFirstRun } = await createAppStore();
   if (isFirstRun) await store.dispatch(seedWorkspace());
+  // Trash entries older than 30 days are deleted for good.
+  void store.dispatch(purgeExpiredTrash());
   // `.link` files re-write their targets whenever their source changes.
   installLinkSync(store);
   // `.logger` files append what the user does to their `.log` file.
   installLogger(store);
+  // `app.keymap` rebinds the global shortcuts.
+  installKeymapSync(store);
+  // Markdown links to a file follow it when it is renamed or moved.
+  installNoteLinkSync(store);
   await Promise.all([appStylesReady(), splashDone]);
 
   createRoot(document.getElementById("root")!).render(

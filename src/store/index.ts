@@ -9,10 +9,15 @@ import { useDispatch, useSelector, useStore } from "react-redux";
 
 import { storage } from "@/lib/storage";
 import fs, { type FsState, initialFsState } from "@/store/fs-slice";
+import settings, {
+  initialSettingsState,
+  type SettingsState,
+} from "@/store/settings-slice";
 import tabs, { initialTabsState, type TabsState } from "@/store/tabs-slice";
+import trash, { initialTrashState, type TrashEntry } from "@/store/trash-slice";
 import ui, { initialUiState } from "@/store/ui-slice";
 
-const rootReducer = combineReducers({ fs, tabs, ui });
+const rootReducer = combineReducers({ fs, tabs, ui, settings, trash });
 
 export type RootState = ReturnType<typeof rootReducer>;
 
@@ -24,6 +29,12 @@ export type PersistedWorkspace = {
 };
 
 export const WORKSPACE_KEY = "workspace";
+/** Meta key of the preferences that outlive the workspace (settings slice). */
+export const SETTINGS_KEY = "settings";
+/** Meta key of the trash entries (trash slice). */
+export const TRASH_KEY = "trash";
+
+type PersistedSettings = Pick<SettingsState, "disabledKinds">;
 
 /**
  * Sees every dispatched action, with the state before and after it — for
@@ -65,24 +76,46 @@ function restoreTabs(saved: Partial<TabsState>): TabsState {
 
 /** Reads the saved workspace and builds the store around it. */
 export async function createAppStore() {
-  const saved = await storage.getMeta<PersistedWorkspace>(WORKSPACE_KEY);
+  const [saved, savedSettings, savedTrash] = await Promise.all([
+    storage.getMeta<PersistedWorkspace>(WORKSPACE_KEY),
+    storage.getMeta<PersistedSettings>(SETTINGS_KEY).catch(() => null),
+    storage.getMeta<TrashEntry[]>(TRASH_KEY).catch(() => null),
+  ]);
+  // Entries past their time are purged by `purgeExpiredTrash` at boot.
+  const trashEntries = Array.isArray(savedTrash) ? savedTrash : [];
   const store = configureStore({
     reducer: rootReducer,
     middleware: (getDefault) => getDefault().prepend(actionListener.middleware),
-    preloadedState: saved
-      ? {
-          fs: {
-            ...initialFsState,
-            ...saved.fs,
-            selectedIds: saved.fs.selectedId ? [saved.fs.selectedId] : [],
-            anchorId: saved.fs.selectedId,
-          },
-          tabs: restoreTabs(saved.tabs),
-          ui: { ...initialUiState, sidebarOpen: saved.sidebarOpen },
-        }
-      : undefined,
+    preloadedState: {
+      ...(saved
+        ? {
+            fs: {
+              ...initialFsState,
+              ...saved.fs,
+              selectedIds: saved.fs.selectedId ? [saved.fs.selectedId] : [],
+              anchorId: saved.fs.selectedId,
+            },
+            tabs: restoreTabs(saved.tabs),
+            ui: { ...initialUiState, sidebarOpen: saved.sidebarOpen },
+          }
+        : {}),
+      settings: {
+        ...initialSettingsState,
+        disabledKinds: Array.isArray(savedSettings?.disabledKinds)
+          ? savedSettings.disabledKinds
+          : [],
+      },
+      trash: {
+        ...initialTrashState,
+        entries: trashEntries,
+      },
+    },
   });
   persist(store);
+  persistSlice(store, SETTINGS_KEY, (s) => s.settings.disabledKinds, (s) => ({
+    disabledKinds: s.settings.disabledKinds,
+  }));
+  persistSlice(store, TRASH_KEY, (s) => s.trash.entries, (s) => s.trash.entries);
   return { store, isFirstRun: !saved };
 }
 
@@ -110,6 +143,31 @@ function persist(store: { getState(): RootState; subscribe(cb: () => void): () =
         sidebarOpen: s.ui.sidebarOpen,
       };
       void storage.setMeta(WORKSPACE_KEY, payload);
+    }, 250);
+  });
+}
+
+/**
+ * Writes one slice back under its own meta key whenever `pick` changes
+ * (by reference), debounced. Honors {@link suspendPersist}.
+ */
+function persistSlice(
+  store: { getState(): RootState; subscribe(cb: () => void): () => void },
+  key: string,
+  pick: (s: RootState) => unknown,
+  payload: (s: RootState) => unknown,
+) {
+  let last = pick(store.getState());
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  store.subscribe(() => {
+    if (persistSuspended) return;
+    const next = pick(store.getState());
+    if (next === last) return;
+    last = next;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (persistSuspended) return;
+      void storage.setMeta(key, payload(store.getState()));
     }, 250);
   });
 }

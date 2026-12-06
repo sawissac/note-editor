@@ -4,11 +4,10 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from "vite";
-import { VitePWA } from "vite-plugin-pwa";
 
 const APP_NAME = "Bento";
 const APP_DESCRIPTION =
-  "Write Markdown notes and edit Word, Excel, PDF and CSV files right in your browser. Kanban, calendar, SQL and more. Free, offline, no account.";
+  "Write Markdown notes and edit Word, Excel, PDF and CSV files right in your browser. Kanban, calendar, SQL and more. Free, local-first, no account.";
 
 /** Date the site content last changed (last commit), never "now" — a build
  * date would mark the sitemap as changed on every deploy. */
@@ -21,40 +20,6 @@ function lastModified(): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-/**
- * Offline support: a Workbox service worker (`src/sw.ts`) precaches the
- * whole build (app shell, every lazy editor chunk, Monaco workers, SQLite +
- * PDFium wasm), so any editor opens offline even if it was never visited
- * online.
- *
- * - Manifest stays hand-written in public/manifest.webmanifest.
- * - `injectManifest`: our own worker, so it can post install progress to
- *   open tabs — the status bar shows "Downloading update 42%".
- * - registerType "prompt": a new version installs in the background and
- *   waits. The status bar then shows an "Update" button (UpdateButton.tsx,
- *   which registers the worker itself — hence `injectRegister: false`);
- *   clicking it saves open editors and reloads every tab onto the new
- *   build. Ignored, it takes over on the next launch as before, so an open
- *   editor is never reloaded under the user mid-edit.
- * - Runtime caching (Google Fonts, jsDelivr) lives in `src/sw.ts`.
- */
-function bentoPwa(): Plugin[] {
-  return VitePWA({
-    strategies: "injectManifest",
-    srcDir: "src",
-    filename: "sw.ts",
-    registerType: "prompt",
-    injectRegister: false,
-    manifest: false,
-    includeAssets: ["favicon.ico", "icon.svg", "apple-touch-icon.png", "manifest.webmanifest"],
-    injectManifest: {
-      globPatterns: ["**/*.{js,mjs,css,html,wasm,svg,png,ico,woff,woff2,ttf,json,webmanifest}"],
-      // Monaco's TS worker and PDFium wasm are several MB each.
-      maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
-    },
-  });
 }
 
 /**
@@ -110,7 +75,7 @@ function bentoSeo(siteUrl: string | undefined, indexable: boolean): Plugin {
           "Kanban boards and calendars",
           "SQL on in-browser SQLite",
           "Regex tester, diff, JSON / YAML / TOML tools",
-          "Offline, local-first storage",
+          "Local-first storage in the browser",
         ],
       };
       tags.push({
@@ -221,7 +186,6 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       bentoSeo(siteUrl, indexable),
       nonBlockingEntryCss(),
-      bentoPwa(),
       bentoPreviewApi(),
     ],
     resolve: {

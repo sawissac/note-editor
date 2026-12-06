@@ -8,10 +8,10 @@
   .tab-bar {
     @apply border-app-border bg-app-sidebar flex h-9 shrink-0 items-stretch border-b pointer-coarse:h-11;
   }
-  .tab-bar__sidebar-button {
+  .tab-bar__home-button {
     @apply text-app-dim hover:text-app-accent my-0.5 ml-1 self-center;
   }
-  .tab-bar__sidebar-icon {
+  .tab-bar__home-icon {
     @apply size-4 pointer-coarse:size-5;
   }
   .tab-bar__body {

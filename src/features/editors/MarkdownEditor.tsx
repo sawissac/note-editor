@@ -25,6 +25,11 @@ import { ImageDialog } from "@/features/editors/ImageDialog";
 import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
 import { MarkdownToolbar } from "@/features/editors/MarkdownToolbar";
 import { MATH_BLOCK_DESCRIPTOR } from "@/features/editors/MathBlockEditor";
+import { noteLinkPlugin } from "@/features/editors/note-link-plugin";
+import { isWorkspaceHref, resolveHref } from "@/lib/note-links";
+import { openFile } from "@/store/actions";
+import { useAppDispatch, useAppStore } from "@/store";
+import { uiActions } from "@/store/ui-slice";
 import { cn } from "@/lib/cn";
 
 const CODE_LANGUAGES = {
@@ -73,6 +78,7 @@ export function MarkdownEditor({
   const editorRef = React.useRef<MDXEditorMethods>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const ready = useEditableReady(rootRef);
+  useWorkspaceLinkClicks(rootRef);
   const plugins = React.useMemo(
     () => [
       headingsPlugin(),
@@ -92,6 +98,7 @@ export function MarkdownEditor({
       codeMirrorPlugin({ codeBlockLanguages: CODE_LANGUAGES }),
       diffSourcePlugin({ viewMode: "rich-text", diffMarkdown: markdown }),
       markdownShortcutPlugin(),
+      noteLinkPlugin(),
       toolbarPlugin({
         toolbarClassName: "md-toolbar",
         // Our own controls, portalled into the pane's file bar.
@@ -148,6 +155,44 @@ export function MarkdownEditor({
       </AnimatePresence>
     </div>
   );
+}
+
+/**
+ * Links to workspace files (`/notes/plan.md`, see `@/lib/note-links`) open
+ * the file instead of navigating: ⌘/Ctrl-click in the text (a plain click
+ * places the caret), or the link popover's open button. A link whose file
+ * is gone says so in the explorer footer.
+ */
+function useWorkspaceLinkClicks(rootRef: React.RefObject<HTMLDivElement | null>) {
+  const dispatch = useAppDispatch();
+  const store = useAppStore();
+  React.useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const anchor = target?.closest("a");
+      const href = anchor?.getAttribute("href");
+      if (!anchor || !isWorkspaceHref(href)) return;
+      const inText = rootRef.current?.contains(anchor) ?? false;
+      const inPopover = !!anchor.closest(".mdxeditor-popup-container");
+      if (!inPopover && !inText) return;
+      // In the text a plain click edits; only ⌘/Ctrl-click follows.
+      if (inText && !(e.metaKey || e.ctrlKey)) return;
+      e.preventDefault();
+      // Two notes side by side both listen: one opens the file.
+      e.stopImmediatePropagation();
+      const node = resolveHref(store.getState().fs.nodes, href!);
+      if (node?.type === "file") dispatch(openFile(node.id));
+      else {
+        dispatch(
+          uiActions.explorerNoticeSet(
+            `Link target not found: ${decodeURIComponent(href!)}`,
+          ),
+        );
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [rootRef, dispatch, store]);
 }
 
 /** Safety net: never leave the skeleton up if the editable never appears. */

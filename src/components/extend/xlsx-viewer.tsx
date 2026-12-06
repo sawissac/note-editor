@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
-import { ScrollRow } from "@/components/scroll-row"
+import { FileBarSlot } from "@/features/editors/file-bar-slot"
 import {
   useXlsxViewer,
   useXlsxViewerController,
@@ -877,9 +877,14 @@ function WorkbookToolbar({
     setZoomScale(100)
   }, [setZoomScale, workbookIdentity])
   return (
-    <ScrollRow className="min-h-12 border-b bg-background px-3 py-2" contentClassName="gap-2" align="end" label="toolbar" testId="xlsx-viewer-toolbar">
+    // Merged into the app's file bar when shown in a pane; its own row
+    // anywhere else.
+    <FileBarSlot
+      className="flex min-h-12 items-center justify-end gap-2 overflow-x-auto overflow-y-hidden border-b bg-background px-3 py-2"
+      data-testid="xlsx-viewer-toolbar"
+    >
       <TooltipProvider>
-        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+        <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
           <ToolbarGroups separators={[Separator]}>
           <div className="flex flex-none items-center gap-1">
             <ToolbarTooltip label="Zoom out">
@@ -966,7 +971,7 @@ function WorkbookToolbar({
           </ToolbarGroups>
         </div>
       </TooltipProvider>
-    </ScrollRow>
+    </FileBarSlot>
   )
 }
 function WorkbookStandaloneToolbar({
@@ -979,9 +984,14 @@ function WorkbookStandaloneToolbar({
   toolbarActions?: React.ReactNode
 }) {
   return (
-    <ScrollRow className="min-h-12 border-b bg-background px-3 py-2" contentClassName="gap-2" align="end" label="toolbar" testId="xlsx-viewer-toolbar">
+    // Merged into the app's file bar when shown in a pane; its own row
+    // anywhere else.
+    <FileBarSlot
+      className="flex min-h-12 items-center justify-end gap-2 overflow-x-auto overflow-y-hidden border-b bg-background px-3 py-2"
+      data-testid="xlsx-viewer-toolbar"
+    >
       <TooltipProvider>
-        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+        <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
           <ToolbarGroups separators={[Separator]}>
           {toolbarActions ? <>{toolbarActions}</> : null}
           {showUploadButton ? (
@@ -1002,7 +1012,7 @@ function WorkbookStandaloneToolbar({
           </ToolbarGroups>
         </div>
       </TooltipProvider>
-    </ScrollRow>
+    </FileBarSlot>
   )
 }
 type WorkbookSheetTab = {

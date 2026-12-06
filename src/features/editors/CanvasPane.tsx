@@ -15,6 +15,7 @@ import {
   IconLine,
   IconMinus,
   IconPencil,
+  IconPhoto,
   IconPhotoDown,
   IconPlus,
   IconPointer,
@@ -38,6 +39,7 @@ import {
   type CanvasTool,
   type CanvasView,
   fontSizeFor,
+  type ImageShape,
   MAX_SCALE,
   MIN_SCALE,
   newShapeId,
@@ -47,6 +49,7 @@ import {
   STROKE_WIDTHS,
   type TextShape,
 } from "@/lib/canvas-doc";
+import { loadCanvasImage, readCanvasPicture } from "@/lib/canvas-image";
 import { cn } from "@/lib/cn";
 import { baseNameLength } from "@/lib/file-types";
 import { downloadFile } from "@/lib/storage";
@@ -91,6 +94,10 @@ const HISTORY_LIMIT = 100;
 const FONT_FAMILY = "Inter, system-ui, sans-serif";
 /** A click (no drag) with a box tool drops a shape this size. */
 const DEFAULT_BOX = { width: 160, height: 100 };
+/** A placed picture takes at most this share of the visible board. */
+const IMAGE_FIT = 0.6;
+/** Pictures placed together are offset by this much (board units). */
+const IMAGE_CASCADE = 24;
 
 type History = { past: CanvasShape[][]; future: CanvasShape[][] };
 type TextEdit = { id: string; value: string; isNew: boolean };
@@ -182,12 +189,31 @@ function buildNode(shape: CanvasShape, isDark: boolean): Konva.Shape {
         lineHeight: 1.25,
         fill: color,
       });
+    case "image": {
+      const node = new Konva.Image({
+        ...common,
+        image: undefined,
+        width: shape.width,
+        height: shape.height,
+      });
+      loadCanvasImage(shape.src, (img) => {
+        node.image(img);
+        node.getLayer()?.batchDraw();
+      });
+      return node;
+    }
   }
 }
 
+/** Image files in a drop or a paste. */
+const imageFiles = (list: DataTransfer | null) =>
+  Array.from(list?.files ?? []).filter((f) => f.type.startsWith("image/"));
+
 /**
  * `.canvas` files: a freeform whiteboard drawn with Konva — pen, boxes,
- * ellipses, lines, arrows and text on an endless board. Pan with the hand
+ * ellipses, lines, arrows, text and pictures on an endless board. Pictures
+ * come from the Image button (I), a paste or a file dropped on the board,
+ * and are embedded in the file. Pan with the hand
  * tool, Space-drag, the wheel or two fingers; zoom with ⌘/Ctrl-wheel or a
  * pinch. Edits autosave; ⌘/Ctrl+Z undoes. The board is white in every
  * theme, so "ink" strokes always paint near-black (and PNGs export on white).
@@ -335,8 +361,6 @@ export default function CanvasPane({
     [commit],
   );
 
-  /* ───────────── Konva stage ───────────── */
-
   const hostRef = React.useRef<HTMLDivElement>(null);
   const konvaRef = React.useRef<{
     stage: Konva.Stage;
@@ -344,6 +368,66 @@ export default function CanvasPane({
     overlay: Konva.Layer;
     transformer: Konva.Transformer;
   } | null>(null);
+
+  /* ───────────── Pictures ───────────── */
+
+  const fileRef = React.useRef<HTMLInputElement>(null);
+
+  /**
+   * Places `files` (images only) on the board — centred on the screen point
+   * `at` (default: the middle of the view), each scaled to fit the view —
+   * and selects them.
+   */
+  const addImages = React.useCallback(
+    async (files: File[], at?: { x: number; y: number }) => {
+      const pictures = (
+        await Promise.all(
+          files.map((f) =>
+            readCanvasPicture(f).catch((error: unknown) => {
+              console.warn("Canvas: could not add picture", f.name, error);
+              return null;
+            }),
+          ),
+        )
+      ).filter((p) => p !== null);
+      const stage = konvaRef.current?.stage;
+      if (!pictures.length || !stage) return;
+      const v = viewRef.current;
+      const point = at ?? { x: stage.width() / 2, y: stage.height() / 2 };
+      const centre = {
+        x: (point.x - v.x) / v.scale,
+        y: (point.y - v.y) / v.scale,
+      };
+      const maxW = (stage.width() / v.scale) * IMAGE_FIT;
+      const maxH = (stage.height() / v.scale) * IMAGE_FIT;
+      const added: ImageShape[] = pictures.map((pic, i) => {
+        const fit = Math.min(1, maxW / pic.width, maxH / pic.height);
+        const width = pic.width * fit;
+        const height = pic.height * fit;
+        return {
+          id: newShapeId(),
+          type: "image",
+          x: centre.x - width / 2 + i * IMAGE_CASCADE,
+          y: centre.y - height / 2 + i * IMAGE_CASCADE,
+          rotation: 0,
+          scaleX: 1,
+          scaleY: 1,
+          color: CANVAS_COLORS[0],
+          strokeWidth: 0,
+          src: pic.src,
+          width,
+          height,
+        };
+      });
+      commit([...shapesRef.current, ...added]);
+      setTool("select");
+      setSelected(added.map((s) => s.id));
+      hostRef.current?.focus({ preventScroll: true });
+    },
+    [commit],
+  );
+
+  /* ───────────── Konva stage ───────────── */
 
   const applyView = React.useCallback((next: CanvasView) => {
     viewRef.current = next;
@@ -956,7 +1040,7 @@ export default function CanvasPane({
     if (!selected.length) return;
     const patches = new Map<string, Partial<CanvasShape>>();
     for (const shape of shapesRef.current) {
-      if (!selected.includes(shape.id)) continue;
+      if (!selected.includes(shape.id) || shape.type === "image") continue;
       const p: Record<string, unknown> = { ...patch };
       if (
         "fill" in patch &&
@@ -1053,6 +1137,9 @@ export default function CanvasPane({
         reorderSelected(key === "]" ? "front" : "back");
       } else if (key === "escape") {
         setSelected([]);
+      } else if (!mod && !e.altKey && key === "i") {
+        e.preventDefault();
+        fileRef.current?.click();
       } else if (!mod && !e.altKey && TOOL_BY_KEY.has(key)) {
         chooseTool(TOOL_BY_KEY.get(key)!);
       }
@@ -1068,6 +1155,49 @@ export default function CanvasPane({
     chooseTool,
     parseError,
   ]);
+
+  // Pasting a picture (a screenshot, a copied image) while the board has
+  // focus places it in the middle of the view.
+  React.useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const host = hostRef.current;
+      if (!host || parseError || !boardHasFocus(host)) return;
+      const files = imageFiles(e.clipboardData);
+      if (!files.length) return;
+      e.preventDefault();
+      void addImages(files);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [addImages, parseError]);
+
+  // Image files dragged in from the computer drop where they are released.
+  const [dropping, setDropping] = React.useState(false);
+  const hasFiles = (e: React.DragEvent) =>
+    e.dataTransfer.types.includes("Files");
+  const onDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    if (!dropping) setDropping(true);
+  };
+  const onDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setDropping(false);
+    }
+  };
+  const onDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    setDropping(false);
+    const files = imageFiles(e.dataTransfer);
+    if (!files.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = hostRef.current?.getBoundingClientRect();
+    void addImages(
+      files,
+      rect ? { x: e.clientX - rect.left, y: e.clientY - rect.top } : undefined,
+    );
+  };
 
   /* ───────────── Render ───────────── */
 
@@ -1106,7 +1236,9 @@ export default function CanvasPane({
   // The style panel shows the selection's look when there is one, else the
   // style the next shape will be drawn with.
   const selectedShapes = shapes.filter((s) => selected.includes(s.id));
-  const lead = selectedShapes[0];
+  // Pictures have no colour or stroke; only the other shapes set the panel.
+  const styledShapes = selectedShapes.filter((s) => s.type !== "image");
+  const lead = styledShapes[0];
   const isBox = (s: CanvasShape) => s.type === "rect" || s.type === "ellipse";
   const shownColor = lead ? lead.color : color;
   const shownWidth = lead ? lead.strokeWidth : strokeWidth;
@@ -1114,11 +1246,18 @@ export default function CanvasPane({
     lead && isBox(lead) ? (lead as { fill: boolean }).fill : fill;
   const showStyles =
     !editing && (DRAWING_TOOLS.has(tool) || selectedShapes.length > 0);
+  const showPaint = DRAWING_TOOLS.has(tool) || styledShapes.length > 0;
   const showFill =
     tool === "rect" || tool === "ellipse" || selectedShapes.some(isBox);
 
   return (
-    <div data-testid="canvas-pane" className="canvas-pane">
+    <div
+      data-testid="canvas-pane"
+      className={cn("canvas-pane", dropping && "canvas-pane--dropping")}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
       <div
         ref={hostRef}
         tabIndex={0}
@@ -1140,12 +1279,14 @@ export default function CanvasPane({
               { keys: "P", label: "Draw" },
               { keys: "R", label: "Box" },
               { keys: "T", label: "Text" },
+              { keys: "I", label: "Image" },
               { icon: IconHandMove, label: "Scroll to pan" },
               { icon: IconZoomIn, label: "⌘/Ctrl + scroll to zoom" },
             ]}
           >
-            Sketch, box out a plan or jot notes with the tools above. Everything
-            you place is saved into this file as you go.
+            Sketch, box out a plan or jot notes with the tools above — or drop,
+            paste or upload a picture. Everything you place is saved into this
+            file as you go.
           </EmptyState>
         </div>
       ) : null}
@@ -1186,6 +1327,33 @@ export default function CanvasPane({
             })}
           </React.Fragment>
         ))}
+        <span aria-hidden className="canvas-pane__divider" />
+        <button
+          type="button"
+          data-testid="canvas-pane-image-button"
+          aria-label="Add image"
+          title="Add image — I (or paste / drop one)"
+          className="canvas-pane__tool"
+          onClick={() => fileRef.current?.click()}
+        >
+          <IconPhoto aria-hidden className="canvas-pane__icon" />
+          <span aria-hidden className="canvas-pane__key">
+            I
+          </span>
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          data-testid="canvas-pane-image-input"
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            if (files.length) void addImages(files);
+          }}
+        />
       </div>
 
       {/* ── Style: left edge, only while it applies ── */}
@@ -1197,60 +1365,64 @@ export default function CanvasPane({
           data-testid="canvas-pane-style-toolbar"
           className="canvas-pane__island canvas-pane__island--style"
         >
-          <section className="canvas-pane__section">
-            <h3 className="canvas-pane__label">Colour</h3>
-            <div className="canvas-pane__swatches">
-              {CANVAS_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  data-testid={`canvas-pane-color-${c.replace("#", "")}-button`}
-                  aria-label={c === "ink" ? "Ink" : c}
-                  title={c === "ink" ? "Ink (follows the theme)" : c}
-                  aria-pressed={shownColor === c}
-                  className={cn(
-                    "canvas-pane__swatch",
-                    shownColor === c && "canvas-pane__swatch--active",
-                  )}
-                  style={{ background: paintColor(c, isDark) }}
-                  onClick={() => {
-                    setColor(c);
-                    restyle({ color: c });
-                  }}
-                />
-              ))}
-            </div>
-          </section>
+          {showPaint ? (
+            <>
+              <section className="canvas-pane__section">
+                <h3 className="canvas-pane__label">Colour</h3>
+                <div className="canvas-pane__swatches">
+                  {CANVAS_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      data-testid={`canvas-pane-color-${c.replace("#", "")}-button`}
+                      aria-label={c === "ink" ? "Ink" : c}
+                      title={c === "ink" ? "Ink (follows the theme)" : c}
+                      aria-pressed={shownColor === c}
+                      className={cn(
+                        "canvas-pane__swatch",
+                        shownColor === c && "canvas-pane__swatch--active",
+                      )}
+                      style={{ background: paintColor(c, isDark) }}
+                      onClick={() => {
+                        setColor(c);
+                        restyle({ color: c });
+                      }}
+                    />
+                  ))}
+                </div>
+              </section>
 
-          <section className="canvas-pane__section">
-            <h3 className="canvas-pane__label">Stroke</h3>
-            <div className="canvas-pane__segmented">
-              {STROKE_WIDTHS.map((w) => (
-                <button
-                  key={w.id}
-                  type="button"
-                  data-testid={`canvas-pane-width-${w.id}-button`}
-                  aria-label={w.label}
-                  title={w.label}
-                  aria-pressed={shownWidth === w.width}
-                  className={cn(
-                    "canvas-pane__option",
-                    shownWidth === w.width && "canvas-pane__option--active",
-                  )}
-                  onClick={() => {
-                    setStrokeWidth(w.width);
-                    restyle({ strokeWidth: w.width });
-                  }}
-                >
-                  <span
-                    aria-hidden
-                    className="canvas-pane__width-mark"
-                    style={{ height: Math.max(2, w.width - 1) }}
-                  />
-                </button>
-              ))}
-            </div>
-          </section>
+              <section className="canvas-pane__section">
+                <h3 className="canvas-pane__label">Stroke</h3>
+                <div className="canvas-pane__segmented">
+                  {STROKE_WIDTHS.map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      data-testid={`canvas-pane-width-${w.id}-button`}
+                      aria-label={w.label}
+                      title={w.label}
+                      aria-pressed={shownWidth === w.width}
+                      className={cn(
+                        "canvas-pane__option",
+                        shownWidth === w.width && "canvas-pane__option--active",
+                      )}
+                      onClick={() => {
+                        setStrokeWidth(w.width);
+                        restyle({ strokeWidth: w.width });
+                      }}
+                    >
+                      <span
+                        aria-hidden
+                        className="canvas-pane__width-mark"
+                        style={{ height: Math.max(2, w.width - 1) }}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </>
+          ) : null}
 
           {showFill ? (
             <section className="canvas-pane__section">

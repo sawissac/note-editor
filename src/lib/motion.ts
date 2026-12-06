@@ -42,3 +42,16 @@ export const glide: Transition = {
   damping: 42,
   mass: 0.8,
 };
+
+/** Expo-out: fast start, long soft landing — for big, whole-screen moves. */
+export const EASE_SMOOTH = [0.16, 1, 0.3, 1] as const;
+
+/**
+ * Whole-screen mode switches (workbench ⇄ Home): long enough to read as a
+ * camera move, eased so it never feels like it lingers. Transform + opacity
+ * only, so it stays on the compositor.
+ */
+export const zoom: Transition = {
+  duration: 0.48,
+  ease: EASE_SMOOTH,
+};

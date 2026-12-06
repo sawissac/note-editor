@@ -9,6 +9,7 @@ import {
   IconFilePlus,
   IconFolderPlus,
   IconHierarchy2,
+  IconHistory,
   IconAlertTriangle,
   IconPencil,
   IconSearch,
@@ -47,6 +48,7 @@ import {
   baseNameLength,
   downloadTarget,
   type FileKind,
+  isVersioned,
   KIND_LABEL,
   kindOf,
 } from "@/lib/file-types";
@@ -77,13 +79,15 @@ import { ScrollRow } from "@/components/scroll-row";
 import { AskAiSelection } from "@/features/editors/AskAiSelection";
 import type { AskAiRequest } from "@/lib/ask-ai";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
-import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
 import { PaneSkeleton } from "@/features/editors/PaneSkeleton";
+import { renderPane } from "@/features/editors/pane-registry";
+import { KIND_IDS, kindDef } from "@/lib/kind-registry";
 import {
   type PaneProps,
   PaneFocusProvider,
 } from "@/features/editors/pane-context";
 import { SplitDropOverlay } from "@/features/editors/split-drop";
+import { useSnapshotCapture } from "@/features/home/use-snapshot-capture";
 import {
   ResizableGroup,
   ResizableHandle,
@@ -99,64 +103,12 @@ import {
   useFileContent,
 } from "@/features/editors/use-file-content";
 
-// MDXEditor is the heaviest editor — keep it out of the entry chunk so the
-// app shell paints first (LCP); it loads under the pane's Suspense.
-const MarkdownEditor = React.lazy(() =>
-  import("@/features/editors/MarkdownEditor").then((m) => ({
-    default: m.MarkdownEditor,
-  })),
-);
-const PdfPane = React.lazy(() => import("@/features/editors/PdfPane"));
 const AskAiPanel = React.lazy(() => import("@/features/editors/AskAiPanel"));
-const DocxPane = React.lazy(() => import("@/features/editors/DocxPane"));
-const XlsxPane = React.lazy(() => import("@/features/editors/XlsxPane"));
-const CsvPane = React.lazy(() => import("@/features/editors/CsvPane"));
-const SchemaPane = React.lazy(() => import("@/features/editors/SchemaPane"));
-const MermaidPane = React.lazy(() => import("@/features/editors/MermaidPane"));
-const CalendarPane = React.lazy(
-  () => import("@/features/editors/CalendarPane"),
-);
-const KanbanPane = React.lazy(() => import("@/features/editors/KanbanPane"));
-const DataPane = React.lazy(() => import("@/features/editors/DataPane"));
-const SqlPane = React.lazy(() => import("@/features/editors/SqlPane"));
-const EnvPane = React.lazy(() => import("@/features/editors/EnvPane"));
-const RegexPane = React.lazy(() => import("@/features/editors/RegexPane"));
-// math.js only loads with a `.math` file.
-const MathPane = React.lazy(() => import("@/features/editors/MathPane"));
-const DiffPane = React.lazy(() => import("@/features/editors/DiffPane"));
-const LinkPane = React.lazy(
-  () => import("@/features/editors/LinkPane"),
-);
-const LoggerPane = React.lazy(() => import("@/features/editors/LoggerPane"));
-const TspPane = React.lazy(() => import("@/features/editors/TspPane"));
-const QrPane = React.lazy(() => import("@/features/editors/QrPane"));
-const ColorPane = React.lazy(() => import("@/features/editors/ColorPane"));
-const ThemePane = React.lazy(() => import("@/features/editors/ThemePane"));
-const TimerPane = React.lazy(() => import("@/features/editors/TimerPane"));
-const RandomPane = React.lazy(() => import("@/features/editors/RandomPane"));
-const BookmarkPane = React.lazy(
-  () => import("@/features/editors/BookmarkPane"),
-);
-// Konva (the slide canvas) only loads with a `.pptx` file.
-const PptxPane = React.lazy(() => import("@/features/editors/PptxPane"));
-const ChatPane = React.lazy(() => import("@/features/editors/ChatPane"));
-const CanvasPane = React.lazy(() => import("@/features/editors/CanvasPane"));
-const ImagePane = React.lazy(() => import("@/features/editors/ImagePane"));
-// d3 only loads with the app.info / app.state panes.
-const AppInfoPane = React.lazy(() => import("@/features/editors/AppInfoPane"));
-const AppStatePane = React.lazy(
-  () => import("@/features/editors/AppStatePane"),
-);
 
-/** Kinds with both an editor and a viewer. */
-const HAS_MODES: ReadonlySet<FileKind> = new Set([
-  "pdf",
-  "xlsx",
-  "csv",
-  "schema",
-  "mermaid",
-  "random",
-]);
+/** Kinds with both an editor and a viewer (see `modes` in the registry). */
+const HAS_MODES: ReadonlySet<FileKind> = new Set(
+  KIND_IDS.filter((kind) => kindDef(kind).modes),
+);
 /**
  * Kinds whose bytes come from the editor on demand (autosaved through
  * `useBinaryAutosave`). They remount per mode and re-read the stored bytes.
@@ -164,9 +116,7 @@ const HAS_MODES: ReadonlySet<FileKind> = new Set([
 const BINARY_EDITORS: ReadonlySet<FileKind> = new Set(["pdf", "docx", "xlsx"]);
 
 function defaultMode(kind: FileKind): TabMode {
-  return kind === "csv" || kind === "schema" || kind === "mermaid"
-    ? "view"
-    : "edit";
+  return kindDef(kind).modes ?? "edit";
 }
 
 /**
@@ -621,6 +571,8 @@ function FilePane({
       dispatch(uiActions.focusRequested(null));
     }
   }, [focusRequested, state.status, dispatch]);
+  // Keeps this file's Home card picture current.
+  useSnapshotCapture(id, name, bodyRef, state.status === "ready");
   const isDark = !useActiveTheme().isLight;
   const saveRef = React.useRef<(() => Promise<void> | void) | null>(null);
   // Where an editor's own top bar is merged into the file bar.
@@ -695,112 +647,7 @@ function FilePane({
       autoFocus: focusOnMount || focusRequested,
       registerSave,
     };
-    switch (kind) {
-      case "markdown":
-        body = <MarkdownPane {...props} />;
-        break;
-      case "text":
-        body = <TextPane {...props} />;
-        break;
-      case "pdf":
-        body = <PdfPane {...props} mode={mode} />;
-        break;
-      case "docx":
-        body = <DocxPane {...props} />;
-        break;
-      case "xlsx":
-        body = <XlsxPane {...props} mode={mode} />;
-        break;
-      case "csv":
-        body = <CsvPane {...props} mode={mode} />;
-        break;
-      case "schema":
-        body = <SchemaPane {...props} mode={mode} />;
-        break;
-      case "mermaid":
-        body = <MermaidPane {...props} mode={mode} />;
-        break;
-      case "calendar":
-        body = <CalendarPane {...props} />;
-        break;
-      case "kanban":
-        body = <KanbanPane {...props} />;
-        break;
-      case "json":
-      case "yaml":
-      case "toml":
-        body = <DataPane {...props} kind={kind} />;
-        break;
-      case "sql":
-        body = <SqlPane {...props} />;
-        break;
-      case "tsp":
-        body = <TspPane {...props} />;
-        break;
-      case "env":
-        body = <EnvPane {...props} />;
-        break;
-      case "apikeys":
-        // `.gemini` / `.openrouter`: plain JSON — `{ "name": "api-key" }`.
-        // No syntax-error badge.
-        body = <DataPane {...props} kind="json" showStatus={false} />;
-        break;
-      case "prompt":
-        // `{ "name": "system prompt" }` — chats pick one by name.
-        body = <DataPane {...props} kind="json" showStatus={false} />;
-        break;
-      case "regex":
-        body = <RegexPane {...props} />;
-        break;
-      case "math":
-        body = <MathPane {...props} />;
-        break;
-      case "diff":
-        body = <DiffPane {...props} />;
-        break;
-      case "link":
-        body = <LinkPane {...props} />;
-        break;
-      case "logger":
-        body = <LoggerPane {...props} />;
-        break;
-      case "qr":
-        body = <QrPane {...props} />;
-        break;
-      case "color":
-        body = <ColorPane {...props} />;
-        break;
-      case "theme":
-        body = <ThemePane {...props} />;
-        break;
-      case "timer":
-        body = <TimerPane {...props} />;
-        break;
-      case "random":
-        body = <RandomPane {...props} mode={mode} />;
-        break;
-      case "bookmark":
-        body = <BookmarkPane {...props} />;
-        break;
-      case "pptx":
-        body = <PptxPane {...props} />;
-        break;
-      case "chat":
-        body = <ChatPane {...props} />;
-        break;
-      case "canvas":
-        body = <CanvasPane {...props} />;
-        break;
-      case "appinfo":
-        body = <AppInfoPane {...props} />;
-        break;
-      case "appstate":
-        body = <AppStatePane {...props} />;
-        break;
-      case "image":
-        body = <ImagePane {...props} />;
-        break;
-    }
+    body = renderPane(kind, { ...props, mode });
   }
 
   return (
@@ -866,86 +713,28 @@ function FilePane({
             </PaneFocusProvider>
           </FileBarSlotProvider>
         </ErrorBoundary>
-        {/* Chats take references themselves; every other editor can send
-            selected text to one. */}
-        {kind === "chat" ? null : (
-          <AskAiSelection containerRef={bodyRef} onAsk={setAskAi} />
-        )}
-        {askAi ? (
-          <React.Suspense fallback={null}>
-            <AskAiPanel
-              key={askAi.context.length + askAi.where}
-              fileId={id}
-              fileName={name}
-              request={askAi}
-              paneRect={bodyRef.current?.getBoundingClientRect()}
-              onClose={() => setAskAi(null)}
-            />
-          </React.Suspense>
-        ) : null}
+        {/* Floating Ask AI chrome is left out of Home snapshots. */}
+        <div data-snapshot-skip className="contents">
+          {/* Chats take references themselves; every other editor can send
+              selected text to one. */}
+          {kind === "chat" ? null : (
+            <AskAiSelection containerRef={bodyRef} onAsk={setAskAi} />
+          )}
+          {askAi ? (
+            <React.Suspense fallback={null}>
+              <AskAiPanel
+                key={askAi.context.length + askAi.where}
+                fileId={id}
+                fileName={name}
+                request={askAi}
+                paneRect={bodyRef.current?.getBoundingClientRect()}
+                onClose={() => setAskAi(null)}
+              />
+            </React.Suspense>
+          ) : null}
+        </div>
       </div>
     </m.section>
-  );
-}
-
-function MarkdownPane({
-  id,
-  content,
-  isDark,
-  autoFocus,
-  registerSave,
-}: PaneProps) {
-  const dispatch = useAppDispatch();
-  const latest = React.useRef(typeof content === "string" ? content : "");
-  // Read once at mount — MDXEditor only honours autoFocus on its first render.
-  const [focusOnMount] = React.useState(autoFocus);
-  const save = useDebouncedSave(
-    (value) => void dispatch(saveContent(id, value)),
-  );
-  useSaveHandler(registerSave, () => dispatch(saveContent(id, latest.current)));
-
-  return (
-    // Own boundary: an editor-shaped skeleton while MDXEditor (~400 kB)
-    // loads, instead of flashing the note's raw Markdown source.
-    <React.Suspense fallback={<MarkdownSkeleton />}>
-      <MarkdownEditor
-        markdown={latest.current}
-        isDark={isDark}
-        autoFocus={focusOnMount}
-        onChange={(value) => {
-          latest.current = value;
-          save(value);
-        }}
-      />
-    </React.Suspense>
-  );
-}
-
-function TextPane({ id, content, autoFocus, registerSave }: PaneProps) {
-  const dispatch = useAppDispatch();
-  const [text, setText] = React.useState(
-    typeof content === "string" ? content : "",
-  );
-  const save = useDebouncedSave(
-    (value) => void dispatch(saveContent(id, value)),
-  );
-  useSaveHandler(registerSave, () => dispatch(saveContent(id, text)));
-  const [focusOnMount] = React.useState(autoFocus);
-  return (
-    <LazyCodeEditor
-      path={`${id}.txt`}
-      language="plaintext"
-      wordWrap
-      aria-label="Text"
-      data-testid="text-editor"
-      placeholder="Start writing…"
-      autoFocus={focusOnMount}
-      defaultValue={text}
-      onChange={(value) => {
-        setText(value);
-        save(value);
-      }}
-    />
   );
 }
 
@@ -1120,6 +909,25 @@ function PaneToolbar({
             Download {name} to your computer
           </TooltipContent>
         </Tooltip>
+        {isVersioned(name) ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="pane-history-button"
+                aria-label="Version history"
+                className={cn(TOOLBAR_BTN, "w-7 px-0")}
+                onClick={() => dispatch(uiActions.historyOpened(id))}
+              >
+                <IconHistory />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              Version history — compare with or restore an earlier version
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
         {onToggleOrientation ? (
           <Tooltip>
             <TooltipTrigger asChild>

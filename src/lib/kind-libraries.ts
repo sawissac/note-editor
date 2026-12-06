@@ -87,6 +87,7 @@ export const KIND_LIBRARIES: Record<FileKind, Library[]> = {
   canvas: [LIB.konva],
   appinfo: [],
   appstate: [LIB.d3],
+  keymap: [LIB.monaco],
   image: [LIB.imageCrop, LIB.pica, LIB.utif, LIB.gifenc, LIB.heic2any],
   text: [LIB.monaco],
 };

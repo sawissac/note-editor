@@ -22,6 +22,16 @@
       env(safe-area-inset-left);
   }
 
+  /* Holds the workbench and, over it, Home (src/features/home). */
+  .app-shell__stage {
+    @apply relative isolate flex min-h-0 flex-1 flex-col;
+  }
+  /* Scaled as one layer while Home opens / closes (src/App.tsx). */
+  .app-shell__workbench {
+    @apply flex min-h-0 flex-1 flex-col;
+    backface-visibility: hidden;
+  }
+
   .app-drawer {
     @apply fixed inset-0 z-40;
   }

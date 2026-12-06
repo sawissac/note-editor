@@ -10,6 +10,10 @@
   .explorer-footer__icon {
     @apply size-3 shrink-0;
   }
+  /* Short-lived "Copied path" confirmation. */
+  .explorer-footer__item--flash {
+    @apply text-app-success font-description;
+  }
   /* Fills the rest of the footer: warning icon, text, dismiss "×" at the
      far right. */
   .explorer-footer__notice {
@@ -81,7 +85,7 @@
 
 @layer components {
   .tree-row {
-    @apply text-app-text hover:bg-app-hover relative isolate flex h-[26px] cursor-pointer items-center gap-1.5 pr-1 text-[12px] outline-none transition-colors duration-(--motion-duration-fast) select-none pointer-coarse:h-9 pointer-coarse:gap-2 pointer-coarse:text-[13px];
+    @apply text-app-text hover:bg-app-hover relative isolate flex h-[26px] cursor-pointer items-center gap-1.5 pr-1 text-[12px] transition-colors duration-(--motion-duration-fast) outline-none select-none pointer-coarse:h-9 pointer-coarse:gap-2 pointer-coarse:text-[13px];
   }
   .tree-row--selected {
     @apply text-app-bright;
@@ -109,6 +113,141 @@
    * which has no hover. */
   .tree-row__actions {
     @apply opacity-0 group-hover:opacity-100 group-data-selected:opacity-100 pointer-coarse:opacity-100;
+  }
+  /* The characters a search matched in the name. */
+  .tree-row__match {
+    @apply bg-app-accent-faint text-app-accent rounded-xs font-semibold underline decoration-1 underline-offset-2;
+  }
+  /* A closed folder's item count. Gives its place to the hover toolbar,
+   * which sits in the same corner; touch shows the toolbar always. */
+  .tree-row__count {
+    @apply text-app-dim shrink-0 px-1 font-mono text-[10px] tabular-nums group-hover:hidden group-data-selected:hidden pointer-coarse:hidden;
+  }
+}
+
+/* Explorer search bar — BEM block `explorer-search` (ExplorerSearch.tsx).
+ *
+ * Under the header: the filter field, the "search inside files" toggle and
+ * the file-type filter menu, then a one-line summary of what it found. */
+
+@layer components {
+  .explorer-search {
+    @apply border-app-border flex shrink-0 flex-col gap-1 border-b px-2 py-1.5;
+  }
+  .explorer-search__bar {
+    @apply flex items-center gap-0.5;
+  }
+  .explorer-search__summary {
+    @apply text-app-dim truncate px-0.5 font-mono text-[10px];
+  }
+  .explorer-search__kind {
+    @apply min-w-0 flex-1 truncate;
+  }
+  .explorer-search__kind-count {
+    @apply text-app-dim font-mono text-[10px] tabular-nums;
+  }
+  .explorer-search__hint {
+    @apply text-app-dim font-description max-w-56 px-2 py-1 text-[11px];
+  }
+}
+
+/* ── explorer-search × compacto ─────────────────────────────────────────
+ * Unlayered so the compact sizes outrank Input's and Button's own
+ * utilities. */
+.explorer-search__field {
+  @apply h-7 py-0 text-[12px] leading-7 pointer-coarse:h-9 pointer-coarse:leading-9;
+}
+.explorer-search__toggle {
+  @apply text-app-dim hover:text-app-accent relative size-7 pointer-coarse:size-9 [&_svg:not([class*='size-'])]:size-3.5;
+}
+.explorer-search__toggle--pressed {
+  @apply bg-app-accent-faint text-app-accent;
+}
+/* As tall as the window allows; past that only the type list scrolls, so
+   "Search in" stays in view. */
+.explorer-search__menu {
+  @apply flex max-h-(--radix-dropdown-menu-content-available-height) min-w-52 flex-col;
+}
+/* About eight types tall; more scroll. */
+.explorer-search__kinds {
+  @apply max-h-56 min-h-0 flex-1 overflow-y-auto overscroll-contain;
+}
+/* Compact rows, so the long type list stays short. */
+.explorer-search__item {
+  @apply py-1 text-[12px] [&_svg:not([class*='size-'])]:size-3.5;
+}
+/* How many types the filter keeps, on the filter button's corner. */
+.explorer-search__badge {
+  @apply bg-app-accent text-app-on-solid absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 font-mono text-[9px] leading-none;
+}
+
+/* Content search results — BEM block `explorer-results` (ContentResults.tsx).
+ *
+ * Replaces the tree while "search inside files" has a query: each file's
+ * header (fold chevron, icon, name, folder, hit count) and its matching
+ * lines under it. */
+
+@layer components {
+  .explorer-results {
+    @apply min-h-0 flex-1 overflow-y-auto py-1;
+  }
+  .explorer-results__summary {
+    @apply text-app-dim px-3 pt-0.5 pb-1 font-mono text-[10px];
+  }
+  .explorer-results__note {
+    @apply text-app-dim font-description px-3 py-4 text-center text-[11px];
+  }
+  .explorer-results__group {
+    @apply flex flex-col;
+  }
+  .explorer-results__file {
+    @apply text-app-text hover:bg-app-hover focus-visible:bg-app-selected focus-visible:text-app-bright flex h-[26px] w-full cursor-pointer items-center gap-1.5 pr-2 pl-1.5 text-left text-[12px] outline-none select-none pointer-coarse:h-9 pointer-coarse:text-[13px];
+  }
+  .explorer-results__file--active {
+    @apply text-app-bright font-semibold;
+  }
+  .explorer-results__chevron {
+    @apply text-app-dim size-3.5 shrink-0 transition-transform duration-(--motion-duration-fast);
+  }
+  .explorer-results__chevron--open {
+    @apply rotate-90;
+  }
+  .explorer-results__name {
+    @apply min-w-0 shrink truncate;
+  }
+  .explorer-results__path {
+    @apply text-app-dim min-w-0 flex-1 truncate font-mono text-[10px] font-normal;
+  }
+  .explorer-results__count {
+    @apply bg-app-hover text-app-dim ml-auto shrink-0 rounded-full px-1.5 font-mono text-[10px] font-normal tabular-nums;
+  }
+  .explorer-results__hit {
+    @apply text-app-text hover:bg-app-hover focus-visible:bg-app-selected focus-visible:text-app-bright flex min-h-[24px] w-full cursor-pointer items-baseline gap-2 py-1 pr-2 pl-7 text-left text-[11px] outline-none pointer-coarse:min-h-9;
+  }
+  .explorer-results__line {
+    @apply text-app-dim w-6 shrink-0 text-right font-mono text-[10px] tabular-nums;
+  }
+  .explorer-results__snippet {
+    @apply min-w-0 flex-1 truncate font-mono;
+  }
+  .explorer-results__match {
+    @apply bg-app-accent-faint text-app-accent rounded-sm font-semibold;
+  }
+}
+
+/* No filter match — BEM block `explorer-no-matches`.
+ *
+ * Shown in place of the tree when the name / type filter leaves no row. */
+
+@layer components {
+  .explorer-no-matches {
+    @apply flex flex-col items-center gap-1.5 px-4 py-8 text-center;
+  }
+  .explorer-no-matches__title {
+    @apply font-title text-app-bright text-[12px] font-semibold;
+  }
+  .explorer-no-matches__text {
+    @apply font-description text-app-dim mb-1 text-[11px];
   }
 }
 

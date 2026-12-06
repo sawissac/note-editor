@@ -23,6 +23,10 @@
   .canvas-pane__stage--select {
     @apply cursor-default;
   }
+  /* Image files dragged over the board. */
+  .canvas-pane--dropping .canvas-pane__stage {
+    @apply ring-app-accent bg-app-accent/5 ring-2 ring-inset;
+  }
   .canvas-pane__stage--hand {
     @apply cursor-grab active:cursor-grabbing;
   }

@@ -1,5 +1,5 @@
 import type { PdfDocumentObject, PdfEngine } from "@embedpdf/models"
-// Bundled (not CDN) so the service worker precaches it and PDFs open offline.
+// Bundled (not CDN), so PDFs never depend on a third-party host.
 import PDFIUM_WASM_URL from "@embedpdf/pdfium/pdfium.wasm?url"
 
 let sharedEnginePromise: Promise<PdfEngine> | null = null

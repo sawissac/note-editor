@@ -1,5 +1,7 @@
 import {
+  IconClipboardText,
   IconCopy,
+  IconCursorText,
   IconExternalLink,
   IconDownload,
   IconFilePlus,
@@ -35,14 +37,20 @@ import {
   sortChildren,
 } from "@/store/actions";
 import { type FsNode, fsActions } from "@/store/fs-slice";
-import { useAppDispatch, useAppSelector } from "@/store";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
+import { getPath } from "@/store/selectors";
 import { uiActions } from "@/store/ui-slice";
+import { MOD_KEY, useCopyText } from "@/features/explorer/copy-text";
 
 /** Actions for one explorer row, shown on right-click or the row's ⋯ button. */
 export function NodeMenu({ node }: { node: FsNode }) {
   const dispatch = useAppDispatch();
+  const store = useAppStore();
+  const copy = useCopyText();
   const folderId = node.type === "folder" ? node.id : node.parentId;
   const selectedIds = useAppSelector((s) => s.fs.selectedIds);
+  const pathOf = (id: string) =>
+    getPath(store.getState().fs.nodes, id).join("/");
   const convertTargets =
     node.type === "file" ? convertTargetsOf(node.name) : [];
 
@@ -61,6 +69,15 @@ export function NodeMenu({ node }: { node: FsNode }) {
           <IconSelect />
           Select only “{node.name}”
           <ContextMenuShortcut>Esc</ContextMenuShortcut>
+        </ContextMenuItem>
+        <ContextMenuItem
+          data-testid="node-menu-copy-paths-item"
+          onSelect={() =>
+            void copy(selectedIds.map(pathOf).join("\n"), `${count} paths`)
+          }
+        >
+          <IconClipboardText />
+          Copy {count} paths
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem
@@ -118,7 +135,9 @@ export function NodeMenu({ node }: { node: FsNode }) {
         <IconFolderPlus />
         New folder{node.type === "file" ? " here" : ""}
       </ContextMenuItem>
-      <ContextMenuItem onSelect={() => dispatch(uiActions.importOpened(folderId))}>
+      <ContextMenuItem
+        onSelect={() => dispatch(uiActions.importOpened(folderId))}
+      >
         <IconUpload />
         Import files…
       </ContextMenuItem>
@@ -171,6 +190,22 @@ export function NodeMenu({ node }: { node: FsNode }) {
       <ContextMenuItem onSelect={() => void dispatch(duplicateNode(node.id))}>
         <IconCopy />
         Duplicate
+        <ContextMenuShortcut>{MOD_KEY}D</ContextMenuShortcut>
+      </ContextMenuItem>
+      <ContextMenuItem
+        data-testid="node-menu-copy-name-item"
+        onSelect={() => void copy(node.name, "name")}
+      >
+        <IconCursorText />
+        Copy name
+      </ContextMenuItem>
+      <ContextMenuItem
+        data-testid="node-menu-copy-path-item"
+        onSelect={() => void copy(pathOf(node.id), "path")}
+      >
+        <IconClipboardText />
+        Copy path
+        <ContextMenuShortcut>{MOD_KEY}⇧C</ContextMenuShortcut>
       </ContextMenuItem>
       {node.type === "file" ? (
         <ContextMenuItem

@@ -1,0 +1,73 @@
+@reference "../index.css";
+
+/* HistoryDialog — BEM block `history-dialog`
+ * (src/features/workspace/HistoryDialog.tsx).
+ *
+ * Versions on the left, newest first; the picked one's line diff against
+ * the current file on the right. Loaded with the dialog's chunk. */
+
+@layer components {
+  .history-dialog__lead {
+    @apply font-description text-app-dim text-[11px];
+  }
+  .history-dialog__body {
+    @apply min-h-0 p-0;
+  }
+  .history-dialog__columns {
+    @apply grid h-[min(560px,64vh)] min-h-0 grid-cols-[220px_minmax(0,1fr)];
+  }
+  .history-dialog__list {
+    @apply border-app-border flex min-h-0 flex-col gap-0.5 overflow-y-auto border-r p-2;
+  }
+  .history-dialog__item {
+    @apply hover:bg-app-hover focus-visible:ring-app-accent flex w-full flex-col items-start gap-0.5 rounded-md px-2.5 py-1.5 text-left outline-none focus-visible:ring-2;
+  }
+  .history-dialog__item--selected {
+    @apply bg-app-selected hover:bg-app-selected;
+  }
+  .history-dialog__item-time {
+    @apply font-title text-app-bright flex items-center gap-1.5 text-[12px] font-semibold;
+  }
+  .history-dialog__item-meta {
+    @apply text-app-dim font-mono text-[10.5px];
+  }
+  .history-dialog__badge {
+    @apply bg-app-accent-faint text-app-accent rounded px-1 font-mono text-[9.5px] font-semibold uppercase;
+  }
+  .history-dialog__preview {
+    @apply flex min-h-0 min-w-0 flex-col overflow-hidden;
+  }
+  .history-dialog__legend {
+    @apply border-app-border flex shrink-0 gap-3 border-b px-3 py-1.5 font-mono text-[10.5px];
+  }
+  .history-dialog__legend-item--removed {
+    @apply text-app-error;
+  }
+  .history-dialog__legend-item--added {
+    @apply text-app-success;
+  }
+  .history-dialog__diff {
+    @apply text-app-text m-0 min-h-0 flex-1 overflow-auto py-1 font-mono text-[11.5px] leading-[1.55];
+  }
+  .history-dialog__line {
+    @apply block px-3 break-words whitespace-pre-wrap;
+  }
+  .history-dialog__line--added {
+    @apply bg-app-success/10 text-app-bright;
+  }
+  .history-dialog__line--removed {
+    @apply bg-app-error/10 text-app-bright;
+  }
+  .history-dialog__sign {
+    @apply text-app-dim inline-block w-4 select-none;
+  }
+  .history-dialog__fold {
+    @apply text-app-dim block px-3 py-0.5 text-[10.5px] italic;
+  }
+  .history-dialog__empty {
+    @apply font-description text-app-dim flex items-center justify-center gap-2 px-6 py-10 text-center text-[12px];
+  }
+  .history-dialog__empty-icon {
+    @apply size-4 shrink-0;
+  }
+}

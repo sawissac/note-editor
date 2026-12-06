@@ -28,6 +28,7 @@ import {
   IconFileTypeDocx,
   IconFileTypePdf,
   IconFolder,
+  IconKeyboard,
   IconFolderOpen,
   IconGitCompare,
   IconWand,
@@ -75,6 +76,7 @@ const KIND_ICON: Record<FileKind, Icon> = {
   canvas: IconChalkboard,
   appinfo: IconInfoHexagon,
   appstate: IconBinaryTree,
+  keymap: IconKeyboard,
   image: IconPhoto,
   text: IconFileText,
 };
@@ -119,6 +121,7 @@ const KIND_TONE: Record<FileKind, string> = {
   canvas: "text-indigo-500",
   appinfo: "text-sky-700",
   appstate: "text-emerald-700",
+  keymap: "text-slate-700",
   image: "text-pink-600",
   text: "text-slate-500",
 };

@@ -1,3 +1,7 @@
+import * as React from "react";
+
+import type { FileKind } from "@/lib/file-types";
+import { useAppSelector } from "@/store";
 import { createSelector } from "@reduxjs/toolkit";
 
 import type { FsNode } from "@/store/fs-slice";
@@ -135,3 +139,12 @@ export const selectSidebarVisible = (s: RootState) =>
 
 /** Whether the workspace has any file or folder at all. */
 export const selectHasNodes = (s: RootState) => Object.keys(s.fs.nodes).length > 0;
+
+/**
+ * File types switched off in `app.info`, as a set — stable while the
+ * setting is unchanged, so it can feed memoized work.
+ */
+export function useDisabledKinds(): ReadonlySet<FileKind> {
+  const list = useAppSelector((s) => s.settings.disabledKinds);
+  return React.useMemo(() => new Set(list), [list]);
+}

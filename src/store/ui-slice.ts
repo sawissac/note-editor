@@ -14,6 +14,23 @@ export type ChatReference = {
   content: string;
 };
 
+/** What the explorer's search bar matches against. */
+export type ExplorerSearchMode = "name" | "content";
+
+/** The explorer's search bar. Not persisted: a reload starts unfiltered. */
+export type ExplorerSearch = {
+  query: string;
+  mode: ExplorerSearchMode;
+  /** File kinds to keep (`FileKind` values); empty = every kind. */
+  kinds: string[];
+};
+
+export const initialExplorerSearch: ExplorerSearch = {
+  query: "",
+  mode: "name",
+  kinds: [],
+};
+
 export type UiState = {
   sidebarOpen: boolean;
   quickOpen: boolean;
@@ -45,6 +62,33 @@ export type UiState = {
    * (a `.link` run): an open editor re-reads the file. Not persisted.
    */
   contentRevision: Record<string, number>;
+  explorerSearch: ExplorerSearch;
+  /**
+   * Set by ⌘⇧E / the palette: the explorer's search field should take
+   * focus once it is on screen; the field clears it.
+   */
+  explorerSearchFocus: boolean;
+  /**
+   * Brief confirmation in the explorer footer ("Copied path"); the footer
+   * clears it after a moment. Null = none.
+   */
+  explorerFlash: string | null;
+  /**
+   * "Moved to Trash · Undo" after a delete: the trash entry Undo restores.
+   * Null = no toast.
+   */
+  trashToast: { entryId: string; message: string } | null;
+  /** The Trash dialog. */
+  trashOpen: boolean;
+  /** File whose version history dialog is open; null = closed. */
+  historyFileId: string | null;
+  /** The keyboard shortcuts cheat sheet. */
+  shortcutsOpen: boolean;
+  /**
+   * Home mode: the workbench (explorer + editors) steps back and a grid of
+   * file snapshots takes its place. Not persisted.
+   */
+  homeOpen: boolean;
 };
 
 export const initialUiState: UiState = {
@@ -61,6 +105,14 @@ export const initialUiState: UiState = {
   chatReferences: [],
   chatAutoReplyId: null,
   contentRevision: {},
+  explorerSearch: initialExplorerSearch,
+  explorerSearchFocus: false,
+  explorerFlash: null,
+  trashToast: null,
+  trashOpen: false,
+  historyFileId: null,
+  shortcutsOpen: false,
+  homeOpen: false,
 };
 
 const uiSlice = createSlice({
@@ -102,6 +154,26 @@ const uiSlice = createSlice({
     explorerNoticeSet(state, action: PayloadAction<string | null>) {
       state.explorerNotice = action.payload;
     },
+    explorerSearchSet(state, action: PayloadAction<Partial<ExplorerSearch>>) {
+      state.explorerSearch = { ...state.explorerSearch, ...action.payload };
+    },
+    /** Empties the query and the kind filter; the mode stays. */
+    explorerSearchCleared(state) {
+      state.explorerSearch.query = "";
+      state.explorerSearch.kinds = [];
+    },
+    /** Shows the sidebar and asks its search field to take focus. */
+    explorerSearchFocused(state) {
+      state.sidebarOpen = true;
+      state.homeOpen = false;
+      state.explorerSearchFocus = true;
+    },
+    explorerFlashSet(state, action: PayloadAction<string | null>) {
+      state.explorerFlash = action.payload;
+    },
+    explorerSearchFocusHandled(state) {
+      state.explorerSearchFocus = false;
+    },
     chatReferenceAdded(state, action: PayloadAction<ChatReference>) {
       state.chatReferences.push(action.payload);
     },
@@ -130,6 +202,27 @@ const uiSlice = createSlice({
       for (const id of action.payload) {
         state.contentRevision[id] = (state.contentRevision[id] ?? 0) + 1;
       }
+    },
+    trashToastSet(
+      state,
+      action: PayloadAction<UiState["trashToast"]>,
+    ) {
+      state.trashToast = action.payload;
+    },
+    trashOpenSet(state, action: PayloadAction<boolean>) {
+      state.trashOpen = action.payload;
+    },
+    historyOpened(state, action: PayloadAction<string | null>) {
+      state.historyFileId = action.payload;
+    },
+    shortcutsOpenSet(state, action: PayloadAction<boolean>) {
+      state.shortcutsOpen = action.payload;
+    },
+    homeToggled(state) {
+      state.homeOpen = !state.homeOpen;
+    },
+    homeSet(state, action: PayloadAction<boolean>) {
+      state.homeOpen = action.payload;
     },
     focusRequested(state, action: PayloadAction<string | null>) {
       state.focusRequestId = action.payload;

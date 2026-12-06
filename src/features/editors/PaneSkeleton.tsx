@@ -109,6 +109,7 @@ const SHAPES: Record<Exclude<FileKind, "markdown">, Shape> = {
   toml: code,
   apikeys: code,
   prompt: code,
+  keymap: code,
   math: code,
   csv: (mode) => (mode === "view" ? <TableShape /> : code(mode)),
   schema: (mode) => (mode === "view" ? <SchemaShape /> : code(mode)),

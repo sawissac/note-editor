@@ -15,6 +15,7 @@ import { PROMPT_STARTER } from "@/lib/prompts";
 import { TSP_STARTER } from "@/lib/tsp-starter";
 import { RANDOM_STARTER } from "@/lib/random-doc";
 import { serializeTimers, starterTimers } from "@/lib/timer-doc";
+import { keymapStarter } from "@/lib/keymap";
 
 /**
  * Minimal valid Office files, base64-encoded: an empty Letter-size Word
@@ -127,6 +128,8 @@ export async function blankContent(
       return serializeTimers(starterTimers());
     case "chat":
       return serializeChat(emptyChat());
+    case "keymap":
+      return keymapStarter();
     case "image":
       // Empty until an image is imported into it.
       return new ArrayBuffer(0);

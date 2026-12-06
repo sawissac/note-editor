@@ -1,5 +1,6 @@
 import {
   IconAlertTriangle,
+  IconCheck,
   IconDragDrop,
   IconFiles,
   IconX,
@@ -53,6 +54,7 @@ import {
   collapseAll,
   commitCreate,
   type DropPosition,
+  duplicateNode,
   expandAll,
   exportWorkspace,
   importFiles,
@@ -65,24 +67,42 @@ import {
 } from "@/store/actions";
 import { fsActions, type NodeType } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
-import { getTargetFolderId } from "@/store/selectors";
+import {
+  getPath,
+  getTargetFolderId,
+  useDisabledKinds,
+} from "@/store/selectors";
 import { uiActions } from "@/store/ui-slice";
 import {
   getNodePayload,
   hasFilePayload,
   hasNodePayload,
 } from "@/features/explorer/dnd";
+import { ContentResults } from "@/features/explorer/ContentResults";
+import { useCopyText } from "@/features/explorer/copy-text";
+import { ExplorerSearch } from "@/features/explorer/ExplorerSearch";
+import { ModeSwitch } from "@/features/home/ModeSwitch";
 import { NameInput } from "@/features/explorer/NameInput";
+import { computeTreeFilter } from "@/features/explorer/tree-filter";
+import { IndentGuides, rowPadding, TreeRow } from "@/features/explorer/TreeRow";
 import {
-  IndentGuides,
-  rowPadding,
-  TreeRow,
-} from "@/features/explorer/TreeRow";
-import { useVisibleRows } from "@/features/explorer/use-visible-rows";
+  type TreeRow as VisibleRow,
+  useVisibleRows,
+} from "@/features/explorer/use-visible-rows";
 import { FileIcon, FolderIcon } from "@/lib/file-icons";
 import { suggestFileNames } from "@/lib/file-types";
 
 const NO_MOTION = { duration: 0 };
+
+/** Type-to-jump: keys typed within this many ms build one prefix. */
+const TYPEAHEAD_RESET = 700;
+
+/** How long the footer's "Copied path" confirmation stays. */
+const FLASH_MS = 1600;
+
+type NodeRow = Extract<VisibleRow, { kind: "node" }>;
+
+const EMPTY_SET: ReadonlySet<string> = new Set();
 
 /**
  * Row fold/unfold. `custom` = "instant": the change came with a tab switch
@@ -117,23 +137,61 @@ const ROW_VARIANTS: Variants = {
  * The left pane: a file tree with VS Code–style inline create / rename,
  * keyboard navigation, drag-to-move, OS file drop-to-import, and a
  * confirmation step before anything is deleted.
+ *
+ * A search bar sits under the header ({@link ExplorerSearch}): it filters
+ * the tree by name or file type — matches stay in their folders, which
+ * open by themselves — or searches inside files ({@link ContentResults}).
+ *
+ * Tree keys beyond the arrows: type a name's first letters to jump to it,
+ * `/` or ⌘F to search, ⌘D duplicate, ⌘⇧C copy path, Esc clears the
+ * selection and then the filter.
  */
 export function Explorer() {
   const dispatch = useAppDispatch();
   const store = useAppStore();
-  const rows = useVisibleRows();
   const nodes = useAppSelector((s) => s.fs.nodes);
+  const search = useAppSelector((s) => s.ui.explorerSearch);
+  const flash = useAppSelector((s) => s.ui.explorerFlash);
+  const copy = useCopyText();
+  // Filtering a big tree re-walks it: let typing stay ahead of that.
+  const query = React.useDeferredValue(search.query);
+  const contentMode = search.mode === "content" && query.trim() !== "";
+  const filter = React.useMemo(
+    () =>
+      computeTreeFilter(
+        nodes,
+        search.mode === "name" ? query : "",
+        search.kinds,
+      ),
+    [nodes, query, search.mode, search.kinds],
+  );
+  // Folders the filter opened that the user closed again, until the filter
+  // changes.
+  const filterKey = `${search.mode}|${query}|${search.kinds.join(",")}`;
+  const [filterCollapsed, setFilterCollapsed] = React.useState({
+    key: filterKey,
+    ids: new Set<string>() as ReadonlySet<string>,
+  });
+  const collapsedIds =
+    filterCollapsed.key === filterKey ? filterCollapsed.ids : EMPTY_SET;
+  const rows = useVisibleRows(filter, collapsedIds);
+  const searchRef = React.useRef<HTMLInputElement>(null);
+  const resultsRef = React.useRef<HTMLDivElement>(null);
   const selectedId = useAppSelector((s) => s.fs.selectedId);
   const draft = useAppSelector((s) => s.fs.draft);
   const selectionCount = useAppSelector((s) => s.fs.selectedIds.length);
   // Rows that change in the same render as the active tab snap instead of
   // animating (see ROW_VARIANTS).
+  // A new filter swaps many rows at once: they snap too.
   const activeId = useAppSelector((s) => s.tabs.activeId);
   const lastActiveId = React.useRef(activeId);
-  const instantRows = lastActiveId.current !== activeId;
+  const lastFilter = React.useRef(filter);
+  const instantRows =
+    lastActiveId.current !== activeId || lastFilter.current !== filter;
   React.useEffect(() => {
     lastActiveId.current = activeId;
-  }, [activeId]);
+    lastFilter.current = filter;
+  }, [activeId, filter]);
   const treeRef = React.useRef<HTMLDivElement>(null);
   // undefined = no drop in progress, null = root, string = folder id.
   const [dropTarget, setDropTarget] = React.useState<
@@ -155,8 +213,82 @@ export function Explorer() {
   const notice = useAppSelector((s) => s.ui.explorerNotice);
   const setNotice = (text: string | null) =>
     dispatch(uiActions.explorerNoticeSet(text));
-  const isEmpty = rows.length === 0;
+  const isEmpty = Object.keys(nodes).length === 0 && !draft;
+  const noMatches = filter !== null && rows.length === 0 && !isEmpty;
 
+  /** Opens or closes a folder row: filter-opened folders only for now. */
+  const setRowOpen = React.useCallback(
+    (row: NodeRow, open: boolean) => {
+      if (row.filterOpen) {
+        const next = new Set(collapsedIds);
+        if (open) next.delete(row.node.id);
+        else next.add(row.node.id);
+        setFilterCollapsed({ key: filterKey, ids: next });
+      } else {
+        dispatch(fsActions.expandedSet({ id: row.node.id, open }));
+      }
+    },
+    [collapsedIds, filterKey, dispatch],
+  );
+
+  // A new item is named in the tree: drop the filter so its row can show.
+  React.useEffect(() => {
+    if (draft?.mode === "create" && filter) {
+      dispatch(uiActions.explorerSearchCleared());
+    }
+  }, [draft, filter, dispatch]);
+
+  // The "Copied path" confirmation fades after a moment.
+  React.useEffect(() => {
+    if (!flash) return;
+    const timer = setTimeout(
+      () => dispatch(uiActions.explorerFlashSet(null)),
+      FLASH_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [flash, dispatch]);
+
+  const focusSearch = () => {
+    searchRef.current?.focus();
+    searchRef.current?.select();
+  };
+
+  /** ↓ / Esc from the search field: into the hits, or the tree. */
+  const leaveSearch = () => {
+    if (contentMode) {
+      resultsRef.current
+        ?.querySelector<HTMLElement>("[data-result-item]")
+        ?.focus();
+      return;
+    }
+    treeRef.current?.focus({ preventScroll: true });
+    const first =
+      rows.find(
+        (r): r is NodeRow => r.kind === "node" && r.match !== undefined,
+      ) ?? rows.find((r): r is NodeRow => r.kind === "node");
+    const { selectedId: sel } = store.getState().fs;
+    const selVisible = rows.some((r) => r.kind === "node" && r.node.id === sel);
+    if (first && !selVisible) dispatch(fsActions.selected(first.node.id));
+  };
+
+  /** ↵ in the search field: open the best match. */
+  const submitSearch = () => {
+    if (contentMode) {
+      resultsRef.current
+        ?.querySelector<HTMLElement>("[data-result-item]")
+        ?.click();
+      return;
+    }
+    const first = rows.find(
+      (r): r is NodeRow =>
+        r.kind === "node" && r.match !== undefined && r.node.type === "file",
+    );
+    if (first) dispatch(openFile(first.node.id));
+    else leaveSearch();
+  };
+
+  // Type-to-jump prefix and when it was last extended.
+  const typeahead = React.useRef({ text: "", at: 0 });
   // Keep the selected row in view as the selection moves.
   React.useEffect(() => {
     if (!selectedId) return;
@@ -242,9 +374,11 @@ export function Explorer() {
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (draft) return;
-    const nodeRows = rows.filter((r) => r.kind === "node");
+    const nodeRows = rows.filter((r): r is NodeRow => r.kind === "node");
     const index = nodeRows.findIndex((r) => r.node.id === selectedId);
-    const current = index >= 0 ? nodeRows[index].node : undefined;
+    const currentRow = index >= 0 ? nodeRows[index] : undefined;
+    const current = currentRow?.node;
+    const mod = e.metaKey || e.ctrlKey;
     const { selectedIds } = store.getState().fs;
     const select = (i: number, extend = false) => {
       const row = nodeRows[Math.max(0, Math.min(nodeRows.length - 1, i))];
@@ -266,10 +400,43 @@ export function Explorer() {
       return;
     }
 
+    // `/` or ⌘F: to the search field.
+    if (
+      (e.key === "/" && !mod && !e.altKey) ||
+      (mod && !e.shiftKey && e.key.toLowerCase() === "f")
+    ) {
+      e.preventDefault();
+      focusSearch();
+      return;
+    }
+
+    // ⌘D duplicates the focused row.
+    if (mod && !e.shiftKey && e.key.toLowerCase() === "d") {
+      e.preventDefault();
+      if (current && selectedIds.length <= 1)
+        void dispatch(duplicateNode(current.id));
+      return;
+    }
+
+    // ⌘⇧C copies the selection's paths.
+    if (mod && e.shiftKey && e.key.toLowerCase() === "c") {
+      e.preventDefault();
+      if (!current) return;
+      const ids =
+        selectedIds.length > 1 ? getDragIds(current.id) : [current.id];
+      const all = store.getState().fs.nodes;
+      void copy(
+        ids.map((id) => getPath(all, id).join("/")).join("\n"),
+        ids.length > 1 ? `${ids.length} paths` : "path",
+      );
+      return;
+    }
+
     // Alt+↑ / Alt+↓ moves the focused row among its siblings.
     if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
       e.preventDefault();
-      if (current) dispatch(shiftNode(current.id, e.key === "ArrowUp" ? -1 : 1));
+      if (current)
+        dispatch(shiftNode(current.id, e.key === "ArrowUp" ? -1 : 1));
       return;
     }
 
@@ -291,31 +458,24 @@ export function Explorer() {
         select(nodeRows.length - 1);
         break;
       case "ArrowRight":
-        if (current?.type !== "folder") break;
+        if (!currentRow || current?.type !== "folder") break;
         e.preventDefault();
-        if (!store.getState().fs.expanded[current.id]) {
-          dispatch(fsActions.expandedSet({ id: current.id, open: true }));
-        } else {
-          select(index + 1);
-        }
+        if (!currentRow.open) setRowOpen(currentRow, true);
+        else select(index + 1);
         break;
       case "ArrowLeft":
-        if (!current) break;
+        if (!currentRow || !current) break;
         e.preventDefault();
-        if (
-          current.type === "folder" &&
-          store.getState().fs.expanded[current.id]
-        ) {
-          dispatch(fsActions.expandedSet({ id: current.id, open: false }));
+        if (current.type === "folder" && currentRow.open) {
+          setRowOpen(currentRow, false);
         } else if (current.parentId) {
           dispatch(fsActions.selected(current.parentId));
         }
         break;
       case " ":
-        if (!current) break;
+        if (!currentRow || !current) break;
         e.preventDefault();
-        if (current.type === "folder")
-          dispatch(fsActions.expandedToggled(current.id));
+        if (current.type === "folder") setRowOpen(currentRow, !currentRow.open);
         else dispatch(openFile(current.id));
         break;
       // Enter renames the one selected item (Finder-style); F2 too.
@@ -347,10 +507,54 @@ export function Explorer() {
         );
         break;
       case "Escape":
-        dispatch(fsActions.selected(null));
+        // First the selection, then the filter.
+        if (selectedIds.length) dispatch(fsActions.selected(null));
+        else if (filter) dispatch(uiActions.explorerSearchCleared());
         break;
+      default:
+        typeAhead(e, nodeRows, index);
     }
   };
+
+  /**
+   * Type-to-jump: letters typed in quick succession select the next row
+   * whose name starts with them (one repeated letter cycles through rows
+   * starting with it).
+   */
+  const typeAhead = (
+    e: React.KeyboardEvent,
+    nodeRows: NodeRow[],
+    index: number,
+  ) => {
+    if (e.key.length !== 1 || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === " " || e.key === "*") return;
+    const now = performance.now();
+    const state = typeahead.current;
+    const fresh = now - state.at > TYPEAHEAD_RESET;
+    const text = (fresh ? "" : state.text) + e.key.toLowerCase();
+    state.text = text;
+    state.at = now;
+    // One letter repeated (“bbb”) cycles rows starting with “b”.
+    const cycling = [...text].every((c) => c === text[0]);
+    const prefix = cycling ? text[0] : text;
+    const start = cycling || fresh ? index + 1 : Math.max(index, 0);
+    for (let i = 0; i < nodeRows.length; i++) {
+      const row = nodeRows[(start + i) % nodeRows.length];
+      if (row.node.name.toLowerCase().startsWith(prefix)) {
+        e.preventDefault();
+        dispatch(fsActions.selected(row.node.id));
+        return;
+      }
+    }
+  };
+
+  const summary = contentMode ? null : filter ? (
+    <>
+      {filter.fileCount} of {filter.totalFiles} file
+      {filter.totalFiles === 1 ? "" : "s"}
+      {search.kinds.length ? " · type filter on" : ""}
+    </>
+  ) : null;
 
   const headerRef = React.useRef<HTMLDivElement>(null);
   const tier = useHeaderTier(headerRef);
@@ -380,12 +584,18 @@ export function Explorer() {
           >
             <IconFolderPlus />
           </HeaderAction>
-          <HeaderAction label="Import files from your computer" onClick={openImport}>
+          <HeaderAction
+            label="Import files from your computer"
+            onClick={openImport}
+          >
             <IconUpload />
           </HeaderAction>
           {tier === "compact" ? null : (
             <>
-              <HeaderAction label="Export files as one PDF" onClick={openExport}>
+              <HeaderAction
+                label="Export files as one PDF"
+                onClick={openExport}
+              >
                 <IconFileExport />
               </HeaderAction>
               <HeaderAction
@@ -394,10 +604,7 @@ export function Explorer() {
               >
                 <IconDatabaseExport />
               </HeaderAction>
-              <HeaderAction
-                label="Import workspace backup"
-                onClick={restore}
-              >
+              <HeaderAction label="Import workspace backup" onClick={restore}>
                 <IconDatabaseImport />
               </HeaderAction>
             </>
@@ -427,6 +634,7 @@ export function Explorer() {
             onRestore={restore}
           />
         )}
+        <ModeSwitch testId="explorer-mode-switch" />
         <HeaderAction
           label="Hide sidebar"
           onClick={() => dispatch(uiActions.sidebarSet(false))}
@@ -435,107 +643,150 @@ export function Explorer() {
         </HeaderAction>
       </SidebarHeader>
 
-      {/* The tree's own scroller (SidebarContent's classes), as a motion
+      {isEmpty ? null : (
+        <ExplorerSearch
+          inputRef={searchRef}
+          onSubmit={submitSearch}
+          onLeave={leaveSearch}
+          summary={summary}
+        />
+      )}
+
+      {contentMode ? (
+        <ContentResults
+          query={query}
+          kinds={search.kinds}
+          listRef={resultsRef}
+          onExit={focusSearch}
+        />
+      ) : (
+        /* The tree's own scroller (SidebarContent's classes), as a motion
           element: `layoutScroll` keeps the sliding selection fill on target
-          while keyboard navigation scrolls the selected row into view. */}
-      <m.div
-        ref={treeRef}
-        layoutScroll
-        data-slot="sidebar-content"
-        role="tree"
-        aria-multiselectable
-        aria-label="Files"
-        tabIndex={0}
-        aria-activedescendant={
-          selectedId ? `tree-row-${selectedId}` : undefined
-        }
-        onKeyDown={onKeyDown}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) dispatch(fsActions.selected(null));
-        }}
-        onDragOver={(e) => {
-          if (!hasNodePayload(e) && !hasFilePayload(e)) return;
-          e.preventDefault();
-          setDropTarget(null);
-          setDropLine(undefined);
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+          while keyboard navigation scrolls the selected row into view. */
+        <m.div
+          ref={treeRef}
+          layoutScroll
+          data-slot="sidebar-content"
+          role="tree"
+          aria-multiselectable
+          aria-label="Files"
+          tabIndex={0}
+          aria-activedescendant={
+            selectedId ? `tree-row-${selectedId}` : undefined
+          }
+          onKeyDown={onKeyDown}
+          onClick={(e) => {
+            if (e.target === e.currentTarget)
+              dispatch(fsActions.selected(null));
+          }}
+          onDragOver={(e) => {
+            if (!hasNodePayload(e) && !hasFilePayload(e)) return;
+            e.preventDefault();
+            setDropTarget(null);
+            setDropLine(undefined);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+              setDropTarget(undefined);
+              setDropLine(undefined);
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
             setDropTarget(undefined);
             setDropLine(undefined);
-          }
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDropTarget(undefined);
-          setDropLine(undefined);
-          const ids = getNodePayload(e);
-          if (ids.length) dispatch(moveNodes(ids, null));
-          else if (e.dataTransfer.files.length) {
-            void handleExternalDrop(Array.from(e.dataTransfer.files), null);
-          }
-        }}
-        className={cn(
-          "min-h-0 flex-1 overflow-y-auto",
-          "focus-visible:ring-app-border-accent py-1 outline-none focus-visible:ring-1 focus-visible:ring-inset",
-          dropTarget === null && "bg-app-accent-faint",
-        )}
-      >
-        {/* Rows unfold when a folder expands and fold away when it collapses
+            const ids = getNodePayload(e);
+            if (ids.length) dispatch(moveNodes(ids, null));
+            else if (e.dataTransfer.files.length) {
+              void handleExternalDrop(Array.from(e.dataTransfer.files), null);
+            }
+          }}
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto",
+            "focus-visible:ring-app-border-accent py-1 outline-none focus-visible:ring-1 focus-visible:ring-inset",
+            dropTarget === null && "bg-app-accent-faint",
+          )}
+        >
+          {/* Rows unfold when a folder expands and fold away when it collapses
             (or a node is deleted). `initial={false}`: the first render — and
             re-showing the sidebar — paints the tree without animating it. */}
-        <AnimatePresence initial={false} custom={instantRows}>
-          {rows.map((row) => (
-            <Unfold
-              key={row.kind === "node" ? row.node.id : "draft"}
-              custom={instantRows}
-              variants={ROW_VARIANTS}
-              initial="folded"
-              animate="unfolded"
-              exit="folded"
-            >
-              {row.kind === "node" ? (
-                <TreeRow
-                  node={row.node}
-                  depth={row.depth}
-                  dropTargetId={dropTarget}
-                  onDropTarget={setDropTarget}
-                  dropLine={
-                    dropLine?.id === row.node.id ? dropLine.position : undefined
-                  }
-                  onDropLine={setDropLine}
-                  onExternalDrop={(files, parentId) =>
-                    void handleExternalDrop(files, parentId)
-                  }
-                  onSelectClick={onSelectClick}
-                  getDragIds={getDragIds}
-                />
-              ) : (
-                <DraftRow parentId={row.parentId} depth={row.depth} />
-              )}
-            </Unfold>
-          ))}
-        </AnimatePresence>
-        {isEmpty ? (
-          <EmptyState
-            onNewFile={() => startCreate("file")}
-            onNewFolder={() => startCreate("folder")}
-            onImport={() => dispatch(uiActions.importOpened(null))}
-          />
-        ) : (
-          // Spare room below the last row: a click clears the selection and a
-          // drop lands in the root.
-          <div
-            className="h-16"
-            onClick={() => dispatch(fsActions.selected(null))}
-          />
-        )}
-      </m.div>
+          <AnimatePresence initial={false} custom={instantRows}>
+            {rows.map((row) => (
+              <Unfold
+                key={row.kind === "node" ? row.node.id : "draft"}
+                custom={instantRows}
+                variants={ROW_VARIANTS}
+                initial="folded"
+                animate="unfolded"
+                exit="folded"
+              >
+                {row.kind === "node" ? (
+                  <TreeRow
+                    node={row.node}
+                    depth={row.depth}
+                    open={row.open}
+                    onSetOpen={(open) => setRowOpen(row, open)}
+                    childCount={row.childCount}
+                    match={row.match}
+                    dropTargetId={dropTarget}
+                    onDropTarget={setDropTarget}
+                    dropLine={
+                      dropLine?.id === row.node.id
+                        ? dropLine.position
+                        : undefined
+                    }
+                    onDropLine={setDropLine}
+                    onExternalDrop={(files, parentId) =>
+                      void handleExternalDrop(files, parentId)
+                    }
+                    onSelectClick={onSelectClick}
+                    getDragIds={getDragIds}
+                  />
+                ) : (
+                  <DraftRow parentId={row.parentId} depth={row.depth} />
+                )}
+              </Unfold>
+            ))}
+          </AnimatePresence>
+          {isEmpty ? (
+            <EmptyState
+              onNewFile={() => startCreate("file")}
+              onNewFolder={() => startCreate("folder")}
+              onImport={() => dispatch(uiActions.importOpened(null))}
+            />
+          ) : noMatches ? (
+            <NoMatches
+              query={search.query}
+              onClear={() => {
+                dispatch(uiActions.explorerSearchCleared());
+                focusSearch();
+              }}
+            />
+          ) : (
+            // Spare room below the last row: a click clears the selection and a
+            // drop lands in the root.
+            <div
+              className="h-16"
+              onClick={() => dispatch(fsActions.selected(null))}
+            />
+          )}
+        </m.div>
+      )}
 
-      {/* Shown only while there is something to say: a multi-selection or
-          an import notice. */}
-      {selectionCount > 1 || notice ? (
+      {/* Shown only while there is something to say: a multi-selection, a
+          "Copied" confirmation or an import notice. */}
+      {selectionCount > 1 || notice || flash ? (
         <SidebarFooter className="gap-3">
+          {flash ? (
+            <span
+              className="explorer-footer__item explorer-footer__item--flash"
+              data-testid="explorer-flash-message"
+              role="status"
+            >
+              <IconCheck aria-hidden className="explorer-footer__icon" />
+              {flash}
+            </span>
+          ) : null}
           {selectionCount > 1 ? (
             <span
               className="explorer-footer__item"
@@ -579,6 +830,11 @@ function DraftRow({
   const dispatch = useAppDispatch();
   const nodes = useAppSelector((s) => s.fs.nodes);
   const draft = useAppSelector((s) => s.fs.draft);
+  const disabledKinds = useDisabledKinds();
+  const suggest = React.useCallback(
+    (name: string) => suggestFileNames(name, disabledKinds),
+    [disabledKinds],
+  );
   const nodeType = draft?.mode === "create" ? draft.nodeType : "file";
   const validate = React.useCallback(
     (v: string) => validateName(nodes, parentId, v, nodeType),
@@ -603,7 +859,7 @@ function DraftRow({
         data-testid="tree-create-input"
         placeholder={isFolder ? "Folder name" : "File name (.md by default)"}
         validate={validate}
-        suggest={isFolder ? undefined : suggestFileNames}
+        suggest={isFolder ? undefined : suggest}
         onCommit={(v) => dispatch(commitCreate(v))}
         onCancel={() => dispatch(fsActions.draftCancelled())}
       />
@@ -623,11 +879,11 @@ type HeaderTier = "full" | "mid" | "compact";
 /**
  * Header widths (px) each tier needs with 24px mouse-sized buttons:
  * padding 18 + logo 20 + gaps 12 + its buttons + 8px breathing room.
- * `full`: 6 create + 3 folder + hide = 10 buttons; `mid`: 6 + More + hide;
- * `compact` (fits the 200px minimum sidebar): 3 + More + hide.
+ * `full`: 6 create + 3 folder + mode switch (≈2) + hide = 12 buttons; `mid`:
+ * 6 + More + switch + hide; `compact`: 3 + More + switch + hide.
  */
-const HEADER_FULL_MIN = 58 + 10 * 24;
-const HEADER_MID_MIN = 58 + 8 * 24;
+const HEADER_FULL_MIN = 58 + 12 * 24;
+const HEADER_MID_MIN = 58 + 10 * 24;
 
 /**
  * Picks the header tier from the header's live width, so the toolbar never
@@ -799,10 +1055,12 @@ function HeaderAction({
   label,
   onClick,
   children,
+  testId,
 }: {
   label: string;
   onClick: () => void;
   children: React.ReactNode;
+  testId?: string;
 }) {
   return (
     <Tooltip>
@@ -811,6 +1069,7 @@ function HeaderAction({
           variant="outline"
           size="icon-sm"
           aria-label={label}
+          data-testid={testId}
           onClick={onClick}
           className="explorer-header__action"
         >
@@ -819,6 +1078,34 @@ function HeaderAction({
       </TooltipTrigger>
       <TooltipContent side="bottom">{label}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/** The filter left no row: say so, and offer to clear it. */
+function NoMatches({ query, onClear }: { query: string; onClear: () => void }) {
+  const q = query.trim();
+  return (
+    <div
+      className="explorer-no-matches"
+      data-testid="explorer-no-matches-message"
+    >
+      <p className="explorer-no-matches__title">
+        {q ? <>No file names match “{q}”</> : "No files of these types"}
+      </p>
+      <p className="explorer-no-matches__text">
+        {q
+          ? "Try fewer letters, a / to match folders too, or search inside files."
+          : "Pick other types in the filter menu."}
+      </p>
+      <Button
+        size="xs"
+        variant="outline"
+        data-testid="explorer-no-matches-clear-button"
+        onClick={onClear}
+      >
+        Clear filter
+      </Button>
+    </div>
   );
 }
 

@@ -29,6 +29,7 @@ import {
 } from "@/store/actions";
 import { type FsNode, fsActions } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector } from "@/store";
+import { getPath } from "@/store/selectors";
 import {
   clearDraggingIds,
   dropZone,
@@ -39,10 +40,43 @@ import {
   setMultiDragImage,
   setNodePayload,
 } from "@/features/explorer/dnd";
+import { MatchText } from "@/features/explorer/MatchText";
 import { NameInput } from "@/features/explorer/NameInput";
 import { NodeMenu } from "@/features/explorer/NodeMenu";
 
 const INDENT = 12;
+
+/** How long dragged rows / files must rest on a closed folder to open it. */
+const DRAG_OPEN_DELAY = 600;
+
+const RELATIVE = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+  ["year", 31_536_000],
+  ["month", 2_592_000],
+  ["week", 604_800],
+  ["day", 86_400],
+  ["hour", 3_600],
+  ["minute", 60],
+];
+
+/** "3 hours ago" — the browser's own wording, no date library in the boot bundle. */
+function timeAgo(at: number) {
+  const seconds = (at - Date.now()) / 1000;
+  for (const [unit, size] of UNITS) {
+    if (Math.abs(seconds) >= size) {
+      return RELATIVE.format(Math.round(seconds / size), unit);
+    }
+  }
+  return "just now";
+}
+
+/** Hover text: where the row lives, and when it last changed. */
+function rowTitle(nodes: Record<string, FsNode>, node: FsNode) {
+  const path = getPath(nodes, node.id).join("/");
+  return Number.isFinite(node.updatedAt)
+    ? `${path}\nModified ${timeAgo(node.updatedAt)}`
+    : path;
+}
 
 /** Opens the row's context menu from its ⋯ button, at the button. */
 function openMenuAt(button: HTMLElement) {
@@ -65,7 +99,7 @@ export function IndentGuides({ depth }: { depth: number }) {
         <span
           key={i}
           aria-hidden
-          className="pointer-events-none absolute top-0 bottom-0 w-px bg-app-border"
+          className="bg-app-border pointer-events-none absolute top-0 bottom-0 w-px"
           style={{ left: 15 + i * INDENT }}
         />
       ))}
@@ -88,10 +122,18 @@ export function rowPadding(depth: number) {
  * - Dropping rows on the top / bottom edge of a row reorders them before /
  *   after it (insertion line: BEM block `tree-drop-line`,
  *   `src/styles/explorer.css`); a folder's middle still means "move inside".
+ * - Resting a drag on a closed folder opens it, so a drop can reach deep
+ *   folders without letting go first.
+ * - A closed folder shows how many items it holds; a filter match has the
+ *   matched characters of its name highlighted.
  */
 export function TreeRow({
   node,
   depth,
+  open,
+  onSetOpen,
+  childCount,
+  match,
   dropTargetId,
   onDropTarget,
   dropLine,
@@ -102,11 +144,21 @@ export function TreeRow({
 }: {
   node: FsNode;
   depth: number;
+  /** A folder drawn open (the tree decides: saved state or the filter). */
+  open: boolean;
+  /** Opens / closes this folder. */
+  onSetOpen: (open: boolean) => void;
+  /** A folder's direct children. */
+  childCount: number;
+  /** Name characters to highlight (a search match). */
+  match?: number[];
   dropTargetId: string | null | undefined;
   onDropTarget: (id: string | null | undefined) => void;
   /** Insertion line drawn on this row while a reorder drop hovers it. */
   dropLine: DropPosition | undefined;
-  onDropLine: (hint: { id: string; position: DropPosition } | undefined) => void;
+  onDropLine: (
+    hint: { id: string; position: DropPosition } | undefined,
+  ) => void;
   onExternalDrop: (files: File[], parentId: string | null) => void;
   /** Applies ⌘/Ctrl / Shift selection; true when the click was consumed. */
   onSelectClick: (e: React.MouseEvent, id: string) => boolean;
@@ -119,7 +171,6 @@ export function TreeRow({
   const focused = useAppSelector((s) => s.fs.selectedId === node.id);
   const multi = useAppSelector((s) => s.fs.selectedIds.length > 1);
   const active = useAppSelector((s) => s.tabs.activeId === node.id);
-  const open = useAppSelector((s) => Boolean(s.fs.expanded[node.id]));
   const renaming = useAppSelector(
     (s) => s.fs.draft?.mode === "rename" && s.fs.draft.id === node.id,
   );
@@ -127,6 +178,15 @@ export function TreeRow({
   const dropFolderId = isFolder ? node.id : node.parentId;
   const isDropTarget = isFolder && dropTargetId === node.id;
   const [menuOpen, setMenuOpen] = React.useState(false);
+
+  // Drag-to-open: a timer that starts when a drag rests on this closed
+  // folder and is dropped when it leaves, lands, or the folder opens.
+  const dragOpenTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cancelDragOpen = () => {
+    clearTimeout(dragOpenTimer.current);
+    dragOpenTimer.current = undefined;
+  };
+  React.useEffect(() => cancelDragOpen, []);
 
   /** Rows from this folder's own level are dragged over it. */
   const isSiblingDrag = () => {
@@ -141,7 +201,7 @@ export function TreeRow({
   const activate = () => {
     if (isFolder) {
       dispatch(fsActions.selected(node.id));
-      dispatch(fsActions.expandedToggled(node.id));
+      onSetOpen(!open);
     } else {
       dispatch(openFile(node.id));
     }
@@ -180,6 +240,7 @@ export function TreeRow({
             if (ids.length > 1) setMultiDragImage(e, `${ids.length} items`);
           }}
           onDragEnd={() => {
+            cancelDragOpen();
             clearDraggingIds();
             onDropTarget(undefined);
             onDropLine(undefined);
@@ -197,14 +258,27 @@ export function TreeRow({
             if (zone === "into") {
               onDropLine(undefined);
               onDropTarget(dropFolderId);
+              if (isFolder && !open && !dragOpenTimer.current) {
+                dragOpenTimer.current = setTimeout(() => {
+                  dragOpenTimer.current = undefined;
+                  onSetOpen(true);
+                }, DRAG_OPEN_DELAY);
+              }
             } else {
+              cancelDragOpen();
               onDropTarget(undefined);
               onDropLine({ id: node.id, position: zone });
+            }
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+              cancelDragOpen();
             }
           }}
           onDrop={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            cancelDragOpen();
             onDropTarget(undefined);
             onDropLine(undefined);
             const ids = getNodePayload(e);
@@ -253,13 +327,17 @@ export function TreeRow({
               <IconChevronRight
                 aria-hidden
                 className={cn(
-                  "size-3.5 text-app-dim transition-transform duration-(--motion-duration-fast)",
+                  "text-app-dim size-3.5 transition-transform duration-(--motion-duration-fast)",
                   open && "rotate-90",
                 )}
               />
             ) : null}
           </span>
-          {isFolder ? <FolderIcon open={open} /> : <FileIcon name={node.name} />}
+          {isFolder ? (
+            <FolderIcon open={open} />
+          ) : (
+            <FileIcon name={node.name} />
+          )}
           {renaming ? (
             <RenameInput node={node} nodes={nodes} />
           ) : (
@@ -269,10 +347,23 @@ export function TreeRow({
                   "min-w-0 flex-1 truncate",
                   active && "font-semibold",
                 )}
-                title={node.name}
+                title={rowTitle(nodes, node)}
               >
-                {node.name}
+                <MatchText
+                  text={node.name}
+                  indices={match}
+                  markClassName="tree-row__match"
+                />
               </span>
+              {isFolder && !open && childCount > 0 ? (
+                <span
+                  className="tree-row__count"
+                  data-testid={`tree-row-${node.id}-count`}
+                  aria-label={`${childCount} item${childCount === 1 ? "" : "s"}`}
+                >
+                  {childCount}
+                </span>
+              ) : null}
               <ButtonGroup
                 aria-label={`${node.name} actions`}
                 className="tree-row__actions"

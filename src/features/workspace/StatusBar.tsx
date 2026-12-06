@@ -1,4 +1,10 @@
-import { IconClock, IconCommand, IconSearch } from "@tabler/icons-react";
+import {
+  IconClock,
+  IconCommand,
+  IconKeyboard,
+  IconSearch,
+  IconTrash,
+} from "@tabler/icons-react";
 
 import {
   Tooltip,
@@ -9,14 +15,16 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { FileIcon } from "@/lib/file-icons";
 import { KIND_LABEL, kindOf } from "@/lib/file-types";
+import { effectiveKeys, formatChord, GLOBAL_SHORTCUTS } from "@/lib/keymap";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { uiActions } from "@/store/ui-slice";
-import { UpdateButton } from "@/features/workspace/UpdateButton";
+
+const SHORTCUT_SHEET = GLOBAL_SHORTCUTS.find((s) => s.id === "shortcuts")!;
 
 /**
- * Bottom strip: the active file's type and last edit on the left; on the
- * right, "Update available" when a new version is waiting, and "Go to
- * file" (quick open).
+ * Bottom strip: the active file's type and last edit on the left; Trash
+ * (while it holds anything), the shortcuts cheat sheet and "Go to file"
+ * (quick open) on the right.
  *
  * CSS: BEM block `status-bar` (`src/styles/status-bar.css`).
  */
@@ -28,6 +36,10 @@ export function StatusBar() {
   const isMac = navigator.platform.toLowerCase().includes("mac");
   const mod = isMac ? "⌘" : "Ctrl+";
   const edited = node ? new Date(node.updatedAt) : undefined;
+  const trashCount = useAppSelector((s) => s.trash.entries.length);
+  const shortcutsKeys = useAppSelector((s) =>
+    effectiveKeys(SHORTCUT_SHEET, s.settings.keymap),
+  );
 
   return (
     <footer className="status-bar" data-testid="status-bar">
@@ -50,7 +62,40 @@ export function StatusBar() {
         </>
       ) : null}
       <span className="status-bar__spacer" />
-      <UpdateButton />
+      {trashCount ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          data-testid="status-bar-trash-button"
+          aria-label={`Trash, ${trashCount} ${trashCount === 1 ? "item" : "items"}`}
+          title={`Trash — ${trashCount} deleted ${trashCount === 1 ? "item" : "items"}, restorable for 30 days`}
+          className="status-bar__action status-bar__action--badged"
+          onClick={() => dispatch(uiActions.trashOpenSet(true))}
+        >
+          <IconTrash aria-hidden className="status-bar__icon" />
+          {/* Notification badge: how many deletes wait in the trash. */}
+          <span
+            aria-hidden
+            className="status-bar__badge"
+            data-testid="status-bar-trash-count"
+          >
+            {trashCount > 99 ? "99+" : trashCount}
+          </span>
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        data-testid="status-bar-shortcuts-button"
+        aria-label="Keyboard shortcuts"
+        title={`Keyboard shortcuts (${shortcutsKeys ? `${formatChord(shortcutsKeys).join(isMac ? "" : "+")} or ` : ""}?)`}
+        className="status-bar__action"
+        onClick={() => dispatch(uiActions.shortcutsOpenSet(true))}
+      >
+        <IconKeyboard aria-hidden className="status-bar__icon" />
+      </Button>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

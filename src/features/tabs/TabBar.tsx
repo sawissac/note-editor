@@ -7,7 +7,7 @@ import {
   IconLayoutBottombar,
   IconLayoutColumns,
   IconLayoutRows,
-  IconLayoutSidebarLeftExpand,
+  IconLayoutGrid,
   IconSquare,
   IconPoint,
   IconSquareX,
@@ -71,7 +71,7 @@ export function TabBar() {
   const openIds = useAppSelector((s) => s.tabs.openIds);
   const activeId = useAppSelector((s) => s.tabs.activeId);
   const sidebarOpen = useAppSelector((s) => s.ui.sidebarOpen);
-  // Empty workspace: no sidebar to show, so no "Show sidebar" button either.
+  // Empty workspace: nothing to show, so no Home button either.
   const hasNodes = useAppSelector(selectHasNodes);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = React.useState({ left: false, right: false });
@@ -151,18 +151,20 @@ export function TabBar() {
       data-testid="tab-bar"
       className="tab-bar"
     >
+      {/* Explorer hidden: its toggle gives way to Home, the overview of
+          every file (⌘\ or the palette still bring the explorer back). */}
       {!sidebarOpen && hasNodes ? (
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label="Show sidebar"
-          title="Show sidebar"
-          data-testid="tab-bar-show-sidebar-button"
-          onClick={() => dispatch(uiActions.sidebarSet(true))}
-          className="tab-bar__sidebar-button"
+          aria-label="Home — every file at a glance"
+          title="Home — every file at a glance"
+          data-testid="tab-bar-home-button"
+          onClick={() => dispatch(uiActions.homeSet(true))}
+          className="tab-bar__home-button"
         >
-          <IconLayoutSidebarLeftExpand className="tab-bar__sidebar-icon" />
+          <IconLayoutGrid className="tab-bar__home-icon" />
         </Button>
       ) : null}
       <div className="tab-bar__body">

@@ -7,6 +7,8 @@ import {
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/cn";
 import { FileIcon } from "@/lib/file-icons";
 import {
   APP_FILES,
@@ -16,9 +18,12 @@ import {
   KIND_LABEL,
 } from "@/lib/file-types";
 import { KIND_LIBRARIES } from "@/lib/kind-libraries";
+import { KINDS, TOGGLEABLE_KINDS } from "@/lib/kind-registry";
 import * as ui from "@/lib/ui-styles";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
+import { useDisabledKinds } from "@/store/selectors";
+import { settingsActions } from "@/store/settings-slice";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
 import {
   type PaneProps,
@@ -37,7 +42,10 @@ type Entry = {
 const NAMED_FILE_KIND: Record<string, FileKind> = {
   [APP_FILES.info]: "appinfo",
   [APP_FILES.state]: "appstate",
+  [APP_FILES.keymap]: "keymap",
 };
+
+const TOGGLEABLE: ReadonlySet<FileKind> = new Set(TOGGLEABLE_KINDS);
 
 /** Kind order follows `KIND_LABEL`, so "By type" matches the type list. */
 const KIND_ORDER = Object.keys(KIND_LABEL) as FileKind[];
@@ -60,14 +68,18 @@ const ENTRIES: Entry[] = (() => {
 type Sort = "type" | "name";
 
 /**
- * `app.info`: a read-only overview of what the app opens — one row per file
- * type with its tinted icon, the extensions that open it, and the
- * open-source libraries its editor is built on (linked to npm). Rows rise in
+ * `app.info`: an overview of what the app opens — one row per file type
+ * (from the file-type registry, `@/lib/kind-registry`) with its tinted icon,
+ * what it is for, the extensions that open it, and the open-source
+ * libraries its editor is built on (linked to npm). Each optional type has
+ * a switch: turned off, it leaves the "new file" completions (files of
+ * that type still open). Rows rise in
  * one by one; the file bar replays that and switches between grouped-by-type
  * and A→Z order. ⌘/Ctrl+S (and Download) write the list into the file as
  * JSON.
  *
  * Test ids: `app-info-pane`, `app-info-pane-list`, `app-info-pane-row-<kind>`,
+ * `app-info-pane-toggle-<kind>`, `app-info-pane-reset-button`,
  * `app-info-pane-replay-button`, `app-info-pane-sort-button`.
  *
  * CSS block: `app-info-pane` (`src/styles/app-info-pane.css`).
@@ -77,6 +89,7 @@ export default function AppInfoPane({ id, registerSave }: PaneProps) {
   const [sort, setSort] = React.useState<Sort>("type");
   /** Bumped to remount the grid, which restarts its entrance animation. */
   const [replay, setReplay] = React.useState(0);
+  const disabled = useDisabledKinds();
 
   useSaveHandler(registerSave, () =>
     dispatch(
@@ -91,6 +104,7 @@ export default function AppInfoPane({ id, registerSave }: PaneProps) {
             })),
             namedFiles: Object.values(APP_FILES),
             creatable: CREATABLE_EXTENSIONS,
+            switchedOff: [...disabled],
           },
           null,
           2,
@@ -147,9 +161,29 @@ export default function AppInfoPane({ id, registerSave }: PaneProps) {
             <h2 className="app-info-pane__title">What this app opens</h2>
             <p className="app-info-pane__lead">
               Every type below opens in its own editor, built on the libraries
-              listed beside it. Create a file named{" "}
+              listed beside it. Switch off the ones you never use: they leave
+              the &ldquo;new file&rdquo; suggestions, and files you already
+              have still open. Create{" "}
               <code className="app-info-pane__code">app.state</code> to watch
-              the live store.
+              the live store, or{" "}
+              <code className="app-info-pane__code">app.keymap</code> to rebind
+              shortcuts.
+            </p>
+            <p className="app-info-pane__count" role="status">
+              {TOGGLEABLE_KINDS.length - disabled.size} of{" "}
+              {TOGGLEABLE_KINDS.length} optional types on
+              {disabled.size ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  className="app-info-pane__reset"
+                  data-testid="app-info-pane-reset-button"
+                  onClick={() => dispatch(settingsActions.kindsReset())}
+                >
+                  Turn all on
+                </Button>
+              ) : null}
             </p>
           </header>
 
@@ -161,6 +195,8 @@ export default function AppInfoPane({ id, registerSave }: PaneProps) {
           >
             {visible.map((entry, i) => {
               const libraries = KIND_LIBRARIES[entry.kind];
+              const toggleable = TOGGLEABLE.has(entry.kind);
+              const on = !disabled.has(entry.kind);
               return (
                 <li
                   key={entry.kind}
@@ -168,19 +204,36 @@ export default function AppInfoPane({ id, registerSave }: PaneProps) {
                   style={{ "--app-info-pane-i": i } as React.CSSProperties}
                   data-testid={`app-info-pane-row-${entry.kind}`}
                 >
-                  <span className="app-info-pane__row-icon" aria-hidden>
+                  <span
+                    className={cn(
+                      "app-info-pane__row-icon",
+                      !on && "app-info-pane__row-icon--off",
+                    )}
+                    aria-hidden
+                  >
                     <FileIcon name={entry.iconName} unsized />
                   </span>
-                  <div className="app-info-pane__row-text">
+                  <div
+                    className={cn(
+                      "app-info-pane__row-text",
+                      !on && "app-info-pane__row-text--off",
+                    )}
+                  >
                     <span className="app-info-pane__row-title">
                       {KIND_LABEL[entry.kind]}
+                    </span>
+                    <span className="app-info-pane__row-summary">
+                      {KINDS[entry.kind].summary}
                     </span>
                     <span className="app-info-pane__row-names">
                       {entry.labels.join("  ·  ")}
                     </span>
                   </div>
                   <ul
-                    className="app-info-pane__libs"
+                    className={cn(
+                      "app-info-pane__libs",
+                      !on && "app-info-pane__libs--off",
+                    )}
                     aria-label={`${KIND_LABEL[entry.kind]} is built with`}
                   >
                     {libraries.length ? (
@@ -207,6 +260,29 @@ export default function AppInfoPane({ id, registerSave }: PaneProps) {
                       </li>
                     )}
                   </ul>
+                  <span className="app-info-pane__switch">
+                    {toggleable ? (
+                      <Switch
+                        size="sm"
+                        checked={on}
+                        aria-label={`Offer ${KIND_LABEL[entry.kind]} when creating files`}
+                        title={
+                          on
+                            ? "On — offered when creating files"
+                            : "Off — not offered when creating files"
+                        }
+                        data-testid={`app-info-pane-toggle-${entry.kind}`}
+                        onCheckedChange={(enabled) =>
+                          dispatch(
+                            settingsActions.kindToggled({
+                              kind: entry.kind,
+                              enabled,
+                            }),
+                          )
+                        }
+                      />
+                    ) : null}
+                  </span>
                 </li>
               );
             })}

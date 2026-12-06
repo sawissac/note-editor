@@ -17,6 +17,7 @@ import * as ui from "@/lib/ui-styles";
 import { deleteNodes, topLevelIds } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getDescendantIds, getPath } from "@/store/selectors";
+import { TRASH_DAYS } from "@/store/trash-slice";
 import { uiActions } from "@/store/ui-slice";
 
 /** Rows listed by name before the rest collapse into "and N more". */
@@ -24,7 +25,8 @@ const LIST_LIMIT = 5;
 
 /**
  * Confirms a delete — one item or a whole multi-selection — spelling out how
- * much the folders among them take along.
+ * much the folders among them take along. Deleted rows go to the Trash
+ * (see `deleteNodes`), with an Undo toast.
  */
 export function DeleteDialog() {
   const dispatch = useAppDispatch();
@@ -44,9 +46,9 @@ export function DeleteDialog() {
 
   const title = single
     ? isFolder
-      ? "Delete folder?"
-      : "Delete file?"
-    : `Delete ${targets.length} items?`;
+      ? "Move folder to Trash?"
+      : "Move file to Trash?"
+    : `Move ${targets.length} items to Trash?`;
   const subject = single
     ? isFolder
       ? "This folder"
@@ -54,8 +56,8 @@ export function DeleteDialog() {
     : `These ${targets.length} items`;
   const message =
     inside > 0
-      ? `${subject} and the ${inside} ${inside === 1 ? "item" : "items"} inside will be removed from this browser. This can't be undone.`
-      : `${subject} will be removed from this browser. This can't be undone.`;
+      ? `${subject} and the ${inside} ${inside === 1 ? "item" : "items"} inside will move to the Trash. You can restore them for ${TRASH_DAYS} days.`
+      : `${subject} will move to the Trash. You can restore ${single ? "it" : "them"} for ${TRASH_DAYS} days.`;
 
   return (
     <Dialog
@@ -111,7 +113,7 @@ export function DeleteDialog() {
             onClick={() => dispatch(deleteNodes(targets.map((t) => t.id)))}
           >
             <IconTrash />
-            {single ? "Delete" : `Delete ${targets.length}`}
+            {single ? "Move to Trash" : `Move ${targets.length} to Trash`}
           </Button>
         </DialogFooter>
       </DialogContent>

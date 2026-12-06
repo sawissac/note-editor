@@ -152,6 +152,7 @@ const RESULT_LABEL: Record<FileKind, string> = {
   chat: "Text",
   appinfo: "Not exported",
   appstate: "Not exported",
+  keymap: "Not exported",
   pdf: "Pages",
   image: "Image",
 };

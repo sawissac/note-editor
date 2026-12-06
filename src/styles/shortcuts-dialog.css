@@ -1,0 +1,37 @@
+@reference "../index.css";
+
+/* ShortcutsDialog — BEM block `shortcuts-dialog`
+ * (src/features/workspace/ShortcutsDialog.tsx). Loaded with its chunk. */
+
+@layer components {
+  .shortcuts-dialog__lead {
+    @apply font-description text-app-dim text-[11px];
+  }
+  .shortcuts-dialog__code {
+    @apply text-app-bright font-mono text-[11px];
+  }
+  .shortcuts-dialog__body {
+    @apply grid max-h-[64vh] grid-cols-1 gap-x-6 gap-y-4 overflow-y-auto md:grid-cols-2;
+  }
+  .shortcuts-dialog__group {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .shortcuts-dialog__heading {
+    @apply font-title text-app-dim text-[10.5px] font-semibold tracking-[0.14em] uppercase;
+  }
+  .shortcuts-dialog__list {
+    @apply flex flex-col;
+  }
+  .shortcuts-dialog__row {
+    @apply border-app-border flex min-h-8 items-center justify-between gap-3 border-b py-1 last:border-b-0;
+  }
+  .shortcuts-dialog__label {
+    @apply font-description text-app-text flex min-w-0 items-center gap-1.5 truncate text-[12px];
+  }
+  .shortcuts-dialog__mark {
+    @apply text-app-accent text-[7px];
+  }
+  .shortcuts-dialog__unbound {
+    @apply text-app-dim font-mono text-[10.5px] italic;
+  }
+}

@@ -1,7 +1,6 @@
 import * as React from "react"
 import { FileBarSlot } from "@/features/editors/file-bar-slot"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
-import { ScrollRow } from "@/components/scroll-row"
 import "@/styles/office-touch.css"
 import {
   useRegisterDocumentBytes,
@@ -1426,48 +1425,13 @@ function EditorToolbar({
   )
   return (
     <div className="border-b bg-background">
-      <FileBarSlot className="flex min-h-11 items-center justify-end gap-3 border-b px-3">
-        <TooltipProvider>
-          <div className="flex shrink-0 items-center gap-1">
-            <ToolbarGroups separators={[ToolbarSeparator, Separator]}>
-            {showNightRenderToggle ? (
-              <>
-                <ToolbarTooltip
-                  label={isDark ? "Use light workbook" : "Use dark workbook"}
-                >
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={
-                      isDark ? "Use light workbook" : "Use dark workbook"
-                    }
-                    onClick={() => onIsDarkChange(!isDark)}
-                  >
-                    {isDark ? (
-                      <Sun03Glyph className="size-4" />
-                    ) : (
-                      <Moon02Glyph className="size-4" />
-                    )}
-                  </Button>
-                </ToolbarTooltip>
-                <Separator
-                  orientation="vertical"
-                  className="mx-1 h-4 self-center"
-                />
-              </>
-            ) : null}
-            <EditorFileActionsMenu
-              canExport={canExport}
-              exportXlsx={exportXlsx}
-              onUploadClick={onUploadClick}
-            />
-            </ToolbarGroups>
-          </div>
-        </TooltipProvider>
-      </FileBarSlot>
       <TooltipProvider>
-        <ScrollRow className="min-h-12 border-b bg-background px-3 py-2" contentClassName="gap-2" label="formatting toolbar" testId="xlsx-format-toolbar">
+        {/* Formatting, then workbook actions — one row, merged into the
+            app's file bar when shown in a pane. */}
+        <FileBarSlot
+          className="flex min-h-11 items-center justify-end gap-2 overflow-x-auto overflow-y-hidden border-b px-3"
+          data-testid="xlsx-format-toolbar"
+        >
           <ToolbarGroups separators={[ToolbarSeparator, Separator]}>
           <div className="flex shrink-0 items-center gap-1">
             <ToolbarTooltip label="Undo">
@@ -1868,7 +1832,46 @@ function EditorToolbar({
             </ToolbarTooltip>
           </div>
           </ToolbarGroups>
-        </ScrollRow>
+          <ToolbarSeparator />
+          <div className="flex shrink-0 items-center gap-1">
+            <ToolbarGroups separators={[ToolbarSeparator, Separator]}>
+            {showNightRenderToggle ? (
+              <>
+                <ToolbarTooltip
+                  label={isDark ? "Use light workbook" : "Use dark workbook"}
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={
+                      isDark ? "Use light workbook" : "Use dark workbook"
+                    }
+                    onClick={() => onIsDarkChange(!isDark)}
+                  >
+                    {isDark ? (
+                      <Sun03Glyph className="size-4" />
+                    ) : (
+                      <Moon02Glyph className="size-4" />
+                    )}
+                  </Button>
+                </ToolbarTooltip>
+                <Separator
+                  orientation="vertical"
+                  className="mx-1 h-4 self-center"
+                />
+              </>
+            ) : null}
+            <EditorFileActionsMenu
+              canExport={canExport}
+              exportXlsx={exportXlsx}
+              onUploadClick={onUploadClick}
+            />
+            </ToolbarGroups>
+          </div>
+        </FileBarSlot>
+      </TooltipProvider>
+      <TooltipProvider>
         <div className="border-t bg-background px-2 py-1.5">
           {/* One joined strip in the app's toolbar style: a narrow cell
               reference, the fx marker, and the formula field taking the rest. */}

@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./styles/compacto/index.css";
 @import "./styles/compacto/compat-shadcn.css";
+@import "./styles/cursor.css";
 @import "./styles/name-input.css";
 @import "./styles/explorer.css";
 @import "./styles/status-bar.css";
@@ -22,6 +23,10 @@
 @import "./styles/touch.css";
 @import "./styles/not-available.css";
 @import "./styles/empty-state.css";
+@import "./styles/trash.css";
+@import "./styles/key-caps.css";
+@import "./styles/note-links.css";
+@import "./styles/home-view.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -12,19 +12,22 @@ import {
   IconFoldDown,
   IconFoldUp,
   IconFocus2,
+  IconHistory,
+  IconKeyboard,
   IconFolderPlus,
   IconInfoHexagon,
   IconLayoutColumns,
+  IconLayoutGrid,
   IconLayoutRows,
   IconLayoutSidebar,
   IconLink,
+  IconListSearch,
   IconMaximize,
   IconMaximizeOff,
   IconMathFunction,
   IconMessageQuestion,
   IconPalette,
   IconPencil,
-  IconRefresh,
   IconSquare,
   IconSquareX,
   IconTransform,
@@ -45,28 +48,19 @@ import {
   revealInExplorer,
   startRename,
 } from "@/store/actions";
-import { isAppUpdateWaiting, updateApp } from "@/features/workspace/app-update";
 import { getActiveThemeSource, setActiveTheme } from "@/lib/color-themes";
 import { convertTargetsOf } from "@/lib/convert-targets";
-import { APP_FILES } from "@/lib/file-types";
+import { APP_FILES, isVersioned } from "@/lib/file-types";
 import type { AppDispatch, RootState } from "@/store";
 import { fsActions, type NodeType } from "@/store/fs-slice";
 import {
   getPath,
   getTargetFolderId,
+  selectHasNodes,
   selectSidebarVisible,
 } from "@/store/selectors";
 import { tabsActions } from "@/store/tabs-slice";
 import { uiActions } from "@/store/ui-slice";
-
-const UPDATE_NOTICES: Partial<
-  Record<Awaited<ReturnType<typeof updateApp>>, string>
-> = {
-  "up-to-date": "Bento is up to date.",
-  offline: "You're offline — connect to check for updates.",
-  unavailable: "Updates aren't available in this build.",
-  failed: "Couldn't check for updates. Try again later.",
-};
 
 /** Enters or leaves browser full screen for the whole app. */
 function toggleFullScreen() {
@@ -77,13 +71,6 @@ function toggleFullScreen() {
   }
 }
 
-/** Runs "Update app" and reports anything short of a reload in the explorer. */
-async function runUpdateApp(dispatch: AppDispatch) {
-  dispatch(uiActions.explorerNoticeSet("Checking for updates…"));
-  const result = await updateApp();
-  dispatch(uiActions.explorerNoticeSet(UPDATE_NOTICES[result] ?? null));
-}
-
 export type PaletteCommand = {
   id: string;
   label: string;
@@ -91,6 +78,10 @@ export type PaletteCommand = {
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   /** Extra words the filter matches, e.g. synonyms. */
   keywords?: string;
+  /*
+   * Key hints come from `@/lib/keymap`: a command whose id is a global
+   * shortcut's id shows that shortcut's chord.
+   */
 } & (
   | { run: () => void; complete?: never }
   /** Fills the search box with this text instead of running (`:link `). */
@@ -214,6 +205,26 @@ export function buildCommands(
       keywords: "restore backup load json data state",
       run: () => dispatch(uiActions.workspaceImportSet(true)),
     },
+    ...(selectHasNodes(state)
+      ? [
+          {
+            id: "explorer-search",
+            label: "Search files in the explorer",
+            group: "Workspace" as const,
+            icon: IconListSearch,
+            keywords: "filter find sidebar tree name type cmd shift e",
+            run: () => dispatch(uiActions.explorerSearchFocused()),
+          },
+        ]
+      : []),
+    {
+      id: "toggle-home",
+      label: state.ui.homeOpen ? "Leave Home" : "Home — every file at a glance",
+      group: "Workspace",
+      icon: IconLayoutGrid,
+      keywords: "home overview grid snapshots thumbnails gallery dashboard",
+      run: () => dispatch(uiActions.homeToggled()),
+    },
     {
       id: "toggle-sidebar",
       label: selectSidebarVisible(state) ? "Hide sidebar" : "Show sidebar",
@@ -256,22 +267,36 @@ export function buildCommands(
       run: () => dispatch(openAppFile(APP_FILES.info)),
     },
     {
+      id: "open-trash",
+      label: "Open Trash (restore deleted files)",
+      group: "Workspace",
+      icon: IconTrash,
+      keywords: "deleted restore undo recycle bin",
+      run: () => dispatch(uiActions.trashOpenSet(true)),
+    },
+    {
+      id: "shortcuts",
+      label: "Keyboard shortcuts",
+      group: "Workspace",
+      icon: IconKeyboard,
+      keywords: "keys hotkeys cheat sheet keybindings help",
+      run: () => dispatch(uiActions.shortcutsOpenSet(true)),
+    },
+    {
+      id: "customize-shortcuts",
+      label: "Customize keyboard shortcuts (app.keymap)",
+      group: "Workspace",
+      icon: IconKeyboard,
+      keywords: "keymap rebind keybindings hotkeys",
+      run: () => dispatch(openAppFile(APP_FILES.keymap)),
+    },
+    {
       id: "app-state",
       label: "Open app state (live store graph)",
       group: "Workspace",
       icon: IconBinaryTree,
       keywords: "app.state redux store debug tree d3",
       run: () => dispatch(openAppFile(APP_FILES.state)),
-    },
-    {
-      id: "update-app",
-      label: isAppUpdateWaiting()
-        ? "Update app (new version ready)"
-        : "Update app",
-      group: "Workspace",
-      icon: IconRefresh,
-      keywords: "check for updates new version upgrade reload refresh latest",
-      run: () => void runUpdateApp(dispatch),
     },
     ...(getActiveThemeSource() !== null
       ? [
@@ -306,6 +331,18 @@ export function buildCommands(
         keywords: "locate show find sidebar",
         run: () => dispatch(revealInExplorer(active.id)),
       },
+      ...(isVersioned(active.name)
+        ? [
+            {
+              id: "file-history",
+              label: `Version history of ${active.name}…`,
+              group: "File" as const,
+              icon: IconHistory,
+              keywords: "versions restore revert undo snapshots compare",
+              run: () => dispatch(uiActions.historyOpened(active.id)),
+            },
+          ]
+        : []),
       {
         id: "rename",
         label: `Rename ${active.name}…`,

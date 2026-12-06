@@ -1,0 +1,50 @@
+/* Trash — BEM blocks `trash-toast` (src/features/workspace/TrashToast.tsx)
+ * and `trash-dialog` (src/features/workspace/TrashDialog.tsx).
+ *
+ * Imported from `src/index.css`, so `@apply` resolves the app-* theme. */
+
+@layer components {
+  .trash-toast {
+    @apply border-app-border-mid bg-app-panel text-app-text fixed right-3 bottom-10 z-150 flex max-w-[min(440px,calc(100vw-1.5rem))] items-center gap-1.5 rounded-lg border py-1.5 pr-1.5 pl-3 text-[12px];
+  }
+  .trash-toast__icon {
+    @apply text-app-dim size-3.5 shrink-0;
+  }
+  .trash-toast__message {
+    @apply font-description min-w-0 flex-1 truncate pr-1;
+  }
+  .trash-toast__action {
+    @apply text-app-accent font-semibold;
+  }
+  .trash-toast__close {
+    @apply text-app-dim;
+  }
+
+  .trash-dialog__lead {
+    @apply font-description text-app-dim text-[11px];
+  }
+  .trash-dialog__body {
+    @apply max-h-[60vh] overflow-y-auto;
+  }
+  .trash-dialog__list {
+    @apply flex flex-col gap-1;
+  }
+  .trash-dialog__row {
+    @apply hover:bg-app-hover flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5;
+  }
+  .trash-dialog__icon {
+    @apply flex shrink-0;
+  }
+  .trash-dialog__text {
+    @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  }
+  .trash-dialog__name {
+    @apply font-title text-app-bright truncate text-[12px] font-semibold;
+  }
+  .trash-dialog__meta {
+    @apply text-app-dim truncate font-mono text-[10.5px];
+  }
+  .trash-dialog__empty {
+    @apply font-description text-app-dim py-6 text-center text-[12px];
+  }
+}

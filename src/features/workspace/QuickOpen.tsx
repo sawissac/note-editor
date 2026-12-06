@@ -38,6 +38,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FileIcon, FolderIcon } from "@/lib/file-icons";
 import {
   extensionOf,
+  type FileKind,
   KIND_LABEL,
   kindOf,
   suggestFileNames,
@@ -52,7 +53,11 @@ import {
 } from "@/store/actions";
 import type { FsNode, NodeType } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
-import { getPath, getTargetFolderId } from "@/store/selectors";
+import {
+  getPath,
+  getTargetFolderId,
+  useDisabledKinds,
+} from "@/store/selectors";
 import { uiActions } from "@/store/ui-slice";
 import { setActiveTheme } from "@/lib/color-themes";
 import {
@@ -99,6 +104,8 @@ import {
   planTimerTarget,
   startQuickTimer,
 } from "@/features/workspace/timer-command";
+import { KeyCaps } from "@/features/workspace/KeyCaps";
+import { effectiveKeys, GLOBAL_SHORTCUTS } from "@/lib/keymap";
 import {
   buildCommands,
   type PaletteCommand,
@@ -335,26 +342,7 @@ export function QuickOpen() {
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
-      const key = e.key.toLowerCase();
-      const start =
-        key === "p"
-          ? e.shiftKey
-            ? ":"
-            : ""
-          : key === "f" && e.shiftKey
-            ? "#"
-            : null;
-      if (start === null) return;
-      e.preventDefault();
-      e.stopPropagation();
-      dispatch(uiActions.quickOpenStarted(start));
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [dispatch]);
+  // ⌘P / ⌘⇧P / ⌘⇧F are global shortcuts (see `useGlobalShortcuts`).
 
   const { mode, term } = modeOf(query);
   const tokened = tokenOf(query);
@@ -835,6 +823,7 @@ function FilesMode({
   onCreate: (path: string, type: NodeType) => void;
 }) {
   const files = entries.filter((e) => e.node.type === "file");
+  const disabledKinds = useDisabledKinds();
 
   if (!term) {
     const recent = [...files].sort(
@@ -893,7 +882,7 @@ function FilesMode({
   ).slice(0, MAX_FOLDERS);
 
   // A path already taken by the same kind of node is listed above — no row.
-  const creates = createOptions(nodes, baseId, term).filter(
+  const creates = createOptions(nodes, baseId, term, disabledKinds).filter(
     (c) => !c.existingId,
   );
   const createGroup = creates.length ? (
@@ -1028,6 +1017,7 @@ function createOptions(
   nodes: Record<string, FsNode>,
   baseId: string | null,
   term: string,
+  disabledKinds: ReadonlySet<FileKind>,
 ): CreateOption[] {
   const folderOnly = term.endsWith("/");
   const slash = term.lastIndexOf("/", folderOnly ? term.length - 2 : undefined);
@@ -1055,7 +1045,7 @@ function createOptions(
 
   // Every creatable format the typed name can still become: `notes` → all,
   // `notes.c` → `.csv`, `notes.md` (complete) → just itself.
-  const completions = suggestFileNames(leaf);
+  const completions = suggestFileNames(leaf, disabledKinds);
   const files = completions.length
     ? completions.map((name) => make(dir + name, "file"))
     : [make(dir + leaf, "file")];
@@ -1125,6 +1115,12 @@ function CommandsMode({
   onRun: (fn: () => void) => void;
   onComplete: (query: string) => void;
 }) {
+  const overrides = useAppSelector((s) => s.settings.keymap);
+  /** The chord bound to the global shortcut with this id, if any. */
+  const keysOf = (id: string) => {
+    const shortcut = GLOBAL_SHORTCUTS.find((s) => s.id === id);
+    return shortcut ? effectiveKeys(shortcut, overrides) : "";
+  };
   const ranked = commands
     .flatMap((command) => {
       if (!term)
@@ -1193,6 +1189,9 @@ function CommandsMode({
                 <span className="quick-open__label">
                   <Highlight text={command.label} indices={idx} />
                 </span>
+                {keysOf(command.id) ? (
+                  <KeyCaps chord={keysOf(command.id)} />
+                ) : null}
               </PaletteItem>
             ))}
           </CommandGroup>

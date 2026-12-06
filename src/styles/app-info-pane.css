@@ -39,6 +39,12 @@
   .app-info-pane__lead {
     @apply font-description text-app-dim m-0 text-[12px] leading-snug;
   }
+  .app-info-pane__count {
+    @apply font-description text-app-dim m-0 flex items-center gap-2 text-[11.5px];
+  }
+  .app-info-pane__reset {
+    @apply h-auto px-0 text-[11.5px];
+  }
   .app-info-pane__code {
     @apply bg-app-hover text-app-text font-title rounded px-1 text-[11.5px] font-semibold;
   }
@@ -60,6 +66,20 @@
   }
   .app-info-pane__row-title {
     @apply font-title text-app-bright truncate text-[13px] font-semibold;
+  }
+  .app-info-pane__row-summary {
+    @apply font-description text-app-text truncate text-[12px];
+  }
+  /* A switched-off type: its icon, text and chips dim; the switch keeps
+   * full contrast. */
+  .app-info-pane__row-icon--off,
+  .app-info-pane__row-text--off,
+  .app-info-pane__libs--off {
+    @apply opacity-45;
+  }
+  /* Fixed width so the chip column lines up with or without a switch. */
+  .app-info-pane__switch {
+    @apply flex w-8 shrink-0 justify-end;
   }
   /* Wraps on touch: no hover to reveal what the ellipsis hid. */
   .app-info-pane__row-names {
