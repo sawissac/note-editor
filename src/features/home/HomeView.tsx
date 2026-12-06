@@ -393,6 +393,22 @@ export function HomeView({
 
         <HomeTabs value={mode} onChange={setMode} />
 
+        <div className="home-view__filter">
+          <ExplorerSearch
+            inline
+            inputRef={searchRef}
+            onSubmit={() => {
+              const first = shown.find((item) => item.type === "file");
+              if (!first) return;
+              const card = document.querySelector<HTMLElement>(
+                `[data-home-card="${first.node.id}"]`,
+              );
+              if (card) onOpen(first.node.id, card);
+            }}
+            onLeave={() => searchRef.current?.blur()}
+          />
+        </div>
+
         <div className="home-view__tools">
           <HomeToolbar
             folderId={createIn}
@@ -403,22 +419,6 @@ export function HomeView({
           <ModeSwitch testId="home-view-mode-switch" labels />
         </div>
       </header>
-
-      <div className="home-view__filter">
-        <ExplorerSearch
-          inline
-          inputRef={searchRef}
-          onSubmit={() => {
-            const first = shown.find((item) => item.type === "file");
-            if (!first) return;
-            const card = document.querySelector<HTMLElement>(
-              `[data-home-card="${first.node.id}"]`,
-            );
-            if (card) onOpen(first.node.id, card);
-          }}
-          onLeave={() => searchRef.current?.blur()}
-        />
-      </div>
 
       <div
         className="home-view__scroll"

@@ -44,8 +44,9 @@
   .home-view__check {
     @apply text-app-accent ml-auto size-3.5;
   }
+  /* In the header row, between the tabs and the tools: takes the slack. */
   .home-view__filter {
-    @apply border-app-border border-b px-6 py-2;
+    @apply min-w-48 flex-1;
   }
   .home-view__scroll {
     @apply min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-12;

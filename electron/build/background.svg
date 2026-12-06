@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 380" width="540" height="380">
+  <defs>
+    <radialGradient id="glowA" cx="0.12" cy="0.05" r="0.7">
+      <stop offset="0" stop-color="#93b1a6" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#93b1a6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.95" cy="1" r="0.6">
+      <stop offset="0" stop-color="#5c8374" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#5c8374" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="540" height="380" fill="#eef3f1"/>
+  <rect width="540" height="380" fill="url(#glowA)"/>
+  <rect width="540" height="380" fill="url(#glowB)"/>
+
+  <!-- Header: logo mark + wordmark -->
+  <g transform="translate(213 38)">
+    <svg width="30" height="30" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="112" fill="#183d3d"/>
+      <rect x="96" y="96" width="148" height="320" rx="28" fill="#eef3f1"/>
+      <rect x="268" y="96" width="148" height="148" rx="28" fill="#93b1a6"/>
+      <rect x="268" y="268" width="148" height="148" rx="28" fill="#5c8374"/>
+    </svg>
+    <text x="40" y="23" font-family="-apple-system, 'SF Pro Display', system-ui, sans-serif"
+          font-size="24" font-weight="700" letter-spacing="-0.4" fill="#183d3d">Bento</text>
+  </g>
+  <text x="270" y="96" text-anchor="middle"
+        font-family="-apple-system, system-ui, sans-serif" font-size="13" fill="#5c8374">
+    Drag Bento into Applications to install
+  </text>
+
+  <!-- Drop targets: soft tiles behind the two icons (centres 130,220 and 410,220) -->
+  <rect x="70" y="160" width="120" height="132" rx="22" fill="#ffffff" fill-opacity="0.55"
+        stroke="#93b1a6" stroke-opacity="0.45"/>
+  <rect x="350" y="160" width="120" height="132" rx="22" fill="#ffffff" fill-opacity="0.55"
+        stroke="#93b1a6" stroke-opacity="0.45"/>
+
+  <!-- Arrow -->
+  <g fill="none" stroke="#5c8374" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M222 220 H312" stroke-dasharray="0 12"/>
+    <path d="M304 208 L318 220 L304 232"/>
+  </g>
+
+  <text x="270" y="350" text-anchor="middle"
+        font-family="-apple-system, system-ui, sans-serif" font-size="11" fill="#5c8374" fill-opacity="0.8">
+    Local-first notes, docs &amp; sheets
+  </text>
+</svg>
