@@ -12,6 +12,7 @@ import {
   IconHistory,
   IconAlertTriangle,
   IconPencil,
+  IconRefresh,
   IconSearch,
   IconSelectAll,
   IconTable,
@@ -85,7 +86,9 @@ import { KIND_IDS, kindDef } from "@/lib/kind-registry";
 import {
   type PaneProps,
   PaneFocusProvider,
+  saveAllOpenEditors,
 } from "@/features/editors/pane-context";
+import { isChunkLoadError } from "@/lib/chunk-error";
 import { SplitDropOverlay } from "@/features/editors/split-drop";
 import { useSnapshotCapture } from "@/features/home/use-snapshot-capture";
 import {
@@ -702,6 +705,7 @@ function FilePane({
             CSV keeps its in-memory text across Raw ⇄ Table. */}
         <ErrorBoundary
           key={`${BINARY_EDITORS.has(kind) ? `${id}:${mode}` : id}:${revision}`}
+          fallback={(error, reset) => <PaneError error={error} reset={reset} />}
         >
           <FileBarSlotProvider slot={barSlot}>
             <PaneFocusProvider value={focused}>
@@ -1025,6 +1029,57 @@ function SaveError({ failed }: { failed: boolean }) {
         </m.span>
       ) : null}
     </AnimatePresence>
+  );
+}
+
+/**
+ * What a pane shows when its editor throws. A bug gets "Try again", which
+ * re-renders the editor. A part of the app that failed to download (network
+ * drop, or the app was updated while the window stayed open, as the desktop
+ * app often does) can't be retried in place, so it gets "Reload app": open
+ * editors save first, then the page reloads onto the current version.
+ */
+function PaneError({ error, reset }: { error: Error; reset: () => void }) {
+  const chunk = isChunkLoadError(error);
+  const [reloading, setReloading] = React.useState(false);
+  const reload = async () => {
+    setReloading(true);
+    await saveAllOpenEditors();
+    window.location.reload();
+  };
+  return (
+    <div role="alert" className="pane-error">
+      <p
+        className="pane-error__message"
+        data-testid="editor-pane-error-message"
+      >
+        {chunk
+          ? "This editor couldn’t load. The app may have been updated, or the connection dropped."
+          : "Something went wrong showing this file."}
+      </p>
+      {chunk ? (
+        <button
+          type="button"
+          className="pane-error__button"
+          data-testid="editor-pane-reload-button"
+          disabled={reloading}
+          onClick={() => void reload()}
+        >
+          <IconRefresh size={13} aria-hidden />
+          {reloading ? "Reloading…" : "Reload app"}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="pane-error__button"
+          data-testid="editor-pane-retry-button"
+          onClick={reset}
+        >
+          <IconRefresh size={13} aria-hidden />
+          Try again
+        </button>
+      )}
+    </div>
   );
 }
 

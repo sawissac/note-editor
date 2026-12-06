@@ -17,6 +17,7 @@
 @import "./styles/markdown-skeleton.css";
 @import "./styles/md-format-bar.css";
 @import "./styles/pane-skeleton.css";
+@import "./styles/pane-error.css";
 @import "./styles/code-skeleton.css";
 @import "./styles/ask-ai.css";
 @import "./styles/app-shell.css";

@@ -831,3 +831,8 @@
 ## Explorer header (Home)
 - `explorer-mode-switch-explorer-button` — ModeSwitch (explorer header) / "Explorer" side
 - `explorer-mode-switch-home-button` — ModeSwitch (explorer header) / "Home" side
+
+## EditorArea / PaneError
+- `editor-pane-error-message` — PaneError / message when a pane's editor throws or fails to download
+- `editor-pane-retry-button` — PaneError / "Try again" (re-renders the editor after a bug)
+- `editor-pane-reload-button` — PaneError / "Reload app" (saves open editors, reloads after a failed chunk download)
