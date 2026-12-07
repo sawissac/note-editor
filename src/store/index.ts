@@ -19,6 +19,7 @@ import ui, {
   type HomeViewPrefs,
   initialHomeView,
   initialUiState,
+  type WorkbenchMode,
 } from "@/store/ui-slice";
 
 const rootReducer = combineReducers({ fs, tabs, ui, settings, trash });
@@ -34,6 +35,8 @@ export type PersistedWorkspace = {
   homeOpen?: boolean;
   /** Home's view settings (absent in older saves = defaults). */
   homeView?: HomeViewPrefs;
+  /** Mode last chosen (absent in older saves = Home if it was open). */
+  workbenchMode?: WorkbenchMode;
 };
 
 export const WORKSPACE_KEY = "workspace";
@@ -109,6 +112,9 @@ export async function createAppStore() {
               sidebarOpen: saved.sidebarOpen,
               homeOpen: saved.homeOpen === true,
               homeView: { ...initialHomeView, ...saved.homeView },
+              workbenchMode:
+                saved.workbenchMode ??
+                (saved.homeOpen === true ? "home" : "explorer"),
             },
           }
         : {}),
@@ -160,6 +166,7 @@ function persist(store: {
       s.ui.sidebarOpen,
       s.ui.homeOpen,
       s.ui.homeView,
+      s.ui.workbenchMode,
     ];
     if (next.every((v, i) => v === last[i])) return;
     last = next;
@@ -177,6 +184,7 @@ function persist(store: {
         sidebarOpen: s.ui.sidebarOpen,
         homeOpen: s.ui.homeOpen,
         homeView: s.ui.homeView,
+        workbenchMode: s.ui.workbenchMode,
       };
       void storage.setMeta(WORKSPACE_KEY, payload);
     }, 250);

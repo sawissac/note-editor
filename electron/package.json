@@ -1,7 +1,7 @@
 {
   "name": "bento-desktop",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.2.0",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
@@ -24,6 +24,7 @@
     },
     "files": [
       "main.cjs",
+      "error.html",
       "package.json"
     ],
     "mac": {

@@ -1,0 +1,33 @@
+/* AppCrash — BEM block `app-crash`.
+ *
+ * Full-screen screen shown when the app breaks (src/features/workspace/
+ * AppCrash.tsx): icon, heading, one line, the error, and Try again /
+ * Reload buttons. Imported from `src/index.css`, so `@apply` resolves the
+ * app-* theme. */
+
+@layer components {
+  .app-crash {
+    @apply bg-app-bg fixed inset-0 z-100 flex flex-col items-center justify-center gap-2 p-6 text-center;
+  }
+  .app-crash__icon {
+    @apply text-app-warn mb-2 size-10;
+  }
+  .app-crash__title {
+    @apply text-app-bright font-display m-0 text-xl font-semibold;
+  }
+  .app-crash__message {
+    @apply text-app-dim m-0 max-w-md text-sm;
+  }
+  .app-crash__detail {
+    @apply border-app-border bg-app-panel text-app-dim mt-2 max-h-24 max-w-lg overflow-auto rounded-md border px-3 py-2 text-left font-mono text-xs break-words whitespace-pre-wrap;
+  }
+  .app-crash__actions {
+    @apply mt-4 flex gap-2;
+  }
+  .app-crash__button {
+    @apply border-app-border text-app-text hover:bg-app-hover focus-visible:ring-app-accent inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60;
+  }
+  .app-crash__button--primary {
+    @apply bg-app-accent text-app-on-solid border-transparent hover:opacity-90;
+  }
+}

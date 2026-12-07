@@ -1,0 +1,29 @@
+/* FileDropOverlay — BEM block `file-drop`.
+ *
+ * Shown while files from the computer are dragged over the app
+ * (src/features/workspace/FileDropOverlay.tsx): a dashed frame around the
+ * window, and the icon and message in the middle. Never takes the pointer, so the drop
+ * still reaches whatever is under it. Imported from `src/index.css`, so
+ * `@apply` resolves the app-* theme. */
+
+@layer components {
+  .file-drop {
+    @apply border-app-accent bg-app-bg/70 pointer-events-none fixed inset-2 z-90 flex items-center justify-center rounded-xl border-2 border-dashed backdrop-blur-[2px];
+  }
+  /* Bare content on the dimmed window: no panel, border or shadow. */
+  .file-drop__card {
+    @apply flex flex-col items-center gap-1.5 px-8 py-6 text-center;
+  }
+  .file-drop__badge {
+    @apply bg-app-accent-faint mb-2 flex size-14 items-center justify-center rounded-full;
+  }
+  .file-drop__icon {
+    @apply text-app-accent size-8;
+  }
+  .file-drop__title {
+    @apply text-app-bright font-display m-0 text-base font-semibold;
+  }
+  .file-drop__hint {
+    @apply text-app-dim font-description m-0 text-xs;
+  }
+}

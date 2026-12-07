@@ -132,17 +132,25 @@
 
 @layer components {
   .explorer-search {
-    @apply border-app-border flex shrink-0 flex-col gap-1 border-b px-2 py-1.5;
+    @apply border-app-border flex shrink-0 flex-col border-b px-2;
   }
   /* In Home's toolbar row: the row draws the edge and the spacing. */
   .explorer-search--inline {
     @apply border-b-0 p-0;
   }
+  /* Lines up with the editor's file bar beside it: that bar is h-9 (h-11 on
+     touch) including its 1px bottom border, which here sits on the block. */
   .explorer-search__bar {
-    @apply flex items-center gap-0.5;
+    @apply flex h-[calc(--spacing(9)-1px)] items-center gap-0.5 pointer-coarse:h-[calc(--spacing(11)-1px)];
+  }
+  .explorer-search--inline .explorer-search__bar {
+    @apply h-auto pointer-coarse:h-auto;
   }
   .explorer-search__summary {
-    @apply text-app-dim truncate px-0.5 font-mono text-[10px];
+    @apply text-app-dim truncate px-0.5 pb-1.5 font-mono text-[10px];
+  }
+  .explorer-search--inline .explorer-search__summary {
+    @apply pt-1 pb-0;
   }
   .explorer-search__kind {
     @apply min-w-0 flex-1 truncate;

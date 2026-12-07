@@ -9,10 +9,11 @@
     @apply relative min-w-0 flex-1;
   }
 
-
   /* ── Suggestions ──────────────────────────────────────────────────── */
+  /* Long lists scroll (every file type matches "name."); the key hint
+     stays pinned at the bottom, and keyboard scrolling clears it. */
   .name-input__list {
-    @apply border-app-border-mid bg-app-panel absolute top-full right-0 left-0 z-30 mt-0.5 overflow-hidden rounded-md border p-0.5;
+    @apply border-app-border-mid bg-app-panel absolute top-full right-0 left-0 z-30 mt-0.5 max-h-80 scroll-pb-8 overflow-y-auto overscroll-contain rounded-md border p-0.5;
   }
   .name-input__option {
     @apply text-app-text flex h-6 cursor-pointer items-center gap-1.5 rounded-sm px-1.5 text-[12px] pointer-coarse:h-9 pointer-coarse:text-[13px];
@@ -37,7 +38,7 @@
   }
 
   .name-input__hint {
-    @apply border-app-border text-app-dim mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t px-1.5 pt-1 pb-0.5 font-mono text-[10px];
+    @apply border-app-border bg-app-panel text-app-dim sticky bottom-0 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t px-1.5 pt-1 pb-0.5 font-mono text-[10px];
   }
   .name-input__hint-item {
     @apply flex items-center gap-0.5;

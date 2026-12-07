@@ -107,7 +107,16 @@ export type UiState = {
    */
   homeOpen: boolean;
   homeView: HomeViewPrefs;
+  /**
+   * The mode the user last chose: "home" once Home opens (a file picked
+   * there keeps it), "explorer" once the explorer is shown. Decides what
+   * the tab bar offers while the explorer is hidden: Home, or the explorer
+   * toggle.
+   */
+  workbenchMode: WorkbenchMode;
 };
+
+export type WorkbenchMode = "explorer" | "home";
 
 export const initialUiState: UiState = {
   sidebarOpen: true,
@@ -132,6 +141,7 @@ export const initialUiState: UiState = {
   shortcutsOpen: false,
   homeOpen: false,
   homeView: initialHomeView,
+  workbenchMode: "explorer",
 };
 
 const uiSlice = createSlice({
@@ -140,9 +150,11 @@ const uiSlice = createSlice({
   reducers: {
     sidebarToggled(state) {
       state.sidebarOpen = !state.sidebarOpen;
+      if (state.sidebarOpen) state.workbenchMode = "explorer";
     },
     sidebarSet(state, action: PayloadAction<boolean>) {
       state.sidebarOpen = action.payload;
+      if (action.payload) state.workbenchMode = "explorer";
     },
     quickOpenSet(state, action: PayloadAction<boolean>) {
       state.quickOpen = action.payload;
@@ -185,6 +197,7 @@ const uiSlice = createSlice({
     explorerSearchFocused(state) {
       state.sidebarOpen = true;
       state.homeOpen = false;
+      state.workbenchMode = "explorer";
       state.explorerSearchFocus = true;
     },
     explorerFlashSet(state, action: PayloadAction<string | null>) {
@@ -236,9 +249,11 @@ const uiSlice = createSlice({
     },
     homeToggled(state) {
       state.homeOpen = !state.homeOpen;
+      if (state.homeOpen) state.workbenchMode = "home";
     },
     homeSet(state, action: PayloadAction<boolean>) {
       state.homeOpen = action.payload;
+      if (action.payload) state.workbenchMode = "home";
     },
     homeViewSet(state, action: PayloadAction<Partial<HomeViewPrefs>>) {
       state.homeView = { ...state.homeView, ...action.payload };

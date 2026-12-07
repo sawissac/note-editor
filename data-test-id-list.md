@@ -612,7 +612,8 @@
 - `explorer-drawer-scrim` — App / dimmed backdrop behind the drawer; tap closes it
 
 ## TabBar
-- `tab-bar-home-button` — TabBar / "Home" button, in place of the old "Show sidebar" toggle while the explorer is hidden
+- `tab-bar-home-button` — TabBar / "Home" button while the explorer is hidden after a file was opened from Home
+- `tab-bar-show-explorer-button` — TabBar / "Show explorer" toggle while the explorer is hidden in explorer mode
 
 ## XlsxContextMenu (xlsx editor / viewer)
 - `xlsx-context-menu-<action-id>-item` — xlsx context menu / one row per library action id (cut, copy, merge, …); 40px on touch
@@ -836,3 +837,11 @@
 - `editor-pane-error-message` — PaneError / message when a pane's editor throws or fails to download
 - `editor-pane-retry-button` — PaneError / "Try again" (re-renders the editor after a bug)
 - `editor-pane-reload-button` — PaneError / "Reload app" (saves open editors, reloads after a failed chunk download)
+
+## AppCrash
+- `app-crash-screen` — AppCrash / full-screen root when the app breaks (root error boundary or failed boot)
+- `app-crash-retry-button` — AppCrash / "Try again" (re-renders the app; hidden at boot and for failed downloads)
+- `app-crash-reload-button` — AppCrash / "Reload app"
+
+## FileDropOverlay
+- `file-drop-overlay` — FileDropOverlay / drop area shown while files from the computer are dragged over the app

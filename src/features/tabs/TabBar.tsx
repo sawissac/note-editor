@@ -8,6 +8,7 @@ import {
   IconLayoutColumns,
   IconLayoutRows,
   IconLayoutGrid,
+  IconLayoutSidebarLeftExpand,
   IconSquare,
   IconPoint,
   IconSquareX,
@@ -27,13 +28,7 @@ import {
 } from "@/components/ui/context-menu";
 import { cn } from "@/lib/cn";
 import { FileIcon } from "@/lib/file-icons";
-import {
-  DURATION,
-  EASE_STANDARD,
-  enter,
-  exit,
-  glide,
-} from "@/lib/motion";
+import { DURATION, EASE_STANDARD, enter, exit, glide } from "@/lib/motion";
 import { Unfold } from "@/components/unfold";
 import {
   clearDraggingTab,
@@ -46,7 +41,6 @@ import { useAppDispatch, useAppSelector } from "@/store";
 import { getPath, selectHasNodes } from "@/store/selectors";
 import { tabsActions } from "@/store/tabs-slice";
 import { uiActions } from "@/store/ui-slice";
-
 
 /**
  * Scroll arrows fold in and out on one unhurried, symmetric curve: the tabs
@@ -71,7 +65,8 @@ export function TabBar() {
   const openIds = useAppSelector((s) => s.tabs.openIds);
   const activeId = useAppSelector((s) => s.tabs.activeId);
   const sidebarOpen = useAppSelector((s) => s.ui.sidebarOpen);
-  // Empty workspace: nothing to show, so no Home button either.
+  const fromHome = useAppSelector((s) => s.ui.workbenchMode === "home");
+  // Empty workspace: nothing to lead back to, so no Home / explorer button.
   const hasNodes = useAppSelector(selectHasNodes);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = React.useState({ left: false, right: false });
@@ -147,25 +142,38 @@ export function TabBar() {
   };
 
   return (
-    <div
-      data-testid="tab-bar"
-      className="tab-bar"
-    >
-      {/* Explorer hidden: its toggle gives way to Home, the overview of
-          every file (⌘\ or the palette still bring the explorer back). */}
+    <div data-testid="tab-bar" className="tab-bar">
+      {/* Explorer hidden: lead back to the mode the user came from. A file
+          picked in Home offers Home; an explorer the user closed offers
+          its toggle (⌘\ and the palette work either way). */}
       {!sidebarOpen && hasNodes ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Home — every file at a glance"
-          title="Home — every file at a glance"
-          data-testid="tab-bar-home-button"
-          onClick={() => dispatch(uiActions.homeSet(true))}
-          className="tab-bar__home-button"
-        >
-          <IconLayoutGrid className="tab-bar__home-icon" />
-        </Button>
+        fromHome ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Home — every file at a glance"
+            title="Home — every file at a glance"
+            data-testid="tab-bar-home-button"
+            onClick={() => dispatch(uiActions.homeSet(true))}
+            className="tab-bar__mode-button"
+          >
+            <IconLayoutGrid className="tab-bar__mode-icon" />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Show explorer"
+            title="Show explorer"
+            data-testid="tab-bar-show-explorer-button"
+            onClick={() => dispatch(uiActions.sidebarSet(true))}
+            className="tab-bar__mode-button"
+          >
+            <IconLayoutSidebarLeftExpand className="tab-bar__mode-icon" />
+          </Button>
+        )
       ) : null}
       <div className="tab-bar__body">
         <AnimatePresence initial={false}>

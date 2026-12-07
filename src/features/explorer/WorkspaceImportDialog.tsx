@@ -3,7 +3,6 @@ import {
   IconFolderPlus,
   IconRefresh,
   IconReplace,
-  IconX,
 } from "@tabler/icons-react";
 import { format } from "date-fns";
 import * as React from "react";
@@ -12,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogBody,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -73,7 +71,10 @@ export function WorkspaceImportDialog() {
     const file = files[0];
     if (!file) return;
     try {
-      setPicked({ name: file.name, backup: parseWorkspaceBackup(await file.text()) });
+      setPicked({
+        name: file.name,
+        backup: parseWorkspaceBackup(await file.text()),
+      });
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "This file could not be read.");
@@ -113,33 +114,42 @@ export function WorkspaceImportDialog() {
                 className="workspace-import__summary"
                 data-testid="workspace-import-summary-message"
               >
-                <span className="workspace-import__file-name">{picked.name}</span>
+                <span className="workspace-import__file-name">
+                  {picked.name}
+                </span>
                 <span className="workspace-import__meta">
-                  {summary.exportedAt && !Number.isNaN(summary.exportedAt.getTime())
+                  {summary.exportedAt &&
+                  !Number.isNaN(summary.exportedAt.getTime())
                     ? `Exported ${format(summary.exportedAt, "PPp")} · `
                     : ""}
-                  {plural(summary.files, "file")} · {plural(summary.folders, "folder")}
+                  {plural(summary.files, "file")} ·{" "}
+                  {plural(summary.folders, "folder")}
                 </span>
               </div>
               <DialogDescription className="workspace-import__help">
-                <strong className="workspace-import__strong">Add as folder</strong>{" "}
+                <strong className="workspace-import__strong">
+                  Add as folder
+                </strong>{" "}
                 copies the backup into a new folder at the root and keeps
                 everything you have now.
               </DialogDescription>
               <p className="workspace-import__warning">
                 <IconAlertTriangle className="workspace-import__warning-icon" />
                 <span>
-                  <strong className="workspace-import__strong">Replace workspace</strong>{" "}
+                  <strong className="workspace-import__strong">
+                    Replace workspace
+                  </strong>{" "}
                   swaps every file, tab and setting in this browser for the
-                  backup's, then reloads. This can't be undone — export a
-                  backup first if you might need the current files.
+                  backup's, then reloads. This can't be undone — export a backup
+                  first if you might need the current files.
                 </span>
               </p>
             </>
           ) : (
             <>
               <DialogDescription className="workspace-import__help">
-                Pick a <strong className="workspace-import__strong">.json</strong>{" "}
+                Pick a{" "}
+                <strong className="workspace-import__strong">.json</strong>{" "}
                 backup made with “Export workspace backup”.
               </DialogDescription>
               <FileUpload
@@ -168,46 +178,39 @@ export function WorkspaceImportDialog() {
             </p>
           ) : null}
         </DialogBody>
-        <DialogFooter className="px-5 py-3">
-          {picked ? (
-            <>
-              <Button
-                variant="ghost"
-                disabled={busy !== null}
-                onClick={reset}
-                data-testid="workspace-import-repick-button"
-              >
-                <IconRefresh />
-                Other file
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy !== null}
-                onClick={() => void run("merge")}
-                data-testid="workspace-import-merge-button"
-              >
-                <IconFolderPlus />
-                {busy === "merge" ? "Adding…" : "Add as folder"}
-              </Button>
-              <Button
-                variant="destructive"
-                disabled={busy !== null}
-                onClick={() => void run("replace")}
-                data-testid="workspace-import-replace-button"
-              >
-                <IconReplace />
-                {busy === "replace" ? "Restoring…" : "Replace workspace"}
-              </Button>
-            </>
-          ) : (
-            <DialogClose asChild>
-              <Button variant="outline" data-testid="workspace-import-cancel-button">
-                <IconX />
-                Cancel
-              </Button>
-            </DialogClose>
-          )}
-        </DialogFooter>
+        {/* No Cancel before a file is picked: the header's close button
+            (and Esc) already dismiss the dialog. */}
+        {picked ? (
+          <DialogFooter className="px-5 py-3">
+            <Button
+              variant="ghost"
+              disabled={busy !== null}
+              onClick={reset}
+              data-testid="workspace-import-repick-button"
+            >
+              <IconRefresh />
+              Other file
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy !== null}
+              onClick={() => void run("merge")}
+              data-testid="workspace-import-merge-button"
+            >
+              <IconFolderPlus />
+              {busy === "merge" ? "Adding…" : "Add as folder"}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy !== null}
+              onClick={() => void run("replace")}
+              data-testid="workspace-import-replace-button"
+            >
+              <IconReplace />
+              {busy === "replace" ? "Restoring…" : "Replace workspace"}
+            </Button>
+          </DialogFooter>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

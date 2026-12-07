@@ -1,11 +1,26 @@
-const { app, BrowserWindow, shell } = require("electron");
+const path = require("node:path");
+const { app, BrowserWindow, screen, shell } = require("electron");
 
 const APP_URL = "https://note.wauxstudio.men/";
+const ERROR_PAGE = path.join(__dirname, "error.html");
+
+/** The window opens at this size and can't be made smaller... */
+const MIN_WIDTH = 1200;
+const MIN_HEIGHT = 800;
 
 function createWindow() {
+  // ...unless the screen itself is smaller (a 13" laptop's work area is
+  // under 900pt tall): then the minimum is the whole work area.
+  const { workAreaSize } = screen.getPrimaryDisplay();
+  const minWidth = Math.min(MIN_WIDTH, workAreaSize.width);
+  const minHeight = Math.min(MIN_HEIGHT, workAreaSize.height);
+
   const win = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    width: minWidth,
+    height: minHeight,
+    minWidth,
+    minHeight,
+    backgroundColor: "#eef3f1",
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -20,6 +35,28 @@ function createWindow() {
       return { action: "deny" };
     }
     return { action: "allow" };
+  });
+
+  /** Replaces a dead or blank window with a page that has a Retry button. */
+  const showError = (reason) => {
+    if (win.isDestroyed()) return;
+    win.loadFile(ERROR_PAGE, { query: { url: APP_URL, reason } });
+  };
+
+  // The app couldn't be reached (offline, DNS, TLS).
+  win.webContents.on(
+    "did-fail-load",
+    (_event, code, description, url, isMainFrame) => {
+      // -3 is ERR_ABORTED: a navigation replaced by another, not a failure.
+      if (!isMainFrame || code === -3 || url.startsWith("file:")) return;
+      showError(`${description} (${code})`);
+    },
+  );
+
+  // The page's process crashed or was killed: the window would stay black.
+  win.webContents.on("render-process-gone", (_event, details) => {
+    if (details.reason === "clean-exit") return;
+    showError(`The page stopped (${details.reason}).`);
   });
 
   win.loadURL(APP_URL);

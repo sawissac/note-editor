@@ -6,7 +6,9 @@ import { Provider } from "react-redux";
 
 import App from "@/App";
 import { MotionProvider } from "@/components/motion-provider";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AppCrash } from "@/features/workspace/AppCrash";
 import { DesktopGate } from "@/features/workspace/DesktopGate";
 import { NotAvailable } from "@/features/workspace/NotAvailable";
 import { applyAppTheme } from "@/lib/color-themes";
@@ -83,7 +85,9 @@ async function boot() {
   }
 
   // Timer starts now so store + CSS loading run in parallel, not after it.
-  const splashDone = new Promise((resolve) => setTimeout(resolve, MIN_SPLASH_MS));
+  const splashDone = new Promise((resolve) =>
+    setTimeout(resolve, MIN_SPLASH_MS),
+  );
   applyAppTheme();
   // Long-press-and-move drags rows, tabs and cards on touch screens.
   installTouchDrag();
@@ -105,17 +109,37 @@ async function boot() {
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <Provider store={store}>
-        <MotionProvider>
-          <TooltipProvider>
-            <DesktopGate>
-              <App />
-            </DesktopGate>
-          </TooltipProvider>
-        </MotionProvider>
-      </Provider>
+      {/* Without a root boundary a render error unmounts the whole app and
+          leaves a blank window (the desktop app has no address bar to
+          reload from). The store lives outside it, so "Try again" keeps
+          every open tab. */}
+      <ErrorBoundary
+        fallback={(error, reset) => <AppCrash error={error} reset={reset} />}
+      >
+        <Provider store={store}>
+          <MotionProvider>
+            <TooltipProvider>
+              <DesktopGate>
+                <App />
+              </DesktopGate>
+            </TooltipProvider>
+          </MotionProvider>
+        </Provider>
+      </ErrorBoundary>
     </StrictMode>,
   );
 }
 
-void boot();
+/** A boot step failed (storage, a chunk): show it instead of a stuck splash. */
+function showBootError(error: unknown) {
+  console.error("[boot]", error);
+  const root = document.getElementById("root")!;
+  root.replaceChildren();
+  createRoot(root).render(
+    <StrictMode>
+      <AppCrash error={error} />
+    </StrictMode>,
+  );
+}
+
+boot().catch(showBootError);

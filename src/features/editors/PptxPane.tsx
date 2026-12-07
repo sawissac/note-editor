@@ -1,9 +1,5 @@
 import "@/styles/pptx-pane.css";
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-} from "@dnd-kit/core";
+import { closestCenter, DndContext, type DragEndEvent } from "@dnd-kit/core";
 import {
   arrayMove,
   SortableContext,
@@ -878,6 +874,9 @@ export default function PptxPane({ id, content, registerSave }: PaneProps) {
                   onPointerDown={(e) => {
                     if (e.target === e.currentTarget) setSelection([]);
                   }}
+                  // Takes dropped pictures itself: the app's file-drop
+                  // overlay steps aside.
+                  data-file-drop-target
                   onDragOver={(e) => {
                     if (!e.dataTransfer.types.includes("Files")) return;
                     e.preventDefault();
@@ -1015,9 +1014,7 @@ export default function PptxPane({ id, content, registerSave }: PaneProps) {
             }
             onDuplicate={duplicateSelection}
             onRemove={removeSelection}
-            onSelectAll={() =>
-              setSelection(slide.elements.map((el) => el.id))
-            }
+            onSelectAll={() => setSelection(slide.elements.map((el) => el.id))}
             onEditText={(elementId) => {
               setSelection([elementId]);
               setEditingId(elementId);
@@ -2387,9 +2384,7 @@ function PptxShow({ doc, images, start, onClose }: PptxShowProps) {
     else setIndex(Math.max(0, next));
   };
   // Touch: a horizontal swipe turns the page; a plain tap still advances.
-  const swipe = React.useRef<{ id: number; x: number; y: number } | null>(
-    null,
-  );
+  const swipe = React.useRef<{ id: number; x: number; y: number } | null>(null);
   const swiped = React.useRef(false);
   const src = React.useMemo(() => {
     const hit = cache.current.get(slide.id);

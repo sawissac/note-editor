@@ -638,6 +638,10 @@ export default function CanvasPane({
       const { tool, color, strokeWidth, fill, isDark } = gesture;
       if (tool === "hand" || spaceDown) return;
       if (e.evt.button !== 0 && e.evt.pointerType === "mouse") return;
+      // A press on the selection's resize / rotate handles belongs to the
+      // transformer: read as the empty board, it would clear the selection
+      // (and with it the handles) before the drag could start.
+      if (e.target.getParent() === transformer) return;
       const p = boardPoint();
       start = p;
       const target = shapeOf(e.target);
@@ -1254,6 +1258,8 @@ export default function CanvasPane({
     <div
       data-testid="canvas-pane"
       className={cn("canvas-pane", dropping && "canvas-pane--dropping")}
+      // Takes dropped images itself: the app's file-drop overlay steps aside.
+      data-file-drop-target
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}

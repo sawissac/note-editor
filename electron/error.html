@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>Bento</title>
+    <!-- Shown by main.cjs when the app can't be reached or its page crashed.
+         Retry goes back to the app; it also retries on its own when the
+         connection comes back. -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef3f1;
+        --text: #2a3f3c;
+        --dim: #5f7470;
+        --border: #c9d6d2;
+        --accent: #2f8f7a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141a19;
+          --text: #dbe6e3;
+          --dim: #8fa39f;
+          --border: #2c3836;
+          --accent: #4fb39b;
+        }
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      .error-page {
+        box-sizing: border-box;
+        display: flex;
+        height: 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 24px;
+        text-align: center;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      .error-page__title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .error-page__message {
+        margin: 0;
+        max-width: 420px;
+        color: var(--dim);
+      }
+      .error-page__reason {
+        margin: 4px 0 0;
+        color: var(--dim);
+        font:
+          12px ui-monospace,
+          monospace;
+      }
+      .error-page__button {
+        margin-top: 16px;
+        padding: 6px 16px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .error-page__button:hover {
+        opacity: 0.9;
+      }
+      .error-page__button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="error-page" role="alert">
+      <h1 class="error-page__title">Bento couldn’t load</h1>
+      <p class="error-page__message">
+        Check your internet connection, then try again. Your files are kept on
+        this computer.
+      </p>
+      <p class="error-page__reason" id="reason"></p>
+      <button class="error-page__button" id="retry" type="button" autofocus>
+        Retry
+      </button>
+    </main>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const url = params.get("url");
+      document.getElementById("reason").textContent =
+        params.get("reason") || "";
+      const retry = () => {
+        if (url) location.href = url;
+      };
+      document.getElementById("retry").addEventListener("click", retry);
+      window.addEventListener("online", retry);
+    </script>
+  </body>
+</html>

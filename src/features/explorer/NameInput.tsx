@@ -73,6 +73,14 @@ export function NameInput({
   const showList = options.length > 0;
   const error = showList ? null : touched || value ? validate(value) : null;
 
+  // The list scrolls when it is long: keep the keyboard choice in view.
+  React.useEffect(() => {
+    if (!showList || activeIndex < 0) return;
+    document
+      .getElementById(`${listId}-${activeIndex}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [showList, activeIndex, listId]);
+
   React.useEffect(() => {
     const input = ref.current;
     if (!input) return;
@@ -108,9 +116,7 @@ export function NameInput({
         data-testid={testId}
         value={value}
         placeholder={placeholder}
-        aria-label={
-          placeholder ?? (action === "rename" ? "New name" : "Name")
-        }
+        aria-label={placeholder ?? (action === "rename" ? "New name" : "Name")}
         aria-invalid={Boolean(error) || undefined}
         role={suggest ? "combobox" : undefined}
         aria-expanded={suggest ? showList : undefined}
@@ -155,21 +161,26 @@ export function NameInput({
           else finish(true);
         }}
         className={
-          error ? "name-input__field name-input__field--invalid" : "name-input__field"
+          error
+            ? "name-input__field name-input__field--invalid"
+            : "name-input__field"
         }
       />
       {showList ? (
         <ul
           id={listId}
           role="listbox"
-          aria-label={action === "rename" ? "Suggested new names" : "Suggested names"}
+          aria-label={
+            action === "rename" ? "Suggested new names" : "Suggested names"
+          }
           data-testid={testId ? `${testId}-suggestions` : undefined}
           className="name-input__list"
         >
           {options.map((option, i) => {
             const dot = option.name.lastIndexOf(".");
             const kind = kindOf(option.name);
-            const changesKind = currentKind !== undefined && kind !== currentKind;
+            const changesKind =
+              currentKind !== undefined && kind !== currentKind;
             const selected = i === activeIndex;
             return (
               <li
@@ -228,7 +239,10 @@ export function NameInput({
               choose
             </span>
             <span className="name-input__hint-item">
-              <IconCornerDownLeft aria-hidden className="name-input__hint-icon" />
+              <IconCornerDownLeft
+                aria-hidden
+                className="name-input__hint-icon"
+              />
               {action}
             </span>
             <span className="name-input__hint-item">

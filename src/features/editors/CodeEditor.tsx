@@ -504,6 +504,9 @@ export default function CodeEditor({
           tabSize: 2,
           unicodeHighlight: { ambiguousCharacters: false },
           inlayHints: { enabled: inlayHints ? "on" : "off" },
+          // Files dragged in from the computer are added to the workspace
+          // (FileDropOverlay), not pasted into the code as text.
+          dropIntoEditor: { enabled: false },
           ...(isCoarsePointer() ? TOUCH_OPTIONS : null),
           ...(singleLine ? SINGLE_LINE_OPTIONS : null),
         }}

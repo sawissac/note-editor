@@ -8,10 +8,11 @@
   .tab-bar {
     @apply border-app-border bg-app-sidebar flex h-9 shrink-0 items-stretch border-b pointer-coarse:h-11;
   }
-  .tab-bar__home-button {
+  /* Home or "Show explorer", whichever mode the user came from. */
+  .tab-bar__mode-button {
     @apply text-app-dim hover:text-app-accent my-0.5 ml-1 self-center;
   }
-  .tab-bar__home-icon {
+  .tab-bar__mode-icon {
     @apply size-4 pointer-coarse:size-5;
   }
   .tab-bar__body {

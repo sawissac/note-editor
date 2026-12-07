@@ -7,6 +7,7 @@ import { EditorArea } from "@/features/editors/EditorArea";
 import { DeleteDialog } from "@/features/explorer/DeleteDialog";
 import { Explorer } from "@/features/explorer/Explorer";
 import { TabBar } from "@/features/tabs/TabBar";
+import { FileDropOverlay } from "@/features/workspace/FileDropOverlay";
 import { QuickOpen } from "@/features/workspace/QuickOpen";
 import { StatusBar } from "@/features/workspace/StatusBar";
 import { TimerDock } from "@/features/workspace/TimerDock";
@@ -337,6 +338,7 @@ export default function App() {
       <StatusBar />
       {compact && !home.homeOpen ? <ExplorerDrawer open={sidebarOpen} /> : null}
       <QuickOpen />
+      <FileDropOverlay />
       <DeleteDialog />
       <LazyDialog isOpen={isImportOpen} component={ImportDialog} />
       <LazyDialog isOpen={isExportOpen} component={UnifiedExportDialog} />

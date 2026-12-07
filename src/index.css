@@ -23,6 +23,8 @@
 @import "./styles/app-shell.css";
 @import "./styles/touch.css";
 @import "./styles/not-available.css";
+@import "./styles/app-crash.css";
+@import "./styles/file-drop.css";
 @import "./styles/empty-state.css";
 @import "./styles/trash.css";
 @import "./styles/key-caps.css";
