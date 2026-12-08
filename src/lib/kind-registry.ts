@@ -271,6 +271,13 @@ export const KINDS = {
     exts: ["canvas"],
     create: ["canvas"],
   },
+  moodboard: {
+    label: "Moodboard",
+    summary: "Pictures, colours, words and links on a wall",
+    mime: "application/json",
+    exts: ["moodboard"],
+    create: ["moodboard"],
+  },
   image: {
     label: "Image",
     summary: "Crop, resize, adjust and convert images",

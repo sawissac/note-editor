@@ -30,6 +30,7 @@
 @import "./styles/key-caps.css";
 @import "./styles/note-links.css";
 @import "./styles/home-view.css";
+@import "./styles/move-dialog.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -125,12 +126,11 @@ body {
 }
 
 /* ---- Markdown content typography --------------------------------------- */
-/* Center the column on the wrapper, not on the editable block, so MDXEditor's
-   absolutely-positioned placeholder shares the same box as the text. */
+/* Full-width column. Positioned on the wrapper, not on the editable block, so
+   MDXEditor's absolutely-positioned placeholder shares the same box as the text. */
 .app-mdx .mdxeditor-root-contenteditable {
   position: relative;
-  max-width: 820px;
-  margin: 0 auto;
+  width: 100%;
 }
 .app-mdx .mdxeditor-root-contenteditable [class*="_placeholder_"] {
   padding: 32px 40px;

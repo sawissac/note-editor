@@ -25,7 +25,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { exportWorkspace, SORT_OPTIONS, type SortKey } from "@/store/actions";
+import { HOME_SORT_OPTIONS, type HomeSortKey } from "@/features/home/home-sort";
+import { exportWorkspace } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import type { NodeType } from "@/store/fs-slice";
 import { uiActions } from "@/store/ui-slice";
@@ -53,8 +54,8 @@ export function HomeToolbar({
   onCreate,
 }: {
   folderId: string | null;
-  sort: SortKey;
-  onSort: (key: SortKey) => void;
+  sort: HomeSortKey;
+  onSort: (key: HomeSortKey) => void;
   onCreate: (type: NodeType) => void;
 }) {
   const dispatch = useAppDispatch();
@@ -113,8 +114,8 @@ function SortMenu({
   sort,
   onSort,
 }: {
-  sort: SortKey;
-  onSort: (key: SortKey) => void;
+  sort: HomeSortKey;
+  onSort: (key: HomeSortKey) => void;
 }) {
   return (
     <DropdownMenu>
@@ -137,7 +138,7 @@ function SortMenu({
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Sort cards by</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {SORT_OPTIONS.map((option) => (
+        {HOME_SORT_OPTIONS.map((option) => (
           <DropdownMenuItem
             key={option.key}
             data-testid={`home-view-sort-${option.key}-item`}

@@ -1,0 +1,336 @@
+@reference "../index.css";
+
+/* MoodboardPane (`.moodboard` files) — BEM blocks `moodboard-pane` (the
+ * board, its floating controls and the settings column) and
+ * `moodboard-tile` (one tile of the masonry wall: picture, swatch, text or
+ * link).
+ *
+ * The board scrolls both ways. Inside it the sheet is laid out at the
+ * board's width (up to 1600px) and zoomed with a transform; the sizer
+ * around it takes the zoomed size, so the scrollbars follow the zoom.
+ * Every tool — add, history, zoom — floats over the board in one bar at
+ * the top centre.
+ *
+ * The sheet is what "Export PNG" captures. Tile heights here are mirrored
+ * by `estimateHeight` in `src/lib/moodboard-doc.ts` — keep the two in step. */
+
+@layer components {
+  .moodboard-pane {
+    @apply bg-app-bg h-full min-h-0;
+  }
+
+  /* ── Board ────────────────────────────────────────────────────────── */
+  .moodboard-pane__stage {
+    @apply @container relative isolate h-full min-h-0 overflow-hidden;
+  }
+  /* The gutter is kept so a scrollbar coming and going does not change
+   * the width, re-flow the wall, and flip the scrollbar back. Two-finger
+   * pinches zoom the wall, not the page. */
+  .moodboard-pane__board {
+    @apply h-full min-h-0 touch-pan-x touch-pan-y [scrollbar-gutter:stable] overflow-auto outline-none [overflow-anchor:none];
+  }
+  /* Room above for the tool bar, and below for the toast; centres
+   * the wall while it is narrower than the board. */
+  .moodboard-pane__frame {
+    @apply flex w-max min-w-full justify-center pt-14 pb-10;
+  }
+  .moodboard-pane__sizer {
+    @apply relative w-full shrink-0 overflow-clip;
+  }
+  .moodboard-pane__sheet {
+    @apply bg-app-bg flex w-full origin-top-left flex-col gap-5 px-6 pb-6 max-md:px-4;
+  }
+  .moodboard-pane__title {
+    @apply font-display text-app-bright placeholder:text-app-dim focus-visible:ring-app-accent/40 focus-visible:ring-offset-app-bg w-full min-w-0 rounded-md border-0 bg-transparent p-0 text-[26px] leading-tight font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-offset-4;
+  }
+  /* The title as plain text, while the sheet is captured. */
+  .moodboard-pane__title-text {
+    @apply font-display text-app-bright m-0 text-[26px] leading-tight font-semibold tracking-tight;
+  }
+  .moodboard-pane--exporting .moodboard-pane__sheet {
+    @apply pt-5 pb-12;
+  }
+  /* Columns stretch to the tallest, with room below, so every column is a
+   * lane a tile can be dropped into — even an empty one. */
+  .moodboard-pane__grid {
+    @apply flex items-stretch gap-(--mood-gap);
+  }
+  .moodboard-pane__column {
+    @apply flex min-h-32 min-w-0 flex-1 flex-col gap-(--mood-gap) rounded-xl pb-16 outline-1 outline-offset-4 outline-transparent transition-[outline-color,background-color] duration-150 motion-reduce:transition-none;
+  }
+  .moodboard-pane--dragging .moodboard-pane__column {
+    @apply outline-app-border-mid outline-dashed;
+  }
+  .moodboard-pane--dragging .moodboard-pane__column--target {
+    @apply bg-app-accent-faint outline-app-accent;
+  }
+  .moodboard-pane--exporting .moodboard-pane__column {
+    @apply min-h-0 pb-0;
+  }
+  /* Takes no room: sits in the gap between two tiles. */
+  .moodboard-pane__drop-line {
+    @apply bg-app-accent relative z-10 -my-[calc((var(--mood-gap)+4px)/2)] h-1 shrink-0 rounded-full;
+  }
+  .moodboard-pane__empty {
+    @apply flex flex-1 items-center justify-center py-8;
+  }
+
+  /* Files dragged over the board. */
+  .moodboard-pane__drop-hint {
+    @apply border-app-accent bg-app-accent-faint text-app-accent font-title pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-xl border-2 border-dashed text-[13px] font-semibold;
+  }
+
+  /* Progress and errors, floating at the foot of the board. */
+  .moodboard-pane__toast {
+    @apply border-app-border bg-app-panel text-app-text font-description absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-lg border px-3 py-2 text-[12px] leading-snug shadow-lg shadow-black/5;
+  }
+  .moodboard-pane__toast--error {
+    @apply border-app-error/40 text-app-error;
+  }
+  .moodboard-pane__spinner {
+    @apply size-3.5 shrink-0 animate-spin motion-reduce:animate-none;
+  }
+  .moodboard-pane__toast-close {
+    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent -mr-1 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2;
+  }
+
+  /* ── Islands ──────────────────────────────────────────────────────── */
+  .moodboard-pane__island {
+    @apply border-app-border bg-app-panel/95 flex items-center gap-0.5 rounded-xl border p-1 shadow-lg shadow-black/5 backdrop-blur-sm;
+  }
+  /* The tool bar, and the link form that opens under it. */
+  .moodboard-pane__dock {
+    @apply absolute top-3 left-1/2 z-10 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center gap-1.5;
+  }
+  .moodboard-pane__island--form {
+    @apply w-80 max-w-full gap-1 p-1.5;
+  }
+  /* Add tools, history and zoom in one bar; scrolls sideways if the
+   * board is narrower than the bar. */
+  .moodboard-pane__island--tools {
+    @apply max-w-full [scrollbar-width:none] overflow-x-auto;
+  }
+  .moodboard-pane__divider {
+    @apply bg-app-border mx-0.5 h-5 w-px shrink-0 self-center;
+  }
+  .moodboard-pane__icon {
+    @apply size-4.5 shrink-0;
+  }
+  /* Add tool: icon with its name beside it (name hidden when narrow). */
+  .moodboard-pane__tool {
+    @apply text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-transparent px-2.5 text-[12px] font-medium outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-35 pointer-coarse:h-10;
+  }
+  .moodboard-pane__tool--active {
+    @apply bg-app-accent-faint text-app-accent ring-app-border-accent hover:bg-app-accent-faint hover:text-app-accent ring-1 ring-inset;
+  }
+  /* Icon button: tool bar, link form, selected tile's actions. */
+  .moodboard-pane__option {
+    @apply text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-35 pointer-coarse:size-10;
+  }
+  .moodboard-pane__option--danger {
+    @apply text-app-error hover:text-app-error;
+  }
+  .moodboard-pane__zoom {
+    @apply text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent h-8 min-w-12 cursor-pointer rounded-md border-0 bg-transparent px-1 font-mono text-[11px] tabular-nums outline-none focus-visible:ring-2 pointer-coarse:h-10;
+  }
+
+  /* Narrower board (phone, or a squeezed split): icon-only add tools. */
+  @container (width < 44rem) {
+    .moodboard-pane__tool {
+      @apply px-2;
+    }
+    .moodboard-pane__tool-label {
+      @apply sr-only;
+    }
+  }
+
+  /* Unreadable file. */
+  .moodboard-pane__error {
+    @apply bg-app-bg flex h-full flex-col items-center justify-center gap-3 p-8 text-center;
+  }
+  .moodboard-pane__error-title {
+    @apply font-title text-app-bright m-0 text-[14px] font-semibold;
+  }
+  .moodboard-pane__error-text {
+    @apply font-description text-app-dim m-0 max-w-md text-[12px] leading-snug;
+  }
+
+  /* ── Settings column ──────────────────────────────────────────────── */
+  .moodboard-pane__side {
+    @apply bg-app-panel divide-app-border flex h-full min-h-0 flex-col divide-y overflow-y-auto;
+  }
+  .moodboard-pane__section {
+    @apply flex flex-col gap-3 px-4 py-3.5;
+  }
+  /* The selected tile: tinted, so it reads as "what you are editing". */
+  .moodboard-pane__section--selected {
+    @apply bg-app-accent-faint/40;
+  }
+  .moodboard-pane__label {
+    @apply font-title text-app-dim m-0 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase;
+  }
+  .moodboard-pane__count {
+    @apply bg-app-hover text-app-text rounded-full px-1.5 font-mono text-[10px] leading-4 tracking-normal;
+  }
+  .moodboard-pane__head {
+    @apply -my-1 flex items-center justify-between gap-2;
+  }
+  .moodboard-pane__badge {
+    @apply font-title text-app-bright flex min-w-0 items-center gap-1.5 text-[13px] font-semibold;
+  }
+  .moodboard-pane__badge-icon {
+    @apply text-app-accent size-4 shrink-0;
+  }
+  .moodboard-pane__head-actions {
+    @apply -mr-1.5 flex items-center gap-0.5;
+  }
+  /* The selected tile's fields. */
+  .moodboard-pane__editor {
+    @apply flex flex-col gap-2.5;
+  }
+  /* A setting: its name on the left, the control on the right. */
+  .moodboard-pane__field {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+  .moodboard-pane__field-label {
+    @apply font-description text-app-text text-[12px];
+  }
+  .moodboard-pane__switch {
+    @apply font-description text-app-text flex cursor-pointer items-center justify-between gap-3 text-[12px] select-none pointer-coarse:min-h-9 pointer-coarse:text-[13px];
+  }
+  .moodboard-pane__hint {
+    @apply font-description text-app-dim m-0 text-[11px] leading-snug;
+  }
+  /* Two buttons sharing a row equally. */
+  .moodboard-pane__pair {
+    @apply grid grid-cols-2 gap-1.5;
+  }
+  .moodboard-pane__file-input {
+    @apply sr-only;
+  }
+  .moodboard-pane__meta {
+    @apply text-app-dim m-0 font-mono text-[11px];
+  }
+  /* The board's colours as a grid of chips; a click copies the hex. */
+  .moodboard-pane__palette {
+    @apply m-0 grid list-none grid-cols-6 gap-1.5 p-0;
+  }
+  .moodboard-pane__palette-item {
+    @apply min-w-0;
+  }
+  .moodboard-pane__chip {
+    @apply focus-visible:ring-app-accent focus-visible:ring-offset-app-panel block aspect-square w-full cursor-pointer rounded-md border-0 p-0 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-transform duration-150 outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-offset-1 motion-reduce:transition-none;
+  }
+  /* Shortcuts, at the foot of the column. */
+  .moodboard-pane__tips {
+    @apply m-0 mt-auto flex list-none flex-col gap-1.5 px-4 py-3.5;
+  }
+  .moodboard-pane__tip {
+    @apply font-description text-app-dim flex items-center gap-2 text-[11px] leading-snug;
+  }
+  .moodboard-pane__kbd {
+    @apply border-app-border bg-app-bg text-app-text shrink-0 rounded border px-1 py-px font-mono text-[10px];
+  }
+
+  /* ── moodboard-tile ───────────────────────────────────────────────── */
+  .moodboard-tile {
+    @apply focus-visible:outline-app-accent @container relative block w-full cursor-grab touch-manipulation overflow-hidden rounded-none outline-2 outline-offset-2 outline-transparent transition-[opacity,outline-color] duration-150 select-none motion-reduce:transition-none;
+  }
+  .moodboard-tile--rounded {
+    @apply rounded-xl;
+  }
+  .moodboard-tile--selected {
+    @apply outline-app-accent;
+  }
+  .moodboard-tile--dragging {
+    @apply opacity-30;
+  }
+  /* The copy that follows the pointer while dragging. */
+  .moodboard-tile--lifted {
+    @apply rotate-1 cursor-grabbing shadow-lg;
+  }
+
+  /* Picture */
+  .moodboard-tile__image {
+    @apply bg-app-hover pointer-events-none block h-auto w-full;
+  }
+  .moodboard-tile__caption {
+    @apply font-description text-app-dim m-0 px-1 pt-1.5 pb-1 text-[12px] leading-snug wrap-break-word;
+  }
+
+  /* Swatch: the colour fills a square; ink colour is set inline. */
+  .moodboard-tile--color {
+    @apply flex aspect-square flex-col justify-end gap-0.5 p-3;
+  }
+  .moodboard-tile__swatch-name {
+    @apply font-title m-0 truncate text-[13px] leading-tight font-semibold;
+  }
+  .moodboard-tile__swatch-hex {
+    @apply m-0 font-mono text-[11px] uppercase opacity-80;
+  }
+
+  /* Text */
+  .moodboard-tile--text {
+    @apply p-4;
+  }
+  .moodboard-tile--quote {
+    @apply border-app-border bg-app-panel border;
+  }
+  .moodboard-tile--note {
+    @apply border-app-border bg-app-sidebar border;
+  }
+  .moodboard-tile__word {
+    @apply font-display text-app-bright m-0 text-[clamp(20px,12cqw,44px)] leading-[1.08] font-semibold tracking-tight wrap-break-word whitespace-pre-wrap;
+  }
+  .moodboard-tile__quote-mark {
+    @apply text-app-accent mb-1.5 block size-6;
+  }
+  .moodboard-tile__quote {
+    @apply text-app-bright m-0 font-serif text-[clamp(15px,7cqw,22px)] leading-[1.4] wrap-break-word whitespace-pre-wrap italic;
+  }
+  .moodboard-tile__cite {
+    @apply font-title text-app-dim mt-3 block text-[11px] font-semibold tracking-[0.08em] uppercase not-italic;
+  }
+  .moodboard-tile__note {
+    @apply font-description text-app-text m-0 text-[13px] leading-[1.55] wrap-break-word whitespace-pre-wrap;
+  }
+  .moodboard-tile__blank {
+    @apply font-description text-app-dim m-0 text-[13px] italic;
+  }
+
+  /* Link */
+  .moodboard-tile--link {
+    @apply border-app-border bg-app-panel flex flex-col border;
+  }
+  .moodboard-tile__link-image {
+    @apply bg-app-hover pointer-events-none block aspect-[1.91/1] w-full object-cover;
+  }
+  .moodboard-tile__link-body {
+    @apply flex min-w-0 flex-col gap-1 p-3;
+  }
+  .moodboard-tile__link-site {
+    @apply text-app-dim flex min-w-0 items-center gap-1 font-mono text-[10px] tracking-[0.06em] uppercase;
+  }
+  .moodboard-tile__link-icon {
+    @apply size-3 shrink-0;
+  }
+  .moodboard-tile__link-host {
+    @apply min-w-0 truncate;
+  }
+  .moodboard-tile__link-title {
+    @apply font-title text-app-bright m-0 line-clamp-3 text-[13px] leading-snug font-semibold wrap-break-word;
+  }
+}
+
+/* ── moodboard-pane × compacto ─────────────────────────────────────────
+ * Unlayered: compacto components style themselves with utilities, which
+ * outrank `@layer components`, so the sizing given to them lives here. */
+.moodboard-pane__segmented {
+  @apply grid w-full auto-cols-fr grid-flow-col;
+}
+.moodboard-pane__link-input {
+  @apply h-8 min-w-0 flex-1;
+}
+.moodboard-pane__wide-button {
+  @apply w-full;
+}

@@ -152,6 +152,7 @@ export const IMPORT_ACCEPT: Record<string, string[]> = {
   "application/vnd.note-editor.pptx+json": [".pptx"],
   "application/vnd.note-editor.chat+json": [".chat"],
   "application/vnd.note-editor.canvas+json": [".canvas"],
+  "application/vnd.note-editor.moodboard+json": [".moodboard"],
   "application/json": [".json"],
   "application/yaml": [".yaml", ".yml"],
   "application/toml": [".toml"],

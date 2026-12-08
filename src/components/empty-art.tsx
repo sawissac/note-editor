@@ -465,6 +465,103 @@ export function ImageArt() {
 }
 
 /**
+ * A wall of tiles lands column by column — a picture, a swatch, a word, a
+ * second picture, a swatch, a note — like pinning up a mood board.
+ */
+export function MoodboardArt() {
+  return (
+    <Frame>
+      <g className="empty-art__part empty-art__part--land" style={at(0, 5)}>
+        <rect
+          className="empty-art__card"
+          x={34}
+          y={8}
+          width={28}
+          height={40}
+          rx={4}
+        />
+        <path
+          className="empty-art__ink"
+          d="M38 42 L46 33 L51 38 L54 35 L58 42"
+        />
+      </g>
+      <rect
+        className="empty-art__fill empty-art__part empty-art__part--pop"
+        style={at(0.3, 4)}
+        x={34}
+        y={52}
+        width={28}
+        height={28}
+        rx={4}
+      />
+      <g className="empty-art__part empty-art__part--land" style={at(0.6, 3)}>
+        <rect
+          className="empty-art__note"
+          x={66}
+          y={8}
+          width={28}
+          height={22}
+          rx={4}
+        />
+        <line className="empty-art__line" x1={71} x2={88} y1={16} y2={16} />
+        <line
+          className="empty-art__line empty-art__line--faint"
+          x1={71}
+          x2={82}
+          y1={23}
+          y2={23}
+        />
+      </g>
+      <g className="empty-art__part empty-art__part--land" style={at(0.9, 2)}>
+        <rect
+          className="empty-art__card"
+          x={66}
+          y={34}
+          width={28}
+          height={46}
+          rx={4}
+        />
+        <circle className="empty-art__dot" cx={80} cy={50} r={5} />
+      </g>
+      <rect
+        className="empty-art__soft empty-art__part empty-art__part--pop"
+        style={at(1.2, 1)}
+        x={98}
+        y={8}
+        width={28}
+        height={30}
+        rx={4}
+      />
+      <g className="empty-art__part empty-art__part--land" style={at(1.5, 0)}>
+        <rect
+          className="empty-art__note"
+          x={98}
+          y={42}
+          width={28}
+          height={38}
+          rx={4}
+        />
+        <line className="empty-art__line" x1={103} x2={120} y1={52} y2={52} />
+        <line
+          className="empty-art__line empty-art__line--faint"
+          x1={103}
+          x2={116}
+          y1={60}
+          y2={60}
+        />
+        <line
+          className="empty-art__line empty-art__line--faint"
+          x1={103}
+          x2={119}
+          y1={68}
+          y2={68}
+        />
+      </g>
+    </Frame>
+  );
+}
+
+/**
  * Blank result rows slide in; a magnifier pops in and searches across them
  * without finding anything, then rests over the middle row. For "no
  * results" — quick open's empty modes.

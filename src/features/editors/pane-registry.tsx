@@ -50,6 +50,9 @@ const BookmarkPane = React.lazy(
 const PptxPane = React.lazy(() => import("@/features/editors/PptxPane"));
 const ChatPane = React.lazy(() => import("@/features/editors/ChatPane"));
 const CanvasPane = React.lazy(() => import("@/features/editors/CanvasPane"));
+const MoodboardPane = React.lazy(
+  () => import("@/features/editors/MoodboardPane"),
+);
 const ImagePane = React.lazy(() => import("@/features/editors/ImagePane"));
 // d3 only loads with the app.info / app.state panes.
 const AppInfoPane = React.lazy(() => import("@/features/editors/AppInfoPane"));
@@ -118,6 +121,7 @@ const PANES = {
   pptx: plain(PptxPane),
   chat: plain(ChatPane),
   canvas: plain(CanvasPane),
+  moodboard: plain(MoodboardPane),
   appinfo: plain(AppInfoPane),
   appstate: plain(AppStatePane),
   image: plain(ImagePane),

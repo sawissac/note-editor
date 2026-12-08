@@ -108,6 +108,7 @@ const KIND_LANG: Partial<Record<FileKind, string>> = {
   pptx: "json",
   chat: "json",
   canvas: "json",
+  moodboard: "json",
   text: "text",
 };
 

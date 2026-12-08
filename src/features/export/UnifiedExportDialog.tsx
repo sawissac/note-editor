@@ -149,6 +149,7 @@ const RESULT_LABEL: Record<FileKind, string> = {
   bookmark: "Table",
   pptx: "Images",
   canvas: "Not exported",
+  moodboard: "Not exported",
   chat: "Text",
   appinfo: "Not exported",
   appstate: "Not exported",

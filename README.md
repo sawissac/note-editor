@@ -46,7 +46,7 @@ diagrams, math, SQL and 30-odd other file kinds, all saved in your browser.
 | 🔍 | Regex tester, JSON Schema, Diff | `.regex` `.schema` `.diff` `.patch` |
 | 🧜 | Mermaid diagrams | `.mermaid` `.mmd` |
 | ∑ | Math and graphing | `.math` |
-| 🎨 | Canvas, image, color palette, theme | `.canvas` `.img` `.color` `.theme` |
+| 🎨 | Canvas, moodboard, image, color palette, theme | `.canvas` `.moodboard` `.img` `.color` `.theme` |
 | 📅 | Calendar, Kanban, Timer | `.calendar` `.kanban` `.timer` |
 | 🤖 | AI chat and prompts | `.chat` `.prompt` `.gemini` `.openrouter` |
 | 🔗 | Links, bookmarks, QR codes | `.link` `.bookmark` `.qr` |
@@ -111,12 +111,15 @@ pnpm deploy       # build + wrangler deploy to Cloudflare
 | New file / folder | Explorer header, a folder's hover buttons, or right-click → type the name inline (Enter commits, Esc cancels; `.md` is added when no extension is given) |
 | Rename | <kbd>F2</kbd>, double-click a file, or right-click → Rename (the base name is pre-selected) |
 | Delete | <kbd>Delete</kbd> or right-click → Delete; a dialog confirms and lists how many items a folder contains |
-| Move | Drag a row onto a folder (or empty space for the root) |
+| Move | Drag a row onto a folder (or empty space for the root), or right-click a Home card → **Move to…** |
+| Home cards | In the Folders view, drag a card to reorder it, or press <kbd>Alt</kbd> + <kbd>←</kbd>/<kbd>→</kbd>. Home then sorts by **Custom**, the tree's own order |
 | Import | Explorer header → Import, or drop files from your OS onto the tree |
 | Backup | Explorer header → Export workspace, or <kbd>⌘/Ctrl</kbd> + <kbd>P</kbd> → `>Export workspace`. Downloads one `bento-backup-<date>.json` with the tree, tabs, every file's content (binaries as base64) and the app's localStorage (timers, PDF signatures). **API-key files are included unmasked.** |
 | Tabs | Mouse wheel scrolls horizontally, middle-click closes, drag to reorder, right-click for close others / to the right / all |
 | Quick open | <kbd>⌘/Ctrl</kbd> + <kbd>P</kbd> |
+| Reload | <kbd>⌘/Ctrl</kbd> + <kbd>P</kbd> → `>Reload browser`. Pending edits are saved first |
 | Save | Markdown, CSV and text autosave. PDF, Word and Excel save with <kbd>⌘/Ctrl</kbd> + <kbd>S</kbd> or the Save button |
+| Moodboard | Paste or drop pictures, links, `#hex` colours or text. Drag a tile into any gap or column. Zoom with <kbd>⌘/Ctrl</kbd> + scroll, a trackpad pinch or the tool bar. Export as PNG, or save the swatches as a `.color` palette |
 | Theme | Palette picker in the status bar |
 
 ## 🧱 Stack

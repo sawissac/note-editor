@@ -160,6 +160,7 @@ export async function toBlocks(
     case "appstate":
     case "keymap":
     case "canvas":
+    case "moodboard":
     case "color":
     case "theme":
     case "logger":

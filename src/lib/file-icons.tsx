@@ -36,6 +36,7 @@ import {
   IconMathFunction,
   IconSchema,
   IconChalkboard,
+  IconLayoutCollage,
   IconSitemap,
   type Icon,
 } from "@tabler/icons-react";
@@ -74,6 +75,7 @@ const KIND_ICON: Record<FileKind, Icon> = {
   pptx: IconPresentation,
   chat: IconMessageChatbot,
   canvas: IconChalkboard,
+  moodboard: IconLayoutCollage,
   appinfo: IconInfoHexagon,
   appstate: IconBinaryTree,
   keymap: IconKeyboard,
@@ -119,6 +121,7 @@ const KIND_TONE: Record<FileKind, string> = {
   pptx: "text-orange-700",
   chat: "text-purple-600",
   canvas: "text-indigo-500",
+  moodboard: "text-rose-700",
   appinfo: "text-sky-700",
   appstate: "text-emerald-700",
   keymap: "text-slate-700",

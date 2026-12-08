@@ -810,7 +810,7 @@
 - `home-view-backup-button` — HomeToolbar / export workspace backup
 - `home-view-restore-button` — HomeToolbar / import workspace backup
 - `home-view-sort-button` — HomeToolbar / "Sort cards" menu trigger
-- `home-view-sort-<key>-item` — HomeToolbar / sort choice (`name`, `name-desc`, `modified`, `created`, `type`)
+- `home-view-sort-<key>-item` — HomeToolbar / sort choice (`custom`, `name`, `name-desc`, `modified`, `created`, `type`); `custom` = the order cards were dragged into in Folders
 - `home-view-draft-card` — DraftCard / card a new file or folder is named on
 - `home-view-draft-input` — DraftCard / name field (NameInput)
 - (The filter row reuses ExplorerSearch: `explorer-search-input`, `explorer-search-options-*`.)
@@ -824,9 +824,12 @@
 - `home-card-more-button-<id>` — HomeCard / ⋯ button (opens the card menu)
 - `home-card-rename-input-<id>` — RenameField / in-place rename (NameInput)
 - `home-card-menu-<id>` — HomeCardMenu / context menu content, per node id
-- `home-card-menu-{open,reveal,new-file,new-folder,import,rename,duplicate,copy-name,copy-path,download,history,delete}-item` — HomeCardMenu / items
+- `home-card-menu-{open,reveal,new-file,new-folder,import,rename,duplicate,move,copy-name,copy-path,download,history,delete}-item` — HomeCardMenu / items (`move` opens the "Move to…" folder picker)
 - `home-card-menu-sort-trigger`, `home-card-menu-sort-<key>-item` — HomeCardMenu / "Sort cards by" submenu
 - `home-view-more-button` — HomeView / "Show N more"
+- `move-dialog` — MoveDialog / "Move to…" folder picker for a Home card
+- `move-dialog-search-input` — MoveDialog / folder filter
+- `move-dialog-folder-item-<id|root>` — MoveDialog / folder row (folder id, or `root` for "Top level"); click moves the item there
 - `home-view-empty-message` — HomeView / empty folder, empty workspace or no matches
 
 ## Explorer header (Home)
@@ -845,3 +848,35 @@
 
 ## FileDropOverlay
 - `file-drop-overlay` — FileDropOverlay / drop area shown while files from the computer are dragged over the app
+
+## MoodboardPane
+- `moodboard-pane` — MoodboardPane / root
+- `moodboard-pane-count-message` — MoodboardPane / tile count (file bar)
+- `moodboard-pane-export-png-button` — MoodboardPane / download the board as PNG (file bar)
+- `moodboard-pane-file-input` — MoodboardPane / hidden picture file input
+- `moodboard-pane-board` — MoodboardPane / scrolling board (focus target for paste and keys)
+- `moodboard-pane-title-input` — MoodboardPane / board title
+- `moodboard-pane-tile-list` — MoodboardPane / masonry wall
+- `moodboard-pane-column-<n>` — MoodboardPane / column n of the wall (drop lane)
+- `moodboard-pane-tile-<id>` — MoodboardPane / one tile
+- `moodboard-pane-drop-line` — MoodboardPane / where a dragged tile will land
+- `moodboard-pane-empty-message` — MoodboardPane / empty board state
+- `moodboard-pane-empty-pictures-button` / `moodboard-pane-empty-text-button` — MoodboardPane / empty state actions
+- `moodboard-pane-notice-message` / `moodboard-pane-notice-close-button` — MoodboardPane / progress or error toast, dismiss
+- `moodboard-pane-error-message` / `moodboard-pane-reset-button` — MoodboardPane / unreadable file, start a blank board
+- `moodboard-pane-toolbar` — MoodboardPane / floating tool bar, top centre (add, undo/redo, zoom)
+- `moodboard-pane-add-picture-button` / `-add-text-button` / `-add-color-button` / `-add-link-button` — MoodboardPane / add tiles
+- `moodboard-pane-link-input` / `moodboard-pane-link-add-button` / `moodboard-pane-link-close-button` — MoodboardPane / new link address, add, cancel
+- `moodboard-pane-undo-button` / `moodboard-pane-redo-button` — MoodboardPane / undo, redo
+- `moodboard-pane-zoom-out-button` / `-zoom-reset-button` / `-zoom-in-button` / `-zoom-fit-button` — MoodboardPane / zoom out, back to 100 %, zoom in, fit the whole board
+- `moodboard-pane-workspace-image-select` — MoodboardPane / add an `.img` from the workspace
+- `moodboard-pane-caption-input` — MoodboardPane / selected picture's caption
+- `moodboard-pane-image-colors-button` — MoodboardPane / pull the selected picture's colours
+- `moodboard-pane-color-*` (ColorField parts) / `moodboard-pane-color-copy-button` / `moodboard-pane-color-name-input` — MoodboardPane / selected swatch
+- `moodboard-pane-style-<word|quote|note>-button` / `moodboard-pane-text-input` — MoodboardPane / selected text tile
+- `moodboard-pane-link-url-input` / `-link-title-input` / `-link-open-button` / `-link-preview-button` — MoodboardPane / selected link
+- `moodboard-pane-duplicate-button` / `moodboard-pane-remove-button` / `moodboard-pane-deselect-button` — MoodboardPane / selected tile actions
+- `moodboard-pane-columns-<2-6>-button` / `moodboard-pane-spacing-<tight|normal|airy>-button` — MoodboardPane / layout
+- `moodboard-pane-rounded-switch` / `moodboard-pane-captions-switch` / `moodboard-pane-balance-button` — MoodboardPane / layout options
+- `moodboard-pane-palette-list` / `moodboard-pane-palette-<hex>-button` — MoodboardPane / board swatches, copy one
+- `moodboard-pane-pull-colors-button` / `moodboard-pane-save-palette-button` — MoodboardPane / pull colours from pictures, save as `.color`

@@ -78,6 +78,17 @@
   .home-view__cell--editing {
     @apply relative z-10;
   }
+  /* Wrapper dnd-kit moves while cards are dragged into a new order. */
+  .home-view__sortable {
+    @apply relative h-full;
+  }
+  .home-view__sortable--enabled {
+    @apply touch-manipulation;
+  }
+  /* The lifted card rides above the rest and follows the pointer. */
+  .home-view__sortable--dragging {
+    @apply z-20 cursor-grabbing opacity-90;
+  }
   .home-view__empty {
     @apply font-description text-app-dim py-20 text-center text-[13px];
   }

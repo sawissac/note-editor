@@ -1,4 +1,20 @@
 import {
+  closestCenter,
+  DndContext,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import {
+  rectSortingStrategy,
+  SortableContext,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
   IconChevronRight,
   IconArrowsSort,
   IconClock,
@@ -19,7 +35,9 @@ import * as React from "react";
 import { BentoLogo } from "@/components/bento-logo";
 import { ExplorerSearch } from "@/features/explorer/ExplorerSearch";
 import { NameInput } from "@/features/explorer/NameInput";
+import { HOME_SORT_OPTIONS, type HomeSortKey } from "@/features/home/home-sort";
 import { HomePreview } from "@/features/home/HomePreview";
+import { MoveDialog } from "@/features/home/MoveDialog";
 import { HomeToolbar } from "@/features/home/HomeToolbar";
 import { ModeSwitch } from "@/features/home/ModeSwitch";
 import { useContentSearch } from "@/features/workspace/use-content-search";
@@ -30,6 +48,7 @@ import {
 } from "@/features/home/HomeCardMenu";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { cn } from "@/lib/cn";
+import { TOUCH_HOLD_MS, TOUCH_TOLERANCE_PX } from "@/lib/dnd-sensors";
 import { FileIcon, FolderIcon } from "@/lib/file-icons";
 import {
   extensionOf,
@@ -52,7 +71,7 @@ import {
   openFile,
   validateName,
   planCreate,
-  SORT_OPTIONS,
+  reorderNodes,
   type SortKey,
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
@@ -67,7 +86,7 @@ import { uiActions } from "@/store/ui-slice";
 
 export type HomeViewMode = "recent" | "folders";
 
-/** Card order for each "Sort cards by" choice. */
+/** Card order for each "Sort cards by" choice ("custom" = tree order). */
 const COMPARE: Record<SortKey, (a: FsNode, b: FsNode) => number> = {
   name: (a, b) => collator.compare(a.name, b.name),
   "name-desc": (a, b) => collator.compare(b.name, a.name),
@@ -168,7 +187,13 @@ export function HomeView({
   const [folderId, setFolderState] = React.useState<string | null>(() =>
     saved.folderId && nodes[saved.folderId] ? saved.folderId : null,
   );
-  const [sort, setSortState] = React.useState<SortKey>(saved.sort);
+  const [sort, setSortState] = React.useState<HomeSortKey>(saved.sort);
+  // A card drag (Folders view) is under way or just ended: cards skip their
+  // layout glide meanwhile, since dnd-kit already moves them.
+  const [sorting, setSorting] = React.useState(false);
+  // Card whose "Move to…" folder picker is open.
+  const [movingId, setMovingId] = React.useState<string | null>(null);
+  const sortingRef = React.useRef(false);
   const [direction, setDirection] = React.useState(1);
   const [limit, setLimit] = React.useState(PAGE);
   const [draft, setDraft] = React.useState<NodeType | null>(null);
@@ -180,7 +205,7 @@ export function HomeView({
     setLimit(PAGE);
     setModeState(next);
   };
-  const setSort = (next: SortKey) => {
+  const setSort = (next: HomeSortKey) => {
     dispatch(uiActions.homeViewSet({ sort: next }));
     setSortState(next);
   };
@@ -200,6 +225,8 @@ export function HomeView({
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Esc during a card drag cancels the drag (dnd-kit), nothing more.
+      if (sortingRef.current) return;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
         return;
       }
@@ -242,7 +269,20 @@ export function HomeView({
 
   const items = React.useMemo<Item[]>(() => {
     const kinds = new Set(search.kinds);
-    const compare = COMPARE[sort];
+    let compare: (a: FsNode, b: FsNode) => number;
+    if (sort === "custom") {
+      // Position in the tree (depth first, manual order), as the explorer
+      // shows it.
+      const rank = new Map<string, number>();
+      const walk = (parent: string) => {
+        for (const child of children.get(parent) ?? []) {
+          rank.set(child.id, rank.size);
+          if (child.type === "folder") walk(child.id);
+        }
+      };
+      walk("");
+      compare = (a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0);
+    } else compare = COMPARE[sort];
     const keepKind = (n: FsNode) => !kinds.size || kinds.has(kindOf(n.name));
     const files = (list: FsNode[]) =>
       list.filter((n) => n.type === "file" && keepKind(n)).sort(compare);
@@ -285,18 +325,27 @@ export function HomeView({
       walk(id);
       return files(out);
     };
+    const folderItem = (node: FsNode): Item[] => {
+      const inside = filesUnder(node.id);
+      // A type filter hides folders with nothing of that type inside.
+      if (kinds.size && !inside.length) return [];
+      const count = (children.get(node.id) ?? []).length;
+      return [{ type: "folder", node, files: inside.slice(0, 4), count }];
+    };
+    if (sort === "custom") {
+      // The folder's own order, files and folders mixed, as dragged.
+      return here.flatMap<Item>((node) =>
+        node.type === "folder"
+          ? folderItem(node)
+          : keepKind(node)
+            ? [{ type: "file", node }]
+            : [],
+      );
+    }
     const folders = here
       .filter((n) => n.type === "folder")
-      .map((node) => ({ node, inside: filesUnder(node.id) }))
-      // A type filter hides folders with nothing of that type inside.
-      .filter((f) => !kinds.size || f.inside.length > 0)
-      .sort((a, b) => compare(a.node, b.node))
-      .map<Item>(({ node, inside }) => ({
-        type: "folder",
-        node,
-        files: inside.slice(0, 4),
-        count: (children.get(node.id) ?? []).length,
-      }));
+      .sort(compare)
+      .flatMap(folderItem);
     return [
       ...folders,
       ...files(here).map<Item>((node) => ({ type: "file", node })),
@@ -358,6 +407,63 @@ export function HomeView({
     return !!node;
   };
 
+  // Cards can be dragged into a new order in Folders, when nothing else is
+  // going on (no filter, no name being typed).
+  const canSort = mode === "folders" && !q && !draft && !renamingId;
+  const sortIds = React.useMemo(
+    () => shown.map((item) => item.node.id),
+    [shown],
+  );
+  const sensors = useSensors(
+    // A few px of travel first, so clicks and double clicks still work;
+    // on a finger, press and hold so a swipe still scrolls.
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: TOUCH_HOLD_MS,
+        tolerance: TOUCH_TOLERANCE_PX,
+      },
+    }),
+  );
+
+  /**
+   * Puts `id` where `overId` is, in the folder on screen. When the cards
+   * were sorted some other way, what is on screen becomes the manual order
+   * first, and Home switches to "Custom".
+   */
+  const reorder = (id: string, overId: string) => {
+    const ids = items.map((item) => item.node.id);
+    const from = ids.indexOf(id);
+    const to = ids.indexOf(overId);
+    if (from < 0 || to < 0 || from === to) return;
+    if (sort !== "custom") {
+      const onScreen = new Set(ids);
+      const hidden = (children.get(folderId ?? "") ?? [])
+        .filter((n) => !onScreen.has(n.id))
+        .map((n) => n.id);
+      dispatch(fsActions.childrenOrdered([...ids, ...hidden]));
+      setSort("custom");
+    }
+    dispatch(reorderNodes([id], overId, from < to ? "after" : "before"));
+  };
+
+  const endSorting = () => {
+    // Let the drop render without the layout glide, then turn it back on.
+    requestAnimationFrame(() => {
+      sortingRef.current = false;
+      setSorting(false);
+    });
+  };
+  const onDragStart = ({ active }: DragStartEvent) => {
+    sortingRef.current = true;
+    setSorting(true);
+    dispatch(fsActions.selected(String(active.id)));
+  };
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (over) reorder(String(active.id), String(over.id));
+    endSorting();
+  };
+
   // What a card's menu (and keys) can ask of Home.
   const cardActions: HomeCardActions = {
     open: (node, from) => {
@@ -372,11 +478,29 @@ export function HomeView({
       goTo(target);
       setDraft(type);
     },
+    move: (node) => setMovingId(node.id),
     sort,
     onSort: setSort,
+    shift: canSort
+      ? (node, delta) => {
+          const at = items.findIndex((item) => item.node.id === node.id);
+          const other = items[at + delta];
+          if (at < 0 || !other) return;
+          reorder(node.id, other.node.id);
+          // React may move the card's element, which drops focus.
+          requestAnimationFrame(() =>
+            document
+              .querySelector<HTMLElement>(`[data-home-card="${node.id}"]`)
+              ?.focus(),
+          );
+        }
+      : undefined,
   };
 
-  const sortLabel = SORT_OPTIONS.find((o) => o.key === sort)?.label ?? "";
+  const sortLabel =
+    sort === "custom"
+      ? "Custom order"
+      : (HOME_SORT_OPTIONS.find((o) => o.key === sort)?.label ?? "");
 
   return (
     <div className="home-view__body">
@@ -429,180 +553,246 @@ export function HomeView({
           }
         }}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {mode === "folders" && !q ? (
-            <m.nav
-              key="crumbs"
-              aria-label="Folder"
-              className="home-view__crumbs"
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0, transition: quick }}
-              exit={{ opacity: 0, transition: { duration: DURATION.instant } }}
-            >
-              <CrumbButton id={null} current={!folderId} onGo={goTo}>
-                <IconLayoutGrid aria-hidden className="home-view__crumb-icon" />
-                All folders
-              </CrumbButton>
-              {crumbs.map((node) => (
-                <React.Fragment key={node.id}>
-                  <IconChevronRight
-                    aria-hidden
-                    className="home-view__crumb-sep"
-                  />
-                  <CrumbButton
-                    id={node.id}
-                    current={node.id === folderId}
-                    onGo={goTo}
-                  >
-                    {node.name}
-                  </CrumbButton>
-                </React.Fragment>
-              ))}
-            </m.nav>
-          ) : (
-            <m.p
-              key={q ? "search" : "recent"}
-              className="home-view__section"
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0, transition: quick }}
-              exit={{ opacity: 0, transition: { duration: DURATION.instant } }}
-            >
-              {q ? (
-                <>
-                  <IconSearch aria-hidden className="home-view__crumb-icon" />
-                  {content && busy
-                    ? "Searching inside files…"
-                    : `${items.length === 1 ? "1 file" : `${items.length} files`} ${
-                        content ? "contain" : "match"
-                      } “${query}”`}
-                </>
-              ) : sort === "modified" ? (
-                <>
-                  <IconClock aria-hidden className="home-view__crumb-icon" />
-                  Recently edited
-                </>
-              ) : (
-                <>
-                  <IconArrowsSort
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          onDragCancel={endSorting}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            {mode === "folders" && !q ? (
+              <m.nav
+                key="crumbs"
+                aria-label="Folder"
+                className="home-view__crumbs"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0, transition: quick }}
+                exit={{
+                  opacity: 0,
+                  transition: { duration: DURATION.instant },
+                }}
+              >
+                <CrumbButton id={null} current={!folderId} onGo={goTo}>
+                  <IconLayoutGrid
                     aria-hidden
                     className="home-view__crumb-icon"
                   />
-                  All files · {sortLabel}
-                </>
-              )}
-            </m.p>
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence mode="wait" initial={false} custom={direction}>
-          <m.div
-            key={gridKey}
-            custom={direction}
-            variants={reduce ? undefined : GRID_VARIANTS}
-            initial="enter"
-            animate="center"
-            exit="exit"
-          >
-            {shown.length || draft ? (
-              <div
-                role="list"
-                aria-label="Files"
-                className="home-view__grid"
-                data-testid="home-view-grid-list"
-              >
-                <AnimatePresence mode="popLayout">
-                  {draft ? (
-                    <m.div
-                      key="draft"
-                      role="listitem"
-                      layout="position"
-                      custom={{ index: 0, stagger: false }}
-                      variants={CARD_VARIANTS}
-                      initial="hidden"
-                      animate="shown"
-                      exit="gone"
-                      transition={{ layout: glide }}
-                      className="home-view__cell home-view__cell--editing"
+                  All folders
+                </CrumbButton>
+                {crumbs.map((node) => (
+                  <React.Fragment key={node.id}>
+                    <IconChevronRight
+                      aria-hidden
+                      className="home-view__crumb-sep"
+                    />
+                    <CrumbButton
+                      id={node.id}
+                      current={node.id === folderId}
+                      onGo={goTo}
                     >
-                      <DraftCard
-                        type={draft}
-                        validate={(v) =>
-                          planCreate(nodes, createIn, v, draft).error
-                        }
-                        onCommit={commitCreate}
-                        onCancel={() => setDraft(null)}
-                      />
-                    </m.div>
-                  ) : null}
-                  {shown.map((item, index) => (
-                    <m.div
-                      key={item.node.id}
-                      role="listitem"
-                      layout="position"
-                      custom={{ index, stagger }}
-                      variants={CARD_VARIANTS}
-                      initial="hidden"
-                      animate="shown"
-                      exit="gone"
-                      transition={{ layout: glide }}
-                      className={cn(
-                        "home-view__cell",
-                        item.node.id === renamingId &&
-                          "home-view__cell--editing",
-                      )}
-                    >
-                      {item.type === "folder" ? (
-                        <FolderCard
-                          node={item.node}
-                          files={item.files}
-                          count={item.count}
-                          actions={cardActions}
-                        />
-                      ) : (
-                        <FileCard
-                          node={item.node}
-                          path={getPath(nodes, item.node.id)}
-                          active={item.node.id === activeId}
-                          showPath={!!q}
-                          matches={item.matches}
-                          actions={cardActions}
-                        />
-                      )}
-                    </m.div>
-                  ))}
-                </AnimatePresence>
-              </div>
+                      {node.name}
+                    </CrumbButton>
+                  </React.Fragment>
+                ))}
+              </m.nav>
             ) : (
-              <p
-                className="home-view__empty"
-                data-testid="home-view-empty-message"
+              <m.p
+                key={q ? "search" : "recent"}
+                className="home-view__section"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0, transition: quick }}
+                exit={{
+                  opacity: 0,
+                  transition: { duration: DURATION.instant },
+                }}
               >
-                {q
-                  ? content
-                    ? busy
-                      ? "Searching…"
-                      : `No file contains “${query}”.`
-                    : `No file name matches “${query}”.`
-                  : search.kinds.length
-                    ? "No files of the picked types here."
-                    : fileCount
-                      ? "This folder is empty."
-                      : "Your workspace is empty — create a file to see it here."}
-              </p>
+                {q ? (
+                  <>
+                    <IconSearch aria-hidden className="home-view__crumb-icon" />
+                    {content && busy
+                      ? "Searching inside files…"
+                      : `${items.length === 1 ? "1 file" : `${items.length} files`} ${
+                          content ? "contain" : "match"
+                        } “${query}”`}
+                  </>
+                ) : sort === "modified" ? (
+                  <>
+                    <IconClock aria-hidden className="home-view__crumb-icon" />
+                    Recently edited
+                  </>
+                ) : (
+                  <>
+                    <IconArrowsSort
+                      aria-hidden
+                      className="home-view__crumb-icon"
+                    />
+                    All files · {sortLabel}
+                  </>
+                )}
+              </m.p>
             )}
-            {items.length > shown.length ? (
-              <button
-                type="button"
-                className="home-view__more"
-                onClick={() => setLimit((n) => n + PAGE)}
-                data-testid="home-view-more-button"
-              >
-                Show {Math.min(PAGE, items.length - shown.length)} more
-              </button>
-            ) : null}
-          </m.div>
-        </AnimatePresence>
+          </AnimatePresence>
+
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <m.div
+              key={gridKey}
+              custom={direction}
+              variants={reduce ? undefined : GRID_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+            >
+              {shown.length || draft ? (
+                <SortableContext
+                  items={sortIds}
+                  strategy={rectSortingStrategy}
+                  disabled={!canSort}
+                >
+                  <div
+                    role="list"
+                    aria-label="Files"
+                    className="home-view__grid"
+                    data-testid="home-view-grid-list"
+                  >
+                    <AnimatePresence mode="popLayout">
+                      {draft ? (
+                        <m.div
+                          key="draft"
+                          role="listitem"
+                          layout="position"
+                          custom={{ index: 0, stagger: false }}
+                          variants={CARD_VARIANTS}
+                          initial="hidden"
+                          animate="shown"
+                          exit="gone"
+                          transition={{ layout: glide }}
+                          className="home-view__cell home-view__cell--editing"
+                        >
+                          <DraftCard
+                            type={draft}
+                            validate={(v) =>
+                              planCreate(nodes, createIn, v, draft).error
+                            }
+                            onCommit={commitCreate}
+                            onCancel={() => setDraft(null)}
+                          />
+                        </m.div>
+                      ) : null}
+                      {shown.map((item, index) => (
+                        <m.div
+                          key={item.node.id}
+                          role="listitem"
+                          layout="position"
+                          // Same value through a drag: no layout glide while
+                          // dnd-kit moves the cards (see `sorting`).
+                          layoutDependency={sorting ? "sorting" : undefined}
+                          custom={{ index, stagger }}
+                          variants={CARD_VARIANTS}
+                          initial="hidden"
+                          animate="shown"
+                          exit="gone"
+                          transition={{ layout: glide }}
+                          className={cn(
+                            "home-view__cell",
+                            item.node.id === renamingId &&
+                              "home-view__cell--editing",
+                          )}
+                        >
+                          <SortableCard id={item.node.id} enabled={canSort}>
+                            {item.type === "folder" ? (
+                              <FolderCard
+                                node={item.node}
+                                files={item.files}
+                                count={item.count}
+                                actions={cardActions}
+                              />
+                            ) : (
+                              <FileCard
+                                node={item.node}
+                                path={getPath(nodes, item.node.id)}
+                                active={item.node.id === activeId}
+                                showPath={!!q}
+                                matches={item.matches}
+                                actions={cardActions}
+                              />
+                            )}
+                          </SortableCard>
+                        </m.div>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                </SortableContext>
+              ) : (
+                <p
+                  className="home-view__empty"
+                  data-testid="home-view-empty-message"
+                >
+                  {q
+                    ? content
+                      ? busy
+                        ? "Searching…"
+                        : `No file contains “${query}”.`
+                      : `No file name matches “${query}”.`
+                    : search.kinds.length
+                      ? "No files of the picked types here."
+                      : fileCount
+                        ? "This folder is empty."
+                        : "Your workspace is empty — create a file to see it here."}
+                </p>
+              )}
+              {items.length > shown.length ? (
+                <button
+                  type="button"
+                  className="home-view__more"
+                  onClick={() => setLimit((n) => n + PAGE)}
+                  data-testid="home-view-more-button"
+                >
+                  Show {Math.min(PAGE, items.length - shown.length)} more
+                </button>
+              ) : null}
+            </m.div>
+          </AnimatePresence>
+        </DndContext>
       </div>
+
+      <MoveDialog
+        node={movingId ? nodes[movingId] : undefined}
+        onClose={() => setMovingId(null)}
+      />
+    </div>
+  );
+}
+
+/**
+ * Makes a card draggable to a new place in the grid (Folders view). Only
+ * the press handlers go on the wrapper — the card keeps its own button
+ * role, focus and keys (Alt+←/→ moves it from the keyboard). Moving to
+ * another folder goes through the card menu's "Move to…" instead.
+ */
+function SortableCard({
+  id,
+  enabled,
+  children,
+}: {
+  id: string;
+  enabled: boolean;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef, listeners, transform, transition, isDragging } =
+    useSortable({ id, disabled: !enabled });
+  return (
+    <div
+      ref={setNodeRef}
+      {...(enabled ? listeners : undefined)}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn(
+        "home-view__sortable",
+        enabled && "home-view__sortable--enabled",
+        isDragging && "home-view__sortable--dragging",
+      )}
+    >
+      {children}
     </div>
   );
 }
@@ -854,6 +1044,13 @@ function HomeCard({
                 if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
                   e.preventDefault();
                   actions.open(node, e.currentTarget);
+                } else if (
+                  actions.shift &&
+                  e.altKey &&
+                  (e.key === "ArrowLeft" || e.key === "ArrowRight")
+                ) {
+                  e.preventDefault();
+                  actions.shift(node, e.key === "ArrowLeft" ? -1 : 1);
                 } else keys(e, node);
               }}
               aria-pressed={selected}

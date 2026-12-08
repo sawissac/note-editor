@@ -1,0 +1,43 @@
+/* MoveDialog — BEM block `move-dialog` (src/features/home/MoveDialog.tsx).
+ *
+ * "Move to…" folder picker for a Home card: a filter and the workspace's
+ * folders as an indented tree. Imported from src/index.css. */
+
+@layer components {
+  .move-dialog__title {
+    @apply truncate;
+  }
+  .move-dialog__description {
+    @apply text-app-dim text-[11px];
+  }
+  .move-dialog__command {
+    @apply rounded-none;
+  }
+  .move-dialog__list {
+    @apply p-1;
+  }
+  .move-dialog__item {
+    @apply min-w-0;
+  }
+  /* Tree depth: one step per level (`--depth` set per row). */
+  .move-dialog__indent {
+    @apply shrink-0;
+    width: calc(var(--depth, 0) * 1rem);
+  }
+  .move-dialog__root-icon {
+    @apply size-4 shrink-0;
+  }
+  .move-dialog__name {
+    @apply min-w-0 flex-1 truncate;
+  }
+  /* Where a filtered row lives (its parent path). */
+  .move-dialog__where {
+    @apply text-app-dim max-w-[50%] shrink-0 truncate text-[11px];
+  }
+  .move-dialog__current {
+    @apply text-app-dim flex shrink-0 items-center gap-1 text-[11px];
+  }
+  .move-dialog__current-icon {
+    @apply size-3.5;
+  }
+}

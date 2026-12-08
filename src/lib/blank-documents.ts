@@ -4,6 +4,7 @@ import { BLANK_DIFF } from "@/lib/diff-doc";
 import { BLANK_LINK } from "@/lib/link-doc";
 import { BLANK_LOGGER } from "@/lib/logger-doc";
 import { MATH_STARTER } from "@/lib/math-starter";
+import { serializeMoodboard, starterMoodboard } from "@/lib/moodboard-doc";
 import type { FileKind } from "@/lib/file-types";
 import { serializeKanban, starterBoard } from "@/lib/kanban";
 import { emptyChat, serializeChat } from "@/lib/chat-doc";
@@ -128,6 +129,8 @@ export async function blankContent(
       return serializeTimers(starterTimers());
     case "chat":
       return serializeChat(emptyChat());
+    case "moodboard":
+      return serializeMoodboard(starterMoodboard());
     case "keymap":
       return keymapStarter();
     case "image":

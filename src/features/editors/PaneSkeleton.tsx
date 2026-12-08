@@ -152,6 +152,7 @@ const SHAPES: Record<Exclude<FileKind, "markdown">, Shape> = {
   pptx: PptxShape,
   chat: ChatShape,
   canvas: CanvasShape,
+  moodboard: MoodboardShape,
   appinfo: AppInfoShape,
   appstate: AppStateShape,
   timer: TimerShape,
@@ -570,6 +571,43 @@ function CanvasShape() {
     <div className="pane-skeleton__sketchpad">
       <Bone className="pane-skeleton__sketch-tools" />
       <Bone className="pane-skeleton__sketch-view" />
+    </div>
+  );
+}
+
+/** Tile shapes per column of the moodboard placeholder. */
+const MOSAIC = [
+  ["tall", "square"],
+  ["wide", "tall"],
+  ["square", "wide", "wide"],
+  ["tall", "wide"],
+] as const;
+
+/** Moodboard: the title over a masonry wall of tiles, settings on the right. */
+function MoodboardShape() {
+  return (
+    <div className="pane-skeleton__split">
+      <div className="pane-skeleton__wall">
+        <Skeleton className="pane-skeleton__line pane-skeleton__line--title w-40" />
+        <div className="pane-skeleton__mosaic">
+          {MOSAIC.map((column, c) => (
+            <div key={c} className="pane-skeleton__mosaic-column">
+              {column.map((shape, t) => (
+                <Bone
+                  key={t}
+                  className={cn(
+                    "pane-skeleton__tile",
+                    `pane-skeleton__tile--${shape}`,
+                  )}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="pane-skeleton__side pane-skeleton__side--end">
+        <Settings sections={[2, 1, 2]} />
+      </div>
     </div>
   );
 }

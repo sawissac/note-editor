@@ -28,6 +28,7 @@ import {
   IconMessageQuestion,
   IconPalette,
   IconPencil,
+  IconRefresh,
   IconSquare,
   IconSquareX,
   IconTransform,
@@ -247,6 +248,15 @@ export function buildCommands(
           },
         ]
       : []),
+    {
+      id: "reload",
+      label: "Reload browser",
+      group: "Workspace",
+      icon: IconRefresh,
+      keywords: "refresh restart page window reload app f5",
+      // Pending edits flush on `beforeunload`, so nothing is lost.
+      run: () => window.location.reload(),
+    },
     {
       id: "expand-all",
       label: "Expand all folders",

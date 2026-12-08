@@ -8,6 +8,7 @@ import {
   IconFilePlus,
   IconFolderOpen,
   IconFolderPlus,
+  IconFolderShare,
   IconHistory,
   IconListTree,
   IconPencil,
@@ -31,12 +32,8 @@ import { MOD_KEY, useCopyText } from "@/features/explorer/copy-text";
 import { convertTargetsOf } from "@/lib/convert-targets";
 import { isVersioned, mimeOf } from "@/lib/file-types";
 import { downloadFile, storage } from "@/lib/storage";
-import {
-  duplicateNode,
-  revealInExplorer,
-  SORT_OPTIONS,
-  type SortKey,
-} from "@/store/actions";
+import { HOME_SORT_OPTIONS, type HomeSortKey } from "@/features/home/home-sort";
+import { duplicateNode, revealInExplorer } from "@/store/actions";
 import { type FsNode, fsActions, type NodeType } from "@/store/fs-slice";
 import { useAppDispatch, useAppStore } from "@/store";
 import { getPath } from "@/store/selectors";
@@ -48,8 +45,15 @@ export type HomeCardActions = {
   open: (node: FsNode, from?: HTMLElement) => void;
   /** Start naming a new item inside `folderId` (null = top level). */
   create: (folderId: string | null, type: NodeType) => void;
-  sort: SortKey;
-  onSort: (key: SortKey) => void;
+  /** Open the "Move to…" folder picker for the card. */
+  move: (node: FsNode) => void;
+  sort: HomeSortKey;
+  onSort: (key: HomeSortKey) => void;
+  /**
+   * Alt+←/→ on a card: swap it with its neighbour (Folders view only;
+   * absent where cards can't be reordered).
+   */
+  shift?: (node: FsNode, delta: -1 | 1) => void;
 };
 
 /**
@@ -165,7 +169,7 @@ export function HomeCardMenu({
           Sort cards by
         </ContextMenuSubTrigger>
         <ContextMenuSubContent>
-          {SORT_OPTIONS.map((option) => (
+          {HOME_SORT_OPTIONS.map((option) => (
             <ContextMenuItem
               key={option.key}
               data-testid={`home-card-menu-sort-${option.key}-item`}
@@ -197,6 +201,13 @@ export function HomeCardMenu({
         <IconCopy />
         Duplicate
         <ContextMenuShortcut>{MOD_KEY}D</ContextMenuShortcut>
+      </ContextMenuItem>
+      <ContextMenuItem
+        data-testid="home-card-menu-move-item"
+        onSelect={later(() => actions.move(node))}
+      >
+        <IconFolderShare />
+        Move to…
       </ContextMenuItem>
       <ContextMenuItem
         data-testid="home-card-menu-copy-name-item"

@@ -37,8 +37,11 @@ export type HomeViewPrefs = {
   mode: "recent" | "folders";
   /** Folder shown in "folders"; null = the top level. */
   folderId: string | null;
-  /** Card order (a `SortKey` from `@/store/actions`). */
-  sort: "name" | "name-desc" | "modified" | "created" | "type";
+  /**
+   * Card order: a `SortKey` from `@/store/actions`, or "custom" = the
+   * tree's manual order (set by dragging cards in Folders).
+   */
+  sort: "custom" | "name" | "name-desc" | "modified" | "created" | "type";
 };
 
 export const initialHomeView: HomeViewPrefs = {
