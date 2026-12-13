@@ -11,6 +11,16 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
     />
+    <!-- Cascade layer order, fixed before any stylesheet loads. Browsers rank
+         @layer by first appearance, and the production build links shared
+         chunk CSS (e.g. tag-chip-*.css, which opens with `components`) ahead
+         of the entry CSS. That ranked `components` below `base`, so
+         Tailwind's preflight (margin/padding 0, font-size inherit) beat every
+         BEM rule. Dev injects index.css first, so it never showed there.
+         Keep in step with Tailwind v4's layer names. -->
+    <style>
+      @layer properties, theme, base, components, utilities;
+    </style>
 
     <!-- Primary SEO. Title ≤ 60 chars, description ≤ 160 chars. Absolute
          URLs (canonical, og:url, og:image, JSON-LD) are injected at build
