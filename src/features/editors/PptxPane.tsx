@@ -50,6 +50,7 @@ import Konva from "konva";
 import * as React from "react";
 import { createPortal, flushSync } from "react-dom";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -2306,8 +2307,7 @@ function ColorField({
         </div>
         {allowNone ? (
           <label className="pane-field__check">
-            <input
-              type="checkbox"
+            <Checkbox
               className="pane-field__checkbox"
               data-testid={`${testId}-none-checkbox`}
               checked={none}

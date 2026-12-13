@@ -12,6 +12,7 @@ import * as React from "react";
 import type QRCodeStyling from "qr-code-styling";
 import type { FileExtension } from "qr-code-styling";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -320,8 +321,7 @@ export default function QrPane({ id, name, content, registerSave }: PaneProps) {
                 }
               />
               <label className="pane-field__check">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="pane-field__checkbox"
                   data-testid="qr-pane-gradient-checkbox"
                   checked={Boolean(doc.dots.gradient)}
@@ -443,8 +443,7 @@ export default function QrPane({ id, name, content, registerSave }: PaneProps) {
                 }
               />
               <label className="pane-field__check">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="pane-field__checkbox"
                   data-testid="qr-pane-transparent-checkbox"
                   checked={doc.background.transparent}
@@ -586,8 +585,7 @@ function ContentFields({
             />
           ) : null}
           <label className="pane-field__check">
-            <input
-              type="checkbox"
+            <Checkbox
               className="pane-field__checkbox"
               data-testid="qr-pane-hidden-checkbox"
               checked={content.hidden}
@@ -760,8 +758,7 @@ function LogoField({
             }
           />
           <label className="pane-field__check">
-            <input
-              type="checkbox"
+            <Checkbox
               className="pane-field__checkbox"
               data-testid="qr-pane-logo-hide-dots-checkbox"
               checked={doc.logo.hideBackgroundDots}

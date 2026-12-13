@@ -6,6 +6,7 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
+import { useShake } from "@/components/craft/use-shake";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { FileIcon } from "@/lib/file-icons";
@@ -24,7 +25,8 @@ import {
  *   away never leaves a half-typed row behind.
  * - On rename the base name is pre-selected, leaving the extension alone.
  * - `validate` runs on every keystroke; its message renders under the field
- *   and blocks commit.
+ *   and blocks commit. Pressing Enter on a refused name shakes the field
+ *   (`useShake`) so the "no" is felt, not just read.
  * - `suggest` lists complete names to pick from — `hello_world` offers
  *   `hello_world.md`, `.csv`, … ; ↑/↓ move, Enter or click picks, Tab fills
  *   the field without committing. Used by both create and rename.
@@ -61,6 +63,7 @@ export function NameInput({
   const [touched, setTouched] = React.useState(false);
   const [active, setActive] = React.useState(0);
   const done = React.useRef(false);
+  const [shakeRef, shake] = useShake<HTMLDivElement>();
 
   const options = React.useMemo(
     () =>
@@ -92,7 +95,10 @@ export function NameInput({
     if (done.current) return;
     if (commit) {
       setTouched(true);
-      if (validate(next) || !onCommit(next)) return;
+      if (validate(next) || !onCommit(next)) {
+        shake();
+        return;
+      }
     } else {
       onCancel();
     }
@@ -110,7 +116,7 @@ export function NameInput({
   };
 
   return (
-    <div className="name-input">
+    <div ref={shakeRef} className="name-input">
       <Input
         ref={ref}
         data-testid={testId}

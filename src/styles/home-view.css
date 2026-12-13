@@ -50,8 +50,9 @@
   .home-view__filter {
     @apply min-w-48 flex-1;
   }
+  /* Bottom room so the last row scrolls clear of the "+" button. */
   .home-view__scroll {
-    @apply min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-12;
+    @apply min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-24;
     scrollbar-gutter: stable;
   }
   .home-view__crumbs,
@@ -182,11 +183,15 @@
   .home-card__preview {
     @apply border-app-border bg-app-sidebar relative block aspect-[16/10] overflow-hidden border-b;
   }
-  .home-card__preview--mosaic {
-    @apply grid grid-cols-2 grid-rows-2 gap-1 p-1.5;
+  /* The gooey "+" (GooeyPlus) in the bottom-right corner of Home. */
+  .home-view__fab {
+    @apply absolute right-6 bottom-6 z-20;
   }
-  .home-card__preview--single {
-    @apply grid-cols-1 grid-rows-1;
+
+  /* A folder: its first files as a pile of pages (CardStack), fanned
+     while the card is hovered or focused. */
+  .home-card__preview--stack {
+    @apply bg-app-sidebar;
   }
   .home-card__empty-folder {
     @apply text-app-warn col-span-2 row-span-2 flex size-full items-center justify-center;

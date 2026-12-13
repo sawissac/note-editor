@@ -4,6 +4,11 @@ import type { LucideIcon } from "lucide-react";
 import { X } from "lucide-react";
 import * as React from "react";
 
+import {
+  DissolveText,
+  type DissolveFrame,
+  measureDissolve,
+} from "@/components/craft/dissolve-text";
 import { cn } from "@/lib/cn";
 import * as ui from "@/lib/ui-styles";
 
@@ -59,6 +64,10 @@ export type InputProps = Omit<React.ComponentProps<"input">, "onChange"> & {
  * otherwise it clears the underlying DOM node directly and re-fires `onChange`
  * with that node as `event.target`, then returns focus to the field.
  *
+ * Clearing dissolves: the text that was there breaks up letter by letter
+ * over the now-empty field (`DissolveText`, src/components/craft), and the
+ * placeholder waits until it is gone. Skipped under reduced motion.
+ *
  * Renders a native `<input>`, so labeling is the caller's responsibility
  * (`aria-label` / `aria-labelledby`). The clear button carries its own
  * `clearLabel` and is only tabbable while visible.
@@ -100,6 +109,10 @@ function Input({
   ...props
 }: InputProps) {
   const innerRef = React.useRef<HTMLInputElement>(null);
+  const [dissolving, setDissolving] = React.useState<{
+    id: number;
+    frame: DissolveFrame;
+  } | null>(null);
 
   // React 19 hands `ref` over as an ordinary prop, so composing it with the
   // ref the clear button needs is a plain callback rather than the
@@ -121,6 +134,8 @@ function Input({
   const showClear = hasValue && !disabled && Boolean(onClear || onChange);
 
   const handleClear = () => {
+    const frame = measureDissolve(innerRef.current);
+    if (frame) setDissolving({ id: Date.now(), frame });
     if (onClear) {
       onClear();
     } else if (onChange && innerRef.current) {
@@ -152,12 +167,30 @@ function Input({
         ref={setRef}
         data-slot="input"
         data-testid={testId}
+        data-dissolving={dissolving ? "" : undefined}
         value={value}
-        onChange={onChange}
+        onChange={(e) => {
+          // Typing again: the old text's ghost would sit on the new text.
+          if (dissolving) setDissolving(null);
+          onChange?.(e);
+        }}
         disabled={disabled}
-        className={cn(ui.input, Icon && "pl-7", showClear && "pr-7", className)}
+        className={cn(
+          ui.input,
+          Icon && "pl-7",
+          showClear && "pr-7",
+          "placeholder:transition-colors placeholder:duration-(--motion-duration-base) data-dissolving:placeholder:text-transparent",
+          className,
+        )}
         {...props}
       />
+      {dissolving && (
+        <DissolveText
+          key={dissolving.id}
+          frame={dissolving.frame}
+          onDone={() => setDissolving(null)}
+        />
+      )}
       {showClear && (
         // preventDefault on mousedown so clicking clear never blurs the field
         // first — callers that commit on blur would otherwise commit the stale

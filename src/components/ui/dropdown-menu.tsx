@@ -68,7 +68,8 @@ function DropdownMenuContent({
         align={align}
         className={cn(
           "z-200 min-w-32 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
-          "data-[state=open]:animate-[compacto-fade-up_0.15s_ease]",
+          // Morphs out of the trigger (src/styles/craft.css).
+          "menu-morph [--menu-morph-origin:var(--radix-dropdown-menu-content-transform-origin)]",
           className,
         )}
         {...props}
@@ -322,7 +323,8 @@ function DropdownMenuSubContent({
         data-slot="dropdown-menu-sub-content"
         className={cn(
           "z-200 min-w-32 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
-          "data-[state=open]:animate-[compacto-fade-up_0.15s_ease]",
+          // Morphs out of the trigger (src/styles/craft.css).
+          "menu-morph [--menu-morph-origin:var(--radix-dropdown-menu-content-transform-origin)]",
           className,
         )}
         {...props}

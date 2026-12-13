@@ -5,7 +5,16 @@
 
 @layer components {
   .trash-toast {
-    @apply border-app-border-mid bg-app-panel text-app-text fixed right-3 bottom-10 z-150 flex max-w-[min(440px,calc(100vw-1.5rem))] items-center gap-1.5 rounded-lg border py-1.5 pr-1.5 pl-3 text-[12px];
+    @apply border-app-border-mid bg-app-panel text-app-text fixed right-3 bottom-10 z-150 flex max-w-[min(440px,calc(100vw-1.5rem))] items-center gap-1.5 overflow-hidden rounded-lg border py-1.5 pr-1.5 pl-3 text-[12px];
+  }
+  /* Time left before it dismisses itself: empties toward the start edge,
+     and holds while the toast is hovered or focused. */
+  .trash-toast__timer {
+    @apply bg-app-accent-dim/45 pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left;
+    animation: craft-countdown linear forwards;
+  }
+  .trash-toast--paused .trash-toast__timer {
+    animation-play-state: paused;
   }
   .trash-toast__icon {
     @apply text-app-dim size-3.5 shrink-0;

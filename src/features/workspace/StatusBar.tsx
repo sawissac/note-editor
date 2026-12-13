@@ -1,6 +1,5 @@
 import {
   IconAlertTriangle,
-  IconCircleCheck,
   IconClock,
   IconCommand,
   IconFiles,
@@ -11,7 +10,12 @@ import {
   IconSearch,
   IconTrash,
 } from "@tabler/icons-react";
+import * as React from "react";
 
+import { NumberPop } from "@/components/craft/number-pop";
+import { ShimmerText } from "@/components/craft/shimmer-text";
+import { SuccessCheck } from "@/components/craft/success-check";
+import { IconSwap, TextSwap } from "@/components/craft/swap";
 import {
   Tooltip,
   TooltipContent,
@@ -29,8 +33,14 @@ import { uiActions } from "@/store/ui-slice";
 
 const SHORTCUT_SHEET = GLOBAL_SHORTCUTS.find((s) => s.id === "shortcuts")!;
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
+/** A count whose digits pop in as it changes, with its noun. */
+function Count({ n, one, many }: { n: number; one: string; many: string }) {
+  return (
+    <>
+      <NumberPop value={n} /> {n === 1 ? one : many}
+    </>
+  );
+}
 
 /**
  * Bottom strip. Left, with a file open: its type, folder, save state and
@@ -38,6 +48,10 @@ const plural = (n: number, one: string, many: string) =>
  * the item selected in the explorer, so the strip never sits empty.
  * Folder and last edit drop out below `md`. Right: Trash (while it holds
  * anything), the shortcuts cheat sheet and "Go to file" (quick open).
+ *
+ * Motion: counts pop their changed digits in (`NumberPop`); the save state
+ * swaps icon and words, shimmers while saving, and draws a check when a
+ * save it watched finishes (`SuccessCheck`).
  *
  * CSS: BEM block `status-bar` (`src/styles/status-bar.css`).
  */
@@ -61,6 +75,23 @@ export function StatusBar() {
     s.fs.selectedId ? s.fs.nodes[s.fs.selectedId] : undefined,
   );
   const trashCount = useAppSelector((s) => s.trash.entries.length);
+  // Draw the check only for a save this strip just watched finish — not
+  // for a tab that was already saved when it came to the front.
+  const lastSave = React.useRef<{ id?: string; state?: string }>({});
+  const justSaved =
+    lastSave.current.id === node?.id &&
+    lastSave.current.state === "saving" &&
+    saveState !== "saving" &&
+    saveState !== "error";
+  React.useEffect(() => {
+    lastSave.current = { id: node?.id, state: saveState };
+  }, [node?.id, saveState]);
+  const saveFace =
+    saveState === "saving"
+      ? "saving"
+      : saveState === "error"
+        ? "error"
+        : "saved";
   const shortcutsKeys = useAppSelector((s) =>
     effectiveKeys(SHORTCUT_SHEET, s.settings.keymap),
   );
@@ -91,25 +122,27 @@ export function StatusBar() {
             data-testid="status-bar-save-state"
             aria-live="polite"
           >
-            {saveState === "saving" ? (
-              <>
+            <IconSwap id={saveFace} className="status-bar__icon">
+              {saveFace === "saving" ? (
                 <IconLoader2
                   aria-hidden
                   className="status-bar__icon status-bar__icon--spinning"
                 />
-                Saving…
-              </>
-            ) : saveState === "error" ? (
-              <>
+              ) : saveFace === "error" ? (
                 <IconAlertTriangle aria-hidden className="status-bar__icon" />
-                Not saved
-              </>
-            ) : (
-              <>
-                <IconCircleCheck aria-hidden className="status-bar__icon" />
-                Saved
-              </>
-            )}
+              ) : (
+                <SuccessCheck draw={justSaved} className="status-bar__icon" />
+              )}
+            </IconSwap>
+            <TextSwap id={saveFace}>
+              {saveFace === "saving" ? (
+                <ShimmerText>Saving…</ShimmerText>
+              ) : saveFace === "error" ? (
+                "Not saved"
+              ) : (
+                "Saved"
+              )}
+            </TextSwap>
           </span>
           <span
             className="status-bar__item status-bar__item--minor"
@@ -127,9 +160,14 @@ export function StatusBar() {
             title="In this workspace"
           >
             <IconFiles aria-hidden className="status-bar__icon" />
-            {counts.files || counts.folders
-              ? `${plural(counts.files, "file", "files")} · ${plural(counts.folders, "folder", "folders")}`
-              : "Empty workspace"}
+            {counts.files || counts.folders ? (
+              <>
+                <Count n={counts.files} one="file" many="files" /> ·{" "}
+                <Count n={counts.folders} one="folder" many="folders" />
+              </>
+            ) : (
+              "Empty workspace"
+            )}
           </span>
           {selected ? (
             <span
@@ -167,7 +205,10 @@ export function StatusBar() {
             className="status-bar__badge"
             data-testid="status-bar-trash-count"
           >
-            {trashCount > 99 ? "99+" : trashCount}
+            <NumberPop
+              value={trashCount}
+              format={(n) => (n > 99 ? "99+" : `${n}`)}
+            />
           </span>
         </Button>
       ) : null}

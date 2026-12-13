@@ -17,6 +17,8 @@ import { AnimatePresence, LayoutGroup, m } from "motion/react";
 import * as React from "react";
 import type { PanelImperativeHandle } from "react-resizable-panels";
 
+import { SuccessCheck } from "@/components/craft/success-check";
+import { IconSwap, TextSwap } from "@/components/craft/swap";
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import {
@@ -739,6 +741,8 @@ export default function MathPane({
 
   const menuFailed =
     failed === "file" || failed === "latex" || failed === "markdown";
+  const copiedMenu =
+    copied === "file" || copied === "latex" || copied === "markdown";
   const copyMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -750,24 +754,29 @@ export default function MathPane({
           title="Copy or save the sums with their answers"
           data-testid="math-pane-copy-button"
         >
-          {menuFailed ? (
-            <IconAlertTriangle className="text-app-error size-3.5" />
-          ) : copied === "file" ||
-            copied === "latex" ||
-            copied === "markdown" ? (
-            <IconCheck className="size-3.5" />
-          ) : (
-            <IconCopy className="size-3.5" />
-          )}
-          {menuFailed
-            ? "Copy failed"
-            : copied === "file"
-              ? "Copied"
-              : copied === "latex"
-                ? "Copied LaTeX"
-                : copied === "markdown"
-                  ? "Copied Markdown"
-                  : "Copy"}
+          <IconSwap
+            id={menuFailed ? "failed" : copiedMenu ? "done" : "copy"}
+            className="size-3.5"
+          >
+            {menuFailed ? (
+              <IconAlertTriangle className="text-app-error size-3.5" />
+            ) : copiedMenu ? (
+              <SuccessCheck className="size-3.5" />
+            ) : (
+              <IconCopy className="size-3.5" />
+            )}
+          </IconSwap>
+          <TextSwap>
+            {menuFailed
+              ? "Copy failed"
+              : copied === "file"
+                ? "Copied"
+                : copied === "latex"
+                  ? "Copied LaTeX"
+                  : copied === "markdown"
+                    ? "Copied Markdown"
+                    : "Copy"}
+          </TextSwap>
           <IconChevronDown className="size-3" />
         </Button>
       </DropdownMenuTrigger>

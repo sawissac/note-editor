@@ -3,6 +3,7 @@ import "@/styles/convert-section.css";
 import { IconTransform } from "@tabler/icons-react";
 import * as React from "react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -209,8 +210,7 @@ export function ConvertSection() {
 
       <div className="convert-section__list-head">
         <label className="convert-section__check">
-          <input
-            type="checkbox"
+          <Checkbox
             className="convert-section__box"
             checked={allOn}
             disabled={!files.length}
@@ -239,8 +239,7 @@ export function ConvertSection() {
                   picked.has(node.id) && "convert-section__row--picked",
                 )}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="convert-section__box"
                   checked={picked.has(node.id)}
                   onChange={() => toggle(node.id)}

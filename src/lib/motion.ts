@@ -75,3 +75,34 @@ export const zoom: Transition = {
   duration: 0.48,
   ease: EASE_SMOOTH,
 };
+
+/**
+ * Small affirmations popping into place — digits, icons, a like: a quick,
+ * lightly bouncy spring. Pair it with {@link quick} for `opacity` / `filter`
+ * (`{ ...pop, opacity: quick, filter: quick }`) so blur never overshoots.
+ */
+export const pop: Transition = {
+  type: "spring",
+  stiffness: 640,
+  damping: 30,
+  mass: 0.7,
+};
+
+/**
+ * Toasts arriving: a soft spring up out of a blur. Opacity and blur take
+ * the plain enter ease so they never overshoot.
+ */
+export const toastIn: Transition = {
+  type: "spring",
+  stiffness: 420,
+  damping: 32,
+  mass: 0.9,
+  opacity: enter,
+  filter: enter,
+};
+
+/** Toasts leaving: accelerating, a little longer than {@link exit}. */
+export const toastOut: Transition = {
+  duration: DURATION.base,
+  ease: EASE_ACCELERATE,
+};

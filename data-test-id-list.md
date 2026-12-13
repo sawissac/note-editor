@@ -898,6 +898,8 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 - `move-dialog-search-input` — MoveDialog / folder filter
 - `move-dialog-folder-item-<id|root>` — MoveDialog / folder row (folder id, or `root` for "Top level"); click moves the item there
 - `home-view-empty-message` — HomeView / empty folder, empty workspace or no matches
+- `home-view-create-trigger` — HomeView / gooey "+" in the bottom-right corner (GooeyPlus; opens / closes the create bubbles)
+- `home-view-create-{file,folder,import}-button` — HomeView / gooey "+" bubble: new file (draft card), new folder (draft card), import files
 
 ## Explorer header (Home)
 - `explorer-mode-switch-explorer-button` — ModeSwitch (explorer header) / "Explorer" side
@@ -1317,10 +1319,14 @@ Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspa
 - `welcome-page-desktop-notice-message` — WelcomePage / "Heads up" notice on phones, tablets and narrow windows
 - `welcome-page-pillar-list` — WelcomePage / "Why Bento" card grid
 - `welcome-page-pillar-item-<id>` — WelcomePage / "Why Bento" card
+- `welcome-page-kind-list` — WelcomePage / file-kind avatar group under "Why Bento" (AvatarGroup)
+- `welcome-page-formats-link` — WelcomePage / "See all N file kinds" learn-more link (to #formats)
 - `welcome-page-step-list` — WelcomePage / "How it flows" step list
 - `welcome-page-step-item-<num>` — WelcomePage / step card (`01`–`03`)
 - `welcome-cta-open-button` — WelcomePage / closing "Open web app" link
 - `welcome-page-cta-download-link` — WelcomePage / closing "macOS .dmg" link
+- `welcome-page-web-app-link` — WelcomePage / web-app platform card "Open the web app" learn-more link
+- `welcome-page-releases-link` — WelcomePage / desktop platform card "Release notes" learn-more link
 - `welcome-page-footer-link-<id>` — WelcomePage / footer link (`workspace`, `github`, `releases`)
 
 ## WelcomeDeskPreview

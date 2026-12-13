@@ -19,9 +19,12 @@ import {
   IconArrowsSort,
   IconClock,
   IconDots,
+  IconFilePlus,
   IconFolder,
+  IconFolderPlus,
   IconLayoutGrid,
   IconSearch,
+  IconUpload,
 } from "@tabler/icons-react";
 import { formatDistanceToNowStrict } from "date-fns";
 import {
@@ -32,6 +35,9 @@ import {
 } from "motion/react";
 import * as React from "react";
 
+import { CardStack } from "@/components/craft/card-stack";
+import { GooeyPlus } from "@/components/craft/gooey-plus";
+import { NumberPop } from "@/components/craft/number-pop";
 import { BentoLogo } from "@/components/bento-logo";
 import { ExplorerSearch } from "@/features/explorer/ExplorerSearch";
 import { NameInput } from "@/features/explorer/NameInput";
@@ -181,6 +187,8 @@ export function HomeView({
   // One filter for both modes: what is typed here also filters the tree.
   const search = useAppSelector((s) => s.ui.explorerSearch);
   const fileTags = useAppSelector((s) => s.meta.fileTags);
+  // The Trash toast shares the bottom-right corner with the "+" button.
+  const trashToastUp = useAppSelector((s) => s.ui.trashToast !== null);
   const reduce = useReducedMotion();
 
   // Saved with the workspace (ui.homeView): a reload reopens Home as left.
@@ -526,7 +534,8 @@ export function HomeView({
           <div className="home-view__heading">
             <h1 className="home-view__title">Home</h1>
             <p className="home-view__subtitle">
-              {fileCount === 1 ? "1 file" : `${fileCount} files`}
+              <NumberPop value={fileCount} />{" "}
+              {fileCount === 1 ? "file" : "files"}
             </p>
           </div>
         </div>
@@ -772,6 +781,39 @@ export function HomeView({
         </DndContext>
       </div>
 
+      {/* Quick create: a gooey "+" in the corner. It steps up out of the
+          way while the Trash toast holds that corner. */}
+      <m.div
+        className="home-view__fab"
+        animate={{ y: trashToastUp ? -52 : 0 }}
+        transition={glide}
+      >
+        <GooeyPlus
+          label="Create"
+          data-testid="home-view-create"
+          actions={[
+            {
+              id: "file",
+              label: "New file",
+              icon: <IconFilePlus />,
+              onSelect: () => startCreate("file"),
+            },
+            {
+              id: "folder",
+              label: "New folder",
+              icon: <IconFolderPlus />,
+              onSelect: () => startCreate("folder"),
+            },
+            {
+              id: "import",
+              label: "Import files",
+              icon: <IconUpload />,
+              onSelect: () => dispatch(uiActions.importOpened(createIn)),
+            },
+          ]}
+        />
+      </m.div>
+
       <MoveDialog
         node={movingId ? nodes[movingId] : undefined}
         onClose={() => setMovingId(null)}
@@ -950,21 +992,10 @@ function FolderCard({
       actions={actions}
       icon={<FolderIcon open={false} />}
       detail={count === 1 ? "1 item" : `${count} items`}
-      previewClassName={cn(
-        "home-card__preview--mosaic",
-        files.length === 1 && "home-card__preview--single",
-      )}
+      previewClassName="home-card__preview--stack"
       preview={
         files.length ? (
-          files.map((file) => (
-            <HomePreview
-              key={file.id}
-              id={file.id}
-              name={file.name}
-              updatedAt={file.updatedAt}
-              small
-            />
-          ))
+          <FolderStack files={files} />
         ) : (
           <span className="home-card__empty-folder">
             <IconFolder aria-hidden className="home-card__folder-glyph" />
@@ -974,6 +1005,31 @@ function FolderCard({
     />
   );
 }
+
+/**
+ * A folder's first files as a little pile of pages (up to three), which
+ * fans out while its card is hovered or holds keyboard focus (card stack
+ * hover).
+ */
+function FolderStack({ files }: { files: FsNode[] }) {
+  const hot = React.useContext(CardHotContext);
+  return (
+    <CardStack fanned={hot}>
+      {files.slice(0, 3).map((file) => (
+        <HomePreview
+          key={file.id}
+          id={file.id}
+          name={file.name}
+          updatedAt={file.updatedAt}
+          small
+        />
+      ))}
+    </CardStack>
+  );
+}
+
+/** Whether the card around is hovered or focused — for previews that react. */
+const CardHotContext = React.createContext(false);
 
 /**
  * One card: a click highlights it, a double click (or Enter) opens the
@@ -1012,6 +1068,8 @@ function HomeCard({
     if (!selected) dispatch(fsActions.selected(node.id));
   };
   const isFolder = node.type === "folder";
+  // Hovered, or focus inside (keyboard): folder previews fan out.
+  const [hot, setHot] = React.useState(false);
   const body = (
     <>
       <span className={cn("home-card__preview", previewClassName)}>
@@ -1046,58 +1104,72 @@ function HomeCard({
             renaming && "home-card--renaming",
           )}
           onContextMenu={select}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") setHot(true);
+          }}
+          onPointerLeave={() => setHot(false)}
+          onFocus={(e) => {
+            if (e.target.matches(":focus-visible")) setHot(true);
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setHot(false);
+            }
+          }}
         >
-          {renaming ? (
-            <div className="home-card__open">{body}</div>
-          ) : (
-            <button
-              type="button"
-              className="home-card__open"
-              // Click highlights, double click (or Enter) opens.
-              onClick={select}
-              onDoubleClick={(e) => actions.open(node, e.currentTarget)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
-                  e.preventDefault();
-                  actions.open(node, e.currentTarget);
-                } else if (
-                  actions.shift &&
-                  e.altKey &&
-                  (e.key === "ArrowLeft" || e.key === "ArrowRight")
-                ) {
-                  e.preventDefault();
-                  actions.shift(node, e.key === "ArrowLeft" ? -1 : 1);
-                } else keys(e, node);
-              }}
-              aria-pressed={selected}
-              title={title}
-              data-home-card={node.id}
-              data-testid={`home-card-${node.id}`}
-            >
-              {body}
-            </button>
-          )}
-          {renaming ? null : (
-            <button
-              type="button"
-              className="home-card__more"
-              aria-label={`More actions for ${node.name}`}
-              title="More actions"
-              data-testid={`home-card-more-button-${node.id}`}
-              onClick={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                ref.current?.dispatchEvent(
-                  new MouseEvent("contextmenu", {
-                    bubbles: true,
-                    clientX: rect.left,
-                    clientY: rect.bottom,
-                  }),
-                );
-              }}
-            >
-              <IconDots aria-hidden className="home-card__more-icon" />
-            </button>
-          )}
+          <CardHotContext.Provider value={hot && !renaming}>
+            {renaming ? (
+              <div className="home-card__open">{body}</div>
+            ) : (
+              <button
+                type="button"
+                className="home-card__open"
+                // Click highlights, double click (or Enter) opens.
+                onClick={select}
+                onDoubleClick={(e) => actions.open(node, e.currentTarget)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
+                    e.preventDefault();
+                    actions.open(node, e.currentTarget);
+                  } else if (
+                    actions.shift &&
+                    e.altKey &&
+                    (e.key === "ArrowLeft" || e.key === "ArrowRight")
+                  ) {
+                    e.preventDefault();
+                    actions.shift(node, e.key === "ArrowLeft" ? -1 : 1);
+                  } else keys(e, node);
+                }}
+                aria-pressed={selected}
+                title={title}
+                data-home-card={node.id}
+                data-testid={`home-card-${node.id}`}
+              >
+                {body}
+              </button>
+            )}
+            {renaming ? null : (
+              <button
+                type="button"
+                className="home-card__more"
+                aria-label={`More actions for ${node.name}`}
+                title="More actions"
+                data-testid={`home-card-more-button-${node.id}`}
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  ref.current?.dispatchEvent(
+                    new MouseEvent("contextmenu", {
+                      bubbles: true,
+                      clientX: rect.left,
+                      clientY: rect.bottom,
+                    }),
+                  );
+                }}
+              >
+                <IconDots aria-hidden className="home-card__more-icon" />
+              </button>
+            )}
+          </CardHotContext.Provider>
         </div>
       </ContextMenuTrigger>
       <HomeCardMenu node={node} actions={actions} from={() => ref.current} />

@@ -2,7 +2,10 @@ import { cn } from "@/lib/cn";
 
 /**
  * Placeholder block shown while content loads: a rounded, tinted block with no
- * border, standing in for the hairline-bordered surfaces around it.
+ * border, standing in for the hairline-bordered surfaces around it. Its light
+ * is the "organic shimmer" (`shimmer-organic`, src/styles/craft.css): two soft
+ * bands drifting across the whole window at unrelated speeds, so every bone
+ * on screen shares one slow, never-repeating sweep instead of pulsing.
  *
  * Renders no text and is `aria-hidden`, so a screen reader hears the loading
  * state from whatever live region the caller owns rather than from a wall of
@@ -27,7 +30,7 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="skeleton"
       aria-hidden
-      className={cn("animate-pulse rounded-md bg-app-hover", className)}
+      className={cn("shimmer-organic rounded-md bg-app-hover", className)}
       {...props}
     />
   );

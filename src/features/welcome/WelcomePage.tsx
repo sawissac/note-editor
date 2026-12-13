@@ -17,13 +17,20 @@ import { m } from "motion/react";
 import * as React from "react";
 
 import { BentoLogo } from "@/components/bento-logo";
+import {
+  AvatarGroup,
+  type AvatarGroupItem,
+} from "@/components/craft/avatar-group";
+import { LearnMore } from "@/components/craft/learn-more";
+import { TextReveal } from "@/components/craft/text-reveal";
 import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { WelcomeDeskPreview } from "@/features/welcome/WelcomeDeskPreview";
 import { WelcomeFormats } from "@/features/welcome/WelcomeFormats";
 import { cn } from "@/lib/cn";
 import { useIsDesktop } from "@/lib/desktop-only";
-import { KIND_IDS } from "@/lib/kind-registry";
+import { FileIcon } from "@/lib/file-icons";
+import { KIND_IDS, KINDS, type FileKind } from "@/lib/kind-registry";
 import { DURATION, EASE_STANDARD, enter } from "@/lib/motion";
 
 const REPO_URL = "https://github.com/sawissac/note-editor";
@@ -126,6 +133,32 @@ const WORKFLOW_STEPS = [
   },
 ] as const;
 
+/** A taste of the kinds, as an avatar group under "Why Bento". */
+const SHOWCASE_KINDS: readonly FileKind[] = [
+  "markdown",
+  "docx",
+  "xlsx",
+  "pdf",
+  "pptx",
+  "kanban",
+  "sql",
+  "canvas",
+  "chat",
+];
+
+const KIND_AVATARS: AvatarGroupItem[] = SHOWCASE_KINDS.map((kind) => ({
+  id: kind,
+  label: KINDS[kind].label,
+  content: (
+    <FileIcon
+      name={`file.${KINDS[kind].exts[0]}`}
+      unsized
+      plain
+      className="avatar-group__glyph"
+    />
+  ),
+}));
+
 /** Hero copy and preview rise in once, as two groups (never piece by piece). */
 const heroRise = {
   initial: { opacity: 0, y: 12 },
@@ -167,9 +200,16 @@ const reveal = {
  * `welcome-page-nav-repo-link`, `welcome-nav-open-button`,
  * `welcome-hero-open-button`, `welcome-page-hero-download-link`,
  * `welcome-page-desktop-notice-message`, `welcome-page-pillar-list`,
- * `welcome-page-pillar-item-<id>`, `welcome-page-step-list`,
+ * `welcome-page-pillar-item-<id>`, `welcome-page-kind-list`,
+ * `welcome-page-formats-link`, `welcome-page-step-list`,
  * `welcome-page-step-item-<num>`, `welcome-cta-open-button`,
- * `welcome-page-cta-download-link`, `welcome-page-footer-link-<id>`.
+ * `welcome-page-cta-download-link`, `welcome-page-web-app-link`,
+ * `welcome-page-releases-link`, `welcome-page-footer-link-<id>`.
+ *
+ * Craft motion (`src/components/craft`): section headings reveal word by
+ * word as they scroll in (`TextReveal`); a file-kind avatar group fans out
+ * on hover beside a "See all" learn-more link; the platform cards end in
+ * learn-more links whose arrows grow on hover.
  *
  * CSS classes: `welcome-page`, `welcome-nav`, `welcome-hero`,
  * `welcome-pillars`, `welcome-workflow`, `welcome-cta`, `welcome-footer`
@@ -351,12 +391,26 @@ export function WelcomePage() {
                 id="welcome-pillars-heading"
                 className="welcome-page__heading"
               >
-                One workspace, built for focus and ownership
+                <TextReveal text="One workspace, built for focus and ownership" />
               </h2>
               <p className="welcome-page__lead">
                 It works like a desktop app: an explorer, tabs and split panes,
                 editors that load on demand, and storage you control.
               </p>
+              <div className="welcome-pillars__kinds">
+                <AvatarGroup
+                  items={KIND_AVATARS}
+                  max={6}
+                  label="Some of the file kinds Bento opens"
+                  data-testid="welcome-page-kind-list"
+                />
+                <LearnMore
+                  href="#formats"
+                  data-testid="welcome-page-formats-link"
+                >
+                  See all {KIND_IDS.length} file kinds
+                </LearnMore>
+              </div>
             </div>
 
             <div
@@ -405,7 +459,7 @@ export function WelcomePage() {
                 id="welcome-workflow-heading"
                 className="welcome-page__heading"
               >
-                From quick note to connected desk
+                <TextReveal text="From quick note to connected desk" />
               </h2>
             </div>
 
@@ -455,7 +509,7 @@ export function WelcomePage() {
                 <div className="welcome-cta__copy">
                   <span className="welcome-page__eyebrow">Start locally</span>
                   <h2 id="welcome-cta-heading" className="welcome-cta__title">
-                    Open your desk in the browser or on macOS
+                    <TextReveal text="Open your desk in the browser or on macOS" />
                   </h2>
                   <p className="welcome-cta__desc">
                     Start in the web app with nothing to set up, or install the
@@ -495,6 +549,13 @@ export function WelcomePage() {
                       Any desktop browser with a window at least 1024&nbsp;px
                       wide. Your files stay in the browser’s IndexedDB.
                     </p>
+                    <LearnMore
+                      href="/"
+                      className="welcome-cta__platform-link"
+                      data-testid="welcome-page-web-app-link"
+                    >
+                      Open the web app
+                    </LearnMore>
                   </div>
 
                   <div className="welcome-cta__platform">
@@ -512,6 +573,14 @@ export function WelcomePage() {
                       first launch needs right-click → Open. Build Windows or
                       Linux from source.
                     </p>
+                    <LearnMore
+                      href={RELEASES_URL}
+                      external
+                      className="welcome-cta__platform-link"
+                      data-testid="welcome-page-releases-link"
+                    >
+                      Release notes
+                    </LearnMore>
                   </div>
                 </div>
               </div>

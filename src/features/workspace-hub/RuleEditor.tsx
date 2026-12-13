@@ -1,6 +1,7 @@
 import { m } from "motion/react";
 import * as React from "react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { TagDot } from "@/components/tag-chip";
 import { cn } from "@/lib/cn";
@@ -172,8 +173,7 @@ export function RuleEditor({
               ))
           )}
           <label className="hub-form__label">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={!!rule.untagged}
               onChange={(e) =>
                 set({

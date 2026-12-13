@@ -1,3 +1,4 @@
+import { SkeletonMark } from "@/components/craft/skeleton-reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import type { FileKind } from "@/lib/file-types";
@@ -60,6 +61,7 @@ export function PaneSkeleton({
       aria-label="Loading editor"
       data-testid="pane-skeleton"
     >
+      <SkeletonMark />
       {SHAPES[kind](mode)}
     </div>
   );

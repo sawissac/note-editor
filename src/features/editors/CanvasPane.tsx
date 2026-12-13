@@ -30,6 +30,7 @@ import {
 import Konva from "konva";
 import * as React from "react";
 
+import { NumberPop } from "@/components/craft/number-pop";
 import { BoardArt } from "@/components/empty-art";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
@@ -1586,7 +1587,7 @@ export default function CanvasPane({
           className="canvas-pane__zoom"
           onClick={() => zoomTo(1)}
         >
-          {Math.round(view.scale * 100)}%
+          <NumberPop value={Math.round(view.scale * 100)} />%
         </button>
         <button
           type="button"

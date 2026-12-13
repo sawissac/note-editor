@@ -39,6 +39,7 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -1008,8 +1009,7 @@ function UnifiedExportRow({
         {position ?? ""}
       </span>
       <label className="unified-export-row__main">
-        <input
-          type="checkbox"
+        <Checkbox
           data-testid={`unified-export-row-checkbox-${id}`}
           className="unified-export-row__checkbox"
           checked={checked}

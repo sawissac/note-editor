@@ -1,5 +1,6 @@
 import { m } from "motion/react";
 
+import { SkeletonMark } from "@/components/craft/skeleton-reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInFileBar } from "@/features/editors/file-bar-slot";
 import { cn } from "@/lib/cn";
@@ -55,6 +56,9 @@ export function MarkdownSkeleton({ overlay = false }: { overlay?: boolean }) {
       data-testid="markdown-skeleton"
       exit={{ opacity: 0, transition: exit }}
     >
+      {/* The overlay crossfades by itself; only the stand-alone placeholder
+          hands over to a skeleton reveal. */}
+      {overlay ? null : <SkeletonMark />}
       {inFileBar ? null : (
         <div className="markdown-skeleton__toolbar">
           {TOOLS.map((width, i) => (

@@ -1,0 +1,412 @@
+/* Craft motion kit — BEM blocks for `src/components/craft/*`:
+ *   `number-pop`, `text-swap`, `icon-swap`, `success-check`, `shimmer-text`,
+ *   `text-reveal`, `like-icon`, `learn-more`, `avatar-group`, `card-stack`,
+ *   `gooey-plus`, `dissolve-text`.
+ * Plus two Tailwind utilities the compacto primitives use in their own
+ * class strings: `shimmer-organic` (Skeleton bones) and `menu-morph`
+ * (dropdown / context menus).
+ *
+ * Every duration and easing comes from the `--motion-*` tokens
+ * (`src/styles/compacto/tokens.css`); highlights are mixed from the active
+ * palette, so one hue carries through every theme. The tokens file's
+ * reduced-motion rule ends each animation on its last frame, and every
+ * keyframe here is written so that frame is the plain, settled look.
+ * Imported from `src/index.css`. */
+
+/* ── Animatable stops for the organic shimmer ─────────────────────────── */
+@property --craft-shimmer-a {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --craft-shimmer-b {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+/* Loading bones: two soft bands of the palette's own green drift across
+   at different, unrelated speeds (2.3 s and 3.7 s, opposite directions),
+   so the light never repeats the same way twice. `fixed` lays the bands
+   over the whole window, so neighbouring bones share one sweep instead of
+   each blinking on its own. Eased multi-stop bands, never a hard edge. */
+@utility shimmer-organic {
+  background-image:
+    linear-gradient(
+      100deg,
+      transparent 0% 36%,
+      color-mix(in srgb, var(--app-accent-dim) 4%, transparent) 41%,
+      color-mix(in srgb, var(--app-accent-dim) 10%, transparent) 46%,
+      color-mix(in srgb, var(--app-accent-dim) 13%, transparent) 50%,
+      color-mix(in srgb, var(--app-accent-dim) 10%, transparent) 54%,
+      color-mix(in srgb, var(--app-accent-dim) 4%, transparent) 59%,
+      transparent 64% 100%
+    ),
+    linear-gradient(
+      76deg,
+      transparent 0% 28%,
+      color-mix(in srgb, var(--app-accent-dim) 3%, transparent) 38%,
+      color-mix(in srgb, var(--app-accent-dim) 7%, transparent) 50%,
+      color-mix(in srgb, var(--app-accent-dim) 3%, transparent) 62%,
+      transparent 72% 100%
+    );
+  background-size:
+    250% 100%,
+    340% 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-position:
+    var(--craft-shimmer-a) 0,
+    var(--craft-shimmer-b) 0;
+  animation:
+    craft-shimmer-a 2.3s cubic-bezier(0.45, 0, 0.55, 1) infinite,
+    craft-shimmer-b 3.7s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+/* Menus morph out of their trigger: the surface unfolds from the trigger's
+   edge (clip), swells from Radix's transform origin on a spring, and comes
+   into focus (blur → sharp). Closing shrinks back toward the trigger.
+   Callers set `--menu-morph-origin` to Radix's origin variable. */
+@utility menu-morph {
+  transform-origin: var(--menu-morph-origin, top);
+  animation:
+    craft-menu-scale 0.34s var(--motion-ease-spring),
+    craft-menu-fade var(--motion-duration-base) var(--motion-ease-standard),
+    craft-menu-unfold-down var(--motion-duration-slow)
+      var(--motion-ease-standard);
+  &[data-side="top"] {
+    animation-name: craft-menu-scale, craft-menu-fade, craft-menu-unfold-up;
+  }
+  &[data-side="right"] {
+    animation-name: craft-menu-scale, craft-menu-fade, craft-menu-unfold-right;
+  }
+  &[data-side="left"] {
+    animation-name: craft-menu-scale, craft-menu-fade, craft-menu-unfold-left;
+  }
+  &[data-state="closed"] {
+    animation: craft-menu-out 0.14s var(--motion-ease-accelerate) forwards;
+  }
+}
+
+@layer components {
+  /* ── number-pop ─────────────────────────────────────────────────────── */
+  .number-pop {
+    @apply relative inline-flex tabular-nums;
+  }
+  .number-pop__digits {
+    @apply relative inline-flex;
+  }
+  .number-pop__digit {
+    @apply inline-block whitespace-pre;
+  }
+  .number-pop__label {
+    @apply sr-only;
+  }
+
+  /* ── text-swap / icon-swap ──────────────────────────────────────────── */
+  .text-swap {
+    @apply relative inline-flex whitespace-nowrap;
+  }
+  .text-swap__face {
+    @apply inline-block whitespace-nowrap;
+  }
+  .icon-swap {
+    @apply relative inline-grid shrink-0 place-items-center;
+  }
+  .icon-swap__face {
+    @apply col-start-1 row-start-1 inline-flex;
+  }
+
+  /* ── success-check ──────────────────────────────────────────────────── */
+  .success-check {
+    @apply size-4 shrink-0 overflow-visible;
+  }
+  .success-check__ring {
+    @apply fill-none stroke-current stroke-2;
+  }
+  .success-check__tick {
+    @apply fill-none stroke-current stroke-2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ── shimmer-text ───────────────────────────────────────────────────── */
+  /* The text keeps its own colour (fill is transparent, `color` is not),
+     so `currentColor` in the gradient is the line's colour and the sweep
+     is the palette's brightest ink, eased in and out over several stops. */
+  .shimmer-text {
+    @apply bg-clip-text;
+    background-image: linear-gradient(
+      90deg,
+      currentColor 0% 36%,
+      color-mix(in srgb, currentColor 75%, var(--app-bright)) 42%,
+      color-mix(in srgb, currentColor 30%, var(--app-bright)) 47%,
+      var(--app-bright) 50%,
+      color-mix(in srgb, currentColor 30%, var(--app-bright)) 53%,
+      color-mix(in srgb, currentColor 75%, var(--app-bright)) 58%,
+      currentColor 64% 100%
+    );
+    background-size: 260% 100%;
+    background-repeat: no-repeat;
+    background-position: 0% 0;
+    -webkit-text-fill-color: transparent;
+    animation: craft-shimmer-text 2.4s linear infinite;
+  }
+
+  /* ── text-reveal ────────────────────────────────────────────────────── */
+  .text-reveal__word {
+    @apply inline-block;
+  }
+
+  /* ── like-icon ──────────────────────────────────────────────────────── */
+  .like-icon {
+    @apply relative inline-grid place-items-center;
+  }
+  .like-icon__glyph {
+    @apply col-start-1 row-start-1 inline-flex;
+  }
+  .like-icon__ring {
+    @apply pointer-events-none absolute -inset-1.5 rounded-full border-2 border-current;
+  }
+  .like-icon__spark {
+    @apply pointer-events-none absolute top-1/2 left-1/2 -mt-0.5 -ml-0.5 size-1 rounded-full bg-current;
+  }
+
+  /* ── learn-more ─────────────────────────────────────────────────────── */
+  /* Hover (or keyboard focus) draws the underline from the left while the
+     arrow grows its shaft and steps forward. The focus ring stays. */
+  .learn-more {
+    @apply font-title text-app-accent focus-visible:ring-app-accent focus-visible:ring-offset-app-bg inline-flex items-center gap-1 rounded-sm text-[13px] font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
+  }
+  .learn-more__label {
+    @apply bg-size-[0%_1px] bg-bottom-left bg-no-repeat pb-px group-hover/learn-more:bg-size-[100%_1px] group-focus-visible/learn-more:bg-size-[100%_1px];
+    background-image: linear-gradient(currentColor, currentColor);
+    transition: background-size var(--motion-duration-base)
+      var(--motion-ease-standard);
+  }
+  .learn-more__arrow {
+    @apply size-3.5 shrink-0 overflow-visible fill-none stroke-current stroke-[1.75];
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .learn-more__shaft {
+    @apply origin-left scale-x-0 opacity-0 group-hover/learn-more:scale-x-100 group-hover/learn-more:opacity-100 group-focus-visible/learn-more:scale-x-100 group-focus-visible/learn-more:opacity-100;
+    transform-box: fill-box;
+    transition:
+      scale var(--motion-duration-base) var(--motion-ease-standard),
+      opacity var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+  .learn-more__head {
+    @apply -translate-x-[3px] group-hover/learn-more:translate-x-0 group-focus-visible/learn-more:translate-x-0;
+    transform-box: fill-box;
+    transition: translate var(--motion-duration-base)
+      var(--motion-ease-standard);
+  }
+
+  /* ── avatar-group ───────────────────────────────────────────────────── */
+  /* Overlapping circles; each ring is the page colour so neighbours read
+     as separate coins. The overlap itself is a margin motion animates
+     (avatar-group.tsx), so fanning out grows the list in layout. */
+  .avatar-group {
+    @apply m-0 flex list-none items-center p-0;
+  }
+  .avatar-group__item {
+    @apply relative shrink-0;
+  }
+  .avatar-group__avatar {
+    @apply border-app-bg bg-app-panel text-app-accent ring-app-border flex size-9 items-center justify-center rounded-full border-2 ring-1;
+  }
+  .avatar-group__avatar--more {
+    @apply bg-app-accent-faint text-app-accent font-mono text-[11px] font-semibold;
+  }
+  .avatar-group__glyph {
+    @apply size-4;
+  }
+  .avatar-group__tip {
+    @apply bg-app-accent text-app-on-solid font-title pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-md px-2 py-1 text-[11px] leading-none font-semibold whitespace-nowrap;
+  }
+  .avatar-group__name {
+    @apply sr-only;
+  }
+
+  /* ── card-stack ─────────────────────────────────────────────────────── */
+  /* A short pile of pages in the middle of its box; motion moves each
+     sheet between "stacked" and "fanned". */
+  .card-stack {
+    @apply relative block size-full;
+  }
+  .card-stack__card {
+    @apply bg-app-panel absolute top-[13%] left-[24%] grid h-[74%] w-[52%] rounded-md;
+  }
+
+  /* ── gooey-plus ─────────────────────────────────────────────────────── */
+  /* The blobs are one filtered layer (blur + alpha threshold = liquid
+     bridges while they travel); the real buttons sit on top, unfiltered,
+     so icons and focus rings stay crisp. */
+  .gooey-plus {
+    @apply relative size-11 shrink-0;
+  }
+  .gooey-plus__defs {
+    @apply pointer-events-none absolute size-0 overflow-hidden;
+  }
+  .gooey-plus__blobs {
+    @apply pointer-events-none absolute -right-4 -bottom-4 w-19;
+  }
+  .gooey-plus__blob {
+    @apply bg-app-accent absolute bottom-4 left-4 size-11 rounded-full;
+  }
+  .gooey-plus__trigger {
+    @apply text-app-on-solid focus-visible:ring-app-accent focus-visible:ring-offset-app-bg absolute inset-0 z-10 flex items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
+  }
+  .gooey-plus__trigger-glyph {
+    @apply flex;
+  }
+  .gooey-plus__trigger-icon {
+    @apply size-5;
+  }
+  /* Layout-free wrapper: it only carries the group role and `inert`. */
+  .gooey-plus__actions {
+    @apply contents;
+  }
+  .gooey-plus__option {
+    @apply text-app-on-solid focus-visible:ring-app-accent focus-visible:ring-offset-app-bg absolute inset-0 z-10 flex items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
+  }
+  .gooey-plus__option-icon {
+    @apply flex size-4.5 [&_svg]:size-full;
+  }
+  .gooey-plus__label {
+    @apply border-app-border-mid bg-app-panel text-app-bright font-title pointer-events-none absolute top-1/2 right-full mr-2.5 -translate-y-1/2 rounded-md border px-2 py-1 text-[12px] leading-none font-semibold whitespace-nowrap;
+  }
+
+  /* ── dissolve-text ──────────────────────────────────────────────────── */
+  /* The cleared text, laid over the field exactly where it was, breaking
+     up left to right: each letter drifts off on its own path and blurs. */
+  .dissolve-text {
+    @apply pointer-events-none absolute flex items-center overflow-hidden whitespace-pre;
+  }
+  .dissolve-text__line {
+    @apply inline-flex whitespace-pre;
+  }
+  .dissolve-text__char {
+    @apply inline-block whitespace-pre;
+    animation: craft-dissolve 460ms var(--motion-ease-accelerate) both;
+    animation-delay: calc(var(--dissolve-i, 0) * 12ms);
+  }
+}
+
+/* ── Keyframes ───────────────────────────────────────────────────────── */
+@keyframes craft-shimmer-a {
+  from {
+    --craft-shimmer-a: 100%;
+  }
+  to {
+    --craft-shimmer-a: 0%;
+  }
+}
+@keyframes craft-shimmer-b {
+  from {
+    --craft-shimmer-b: 0%;
+  }
+  to {
+    --craft-shimmer-b: 100%;
+  }
+}
+
+/* Sweep, then rest a beat before the next pass. Ends on plain text. */
+@keyframes craft-shimmer-text {
+  0% {
+    background-position: 100% 0;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  70%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes craft-menu-scale {
+  from {
+    transform: scale(0.9);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes craft-menu-fade {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes craft-menu-unfold-down {
+  from {
+    clip-path: inset(0 0 68% 0 round 1rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+@keyframes craft-menu-unfold-up {
+  from {
+    clip-path: inset(68% 0 0 0 round 1rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+@keyframes craft-menu-unfold-right {
+  from {
+    clip-path: inset(0 60% 0 0 round 1rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+@keyframes craft-menu-unfold-left {
+  from {
+    clip-path: inset(0 0 0 60% round 1rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+@keyframes craft-menu-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(4px);
+  }
+}
+
+@keyframes craft-dissolve {
+  from {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dissolve-x, 0), var(--dissolve-y, -8px))
+      rotate(var(--dissolve-r, 0deg)) scale(0.6);
+    filter: blur(4px);
+  }
+}
+
+/* Toast time left: a hairline that empties toward the start edge. */
+@keyframes craft-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

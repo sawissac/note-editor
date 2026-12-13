@@ -38,6 +38,7 @@ import { BentoLogo } from "@/components/bento-logo";
 import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { SkeletonRevealScope } from "@/components/craft/skeleton-reveal";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import {
   Tooltip,
@@ -718,11 +719,15 @@ function FilePane({
           <FileBarSlotProvider slot={barSlot}>
             <PaneFocusProvider value={focused}>
               <SearchablePane paneKey={id} label={name} rootRef={bodyRef}>
-                <React.Suspense
-                  fallback={<PaneSkeleton kind={kind} mode={mode} />}
-                >
-                  {body}
-                </React.Suspense>
+                {/* Content that was waited for (chunk, file read) eases in
+                    out of a blur once its skeleton goes. */}
+                <SkeletonRevealScope target={bodyRef}>
+                  <React.Suspense
+                    fallback={<PaneSkeleton kind={kind} mode={mode} />}
+                  >
+                    {body}
+                  </React.Suspense>
+                </SkeletonRevealScope>
               </SearchablePane>
             </PaneFocusProvider>
           </FileBarSlotProvider>

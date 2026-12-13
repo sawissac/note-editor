@@ -12,6 +12,8 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
+import { SuccessCheck } from "@/components/craft/success-check";
+import { IconSwap, TextSwap } from "@/components/craft/swap";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -160,12 +162,14 @@ export default function ThemePane({ id, content, registerSave }: PaneProps) {
           onClick={() => void copyCss()}
           title="Copy the theme as --app-* CSS variables"
         >
-          {copied ? (
-            <IconCheck aria-hidden className="pane-icon" />
-          ) : (
-            <IconCopy aria-hidden className="pane-icon" />
-          )}
-          {copied ? "Copied" : "Copy CSS"}
+          <IconSwap id={copied ? "done" : "copy"} className="pane-icon">
+            {copied ? (
+              <SuccessCheck className="pane-icon" />
+            ) : (
+              <IconCopy aria-hidden className="pane-icon" />
+            )}
+          </IconSwap>
+          <TextSwap>{copied ? "Copied" : "Copy CSS"}</TextSwap>
         </Button>
         {activeSource !== null ? (
           <Button
@@ -195,12 +199,14 @@ export default function ThemePane({ id, content, registerSave }: PaneProps) {
               : "Paint the whole app with this theme"
           }
         >
-          {applied ? (
-            <IconCheck aria-hidden className="pane-icon" />
-          ) : (
-            <IconPaint aria-hidden className="pane-icon" />
-          )}
-          {applied ? "Applied" : "Apply to app"}
+          <IconSwap id={applied ? "on" : "off"} className="pane-icon">
+            {applied ? (
+              <IconCheck aria-hidden className="pane-icon" />
+            ) : (
+              <IconPaint aria-hidden className="pane-icon" />
+            )}
+          </IconSwap>
+          <TextSwap>{applied ? "Applied" : "Apply to app"}</TextSwap>
         </Button>
       </FileBarSlot>
 

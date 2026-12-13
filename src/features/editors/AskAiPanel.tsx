@@ -13,6 +13,7 @@ import {
 import * as React from "react";
 import { createPortal } from "react-dom";
 
+import { ShimmerText } from "@/components/craft/shimmer-text";
 import { parseApiKeys } from "@/lib/api-keys";
 import { type AskAiRequest, answerBody } from "@/lib/ask-ai";
 import {
@@ -393,7 +394,7 @@ export default function AskAiPanel({
                     className="ask-ai-panel__thinking"
                     role="status"
                   >
-                    Thinking…
+                    <ShimmerText>Thinking…</ShimmerText>
                   </p>
                 ),
               )}

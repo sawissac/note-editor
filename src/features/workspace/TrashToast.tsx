@@ -3,7 +3,8 @@ import { AnimatePresence, m } from "motion/react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { enter, exit } from "@/lib/motion";
+import { cn } from "@/lib/cn";
+import { toastIn, toastOut } from "@/lib/motion";
 import { restoreTrashEntry } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { uiActions } from "@/store/ui-slice";
@@ -16,6 +17,10 @@ const TOAST_MS = 8000;
  * right. Undo puts the rows back where they were; "Trash" opens the list
  * of everything deleted in the last 30 days.
  *
+ * Motion: springs up out of a blur and leaves blurring down; a hairline
+ * along its foot shows the time left and stops while the toast is hovered
+ * or focused (the dismiss timer pauses with it, then resumes where it was).
+ *
  * Test ids: `trash-toast`, `trash-toast-undo-button`,
  * `trash-toast-open-button`, `trash-toast-close-button`.
  *
@@ -25,14 +30,23 @@ export function TrashToast() {
   const dispatch = useAppDispatch();
   const toast = useAppSelector((s) => s.ui.trashToast);
   const [paused, setPaused] = React.useState(false);
+  // Time this toast still has; pausing keeps the rest instead of restarting.
+  const left = React.useRef(TOAST_MS);
+  React.useEffect(() => {
+    left.current = TOAST_MS;
+  }, [toast?.entryId]);
 
   React.useEffect(() => {
     if (!toast || paused) return;
+    const started = Date.now();
     const timer = setTimeout(
       () => dispatch(uiActions.trashToastSet(null)),
-      TOAST_MS,
+      left.current,
     );
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      left.current = Math.max(0, left.current - (Date.now() - started));
+    };
   }, [toast, paused, dispatch]);
 
   return (
@@ -41,11 +55,23 @@ export function TrashToast() {
         <m.div
           key={toast.entryId}
           role="status"
-          className="trash-toast"
+          className={cn("trash-toast", paused && "trash-toast--paused")}
           data-testid="trash-toast"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0, transition: enter }}
-          exit={{ opacity: 0, y: 8, transition: exit }}
+          initial={{ opacity: 0, y: 24, scale: 0.9, filter: "blur(8px)" }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            filter: "blur(0px)",
+            transition: toastIn,
+          }}
+          exit={{
+            opacity: 0,
+            y: 12,
+            scale: 0.96,
+            filter: "blur(6px)",
+            transition: toastOut,
+          }}
           onPointerEnter={() => setPaused(true)}
           onPointerLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)}
@@ -88,6 +114,11 @@ export function TrashToast() {
           >
             <IconX aria-hidden />
           </Button>
+          <span
+            aria-hidden
+            className="trash-toast__timer"
+            style={{ animationDuration: `${TOAST_MS}ms` }}
+          />
         </m.div>
       ) : null}
     </AnimatePresence>

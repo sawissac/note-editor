@@ -10,7 +10,6 @@ import {
   IconArrowDown,
   IconArrowRight,
   IconArrowUp,
-  IconCheck,
   IconCopy,
   IconCornerDownLeft,
   IconLoader2,
@@ -26,6 +25,8 @@ import {
 import { AnimatePresence, m } from "motion/react";
 import * as React from "react";
 
+import { SuccessCheck } from "@/components/craft/success-check";
+import { TextSwap } from "@/components/craft/swap";
 import {
   CommandDialog,
   CommandEmpty,
@@ -1748,8 +1749,8 @@ function MathMode({
   const reading =
     canCopy && copied === result.copy ? (
       <>
-        <IconCheck aria-hidden className="quick-open__glyph" />
-        Copied
+        <SuccessCheck className="quick-open__glyph" />
+        <TextSwap>Copied</TextSwap>
       </>
     ) : result.state === "value" ? (
       result.reading

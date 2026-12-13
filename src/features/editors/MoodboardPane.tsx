@@ -46,6 +46,7 @@ import {
 import * as React from "react";
 import { createPortal } from "react-dom";
 
+import { NumberPop } from "@/components/craft/number-pop";
 import { MoodboardArt } from "@/components/empty-art";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
@@ -1696,7 +1697,7 @@ export default function MoodboardPane({
                   title="Reset to 100 % — ⌘/Ctrl+0"
                   onClick={() => zoomTo(1)}
                 >
-                  {Math.round(zoom * 100)}%
+                  <NumberPop value={Math.round(zoom * 100)} />%
                 </button>
                 <button
                   type="button"

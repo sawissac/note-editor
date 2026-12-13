@@ -15,8 +15,9 @@
 
   /* ── Shared pieces ─────────────────────────────────────────────────── */
   /* Rounded pieces (dots, pills, the media strip) set their own radius. */
+  /* Organic shimmer (src/styles/craft.css), the same light as `Skeleton`. */
   .pane-skeleton__bone {
-    @apply bg-app-hover shrink-0 animate-pulse rounded-md;
+    @apply bg-app-hover shimmer-organic shrink-0 rounded-md;
   }
   .pane-skeleton__line {
     @apply h-3.5 shrink-0;

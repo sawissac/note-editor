@@ -14,6 +14,7 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
+import { ShimmerText } from "@/components/craft/shimmer-text";
 import { parseApiKeys } from "@/lib/api-keys";
 import {
   type ChatAttachment,
@@ -1004,7 +1005,8 @@ function MessageRow({
   );
 }
 
-/** "Thinking · 4s" with bouncing dots while a reply has not started. */
+/** "Thinking · 4s" with bouncing dots and a shimmer across the word while
+ *  a reply has not started. */
 function Pending({ since }: { since: number }) {
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
@@ -1022,7 +1024,8 @@ function Pending({ since }: { since: number }) {
       <span className="chat-pane__dot chat-pane__dot--second" />
       <span className="chat-pane__dot chat-pane__dot--third" />
       <span className="chat-pane__pending-label">
-        Thinking{seconds >= 1 ? ` · ${seconds}s` : "…"}
+        <ShimmerText>Thinking</ShimmerText>
+        {seconds >= 1 ? ` · ${seconds}s` : "…"}
       </span>
     </span>
   );

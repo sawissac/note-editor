@@ -13,12 +13,13 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/cn";
+import { burstConfetti } from "@/lib/confetti";
 import {
   DURATION,
   EASE_ACCELERATE,
-  enter,
   exit,
   glide,
+  toastIn,
 } from "@/lib/motion";
 import { formatClock } from "@/lib/timer-doc";
 import {
@@ -40,22 +41,37 @@ import { useAppDispatch, useAppSelector } from "@/store";
  * dismissed toast slides out to the left.
  */
 const TOAST_VARIANTS: Variants = {
-  hidden: { opacity: 0, y: 12, scale: 0.98 },
-  shown: { opacity: 1, y: 0, scale: 1, transition: enter },
+  hidden: { opacity: 0, y: 20, scale: 0.92, filter: "blur(8px)" },
+  shown: {
+    opacity: 1,
+    y: 0,
+    x: 0,
+    scale: 1,
+    filter: "blur(0px)",
+    transition: toastIn,
+  },
   gone: (minimising: boolean) =>
     minimising
       ? {
           opacity: 0,
           y: 56,
           scale: 0.98,
+          filter: "blur(4px)",
           transition: { duration: DURATION.base, ease: EASE_ACCELERATE },
         }
-      : { opacity: 0, x: -24, transition: exit },
+      : {
+          opacity: 0,
+          x: -28,
+          scale: 0.96,
+          filter: "blur(6px)",
+          transition: exit,
+        },
 };
 
 /**
- * Shared toast motion: rise in, leave per {@link TOAST_VARIANTS}, and the
- * toasts left behind glide into the gap instead of jumping.
+ * Shared toast motion: spring up out of a blur, leave per
+ * {@link TOAST_VARIANTS}, and the toasts left behind glide into the gap
+ * instead of jumping.
  */
 const TOAST_MOTION = {
   layout: "position",
@@ -81,7 +97,9 @@ function readCollapsed() {
 /**
  * Bottom-left toasts for `.timer` files: a live card for each timer that is
  * running or paused while its file is not the active tab, and a "time's up"
- * toast whenever a timer ends.
+ * toast whenever a timer ends — the last step of a run arrives with a
+ * confetti burst from its alarm icon (`burstConfetti`, skipped under
+ * reduced motion).
  */
 export function TimerDock() {
   const { runs, notices, now } = useTimerState();
@@ -300,6 +318,7 @@ function NoticeToast({
   ref?: React.Ref<HTMLDivElement>;
 }) {
   const dispatch = useAppDispatch();
+  const alarmRef = React.useRef<SVGSVGElement>(null);
   React.useEffect(() => {
     const timer = setTimeout(
       () => dismissNotice(notice.id),
@@ -307,6 +326,17 @@ function NoticeToast({
     );
     return () => clearTimeout(timer);
   }, [notice.id, notice.at]);
+  // Celebrate the end of the whole run (not each queued step), and only
+  // a finish that just happened — not one restored from earlier.
+  const celebrate = !notice.next && Date.now() - notice.at < 2000;
+  React.useEffect(() => {
+    if (!celebrate) return;
+    // After the toast's spring has carried the icon into place.
+    const timer = setTimeout(() => void burstConfetti(alarmRef.current), 180);
+    return () => clearTimeout(timer);
+    // Once per notice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notice.id]);
   const testBase = `timer-dock-notice-${notice.id.replace(/[^a-z0-9]+/gi, "-")}`;
   return (
     <m.div
@@ -317,7 +347,7 @@ function NoticeToast({
       data-testid={`${testBase}-item`}
     >
       <div className="timer-dock__row">
-        <IconAlarm aria-hidden className="timer-dock__icon" />
+        <IconAlarm ref={alarmRef} aria-hidden className="timer-dock__icon" />
         <div className="timer-dock__text">
           <span className="timer-dock__title">{notice.label} — time's up</span>
           <span className="timer-dock__file">

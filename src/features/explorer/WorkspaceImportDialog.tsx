@@ -8,6 +8,7 @@ import {
 import { format } from "date-fns";
 import * as React from "react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -440,7 +441,7 @@ function BackupTree({
   );
 }
 
-/** A native checkbox that can show the mixed state. */
+/** A checkbox that can show the mixed state. */
 function Check({
   state,
   label,
@@ -452,16 +453,11 @@ function Check({
   testId: string;
   onToggle: () => void;
 }) {
-  const ref = React.useRef<HTMLInputElement>(null);
-  React.useEffect(() => {
-    if (ref.current) ref.current.indeterminate = state === "mixed";
-  }, [state]);
   return (
-    <input
-      ref={ref}
-      type="checkbox"
+    <Checkbox
       className="workspace-import__check"
       checked={state === "on"}
+      indeterminate={state === "mixed"}
       aria-checked={state === "mixed" ? "mixed" : state === "on"}
       aria-label={`Import ${label}`}
       data-testid={testId}

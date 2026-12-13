@@ -321,6 +321,10 @@
   .welcome-pillars {
     @apply py-14 sm:py-20;
   }
+  /* The kinds avatar group and its "See all" link, under the lead. */
+  .welcome-pillars__kinds {
+    @apply mt-3 flex flex-wrap items-center gap-x-4 gap-y-2;
+  }
   .welcome-pillars__grid {
     @apply grid grid-cols-1 gap-4 md:grid-cols-6;
   }
@@ -514,6 +518,9 @@
   }
   .welcome-cta__platform-detail {
     @apply font-description text-app-dim m-0 text-[12px] leading-snug text-pretty;
+  }
+  .welcome-cta__platform-link {
+    @apply mt-1.5 self-start;
   }
 
   /* ---- welcome-footer ------------------------------------------------- */

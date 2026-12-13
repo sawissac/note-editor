@@ -55,8 +55,9 @@
   .ask-ai-panel__error {
     @apply border-app-error bg-app-error/5 text-app-error m-0 rounded-r border-l-2 px-2 py-1 font-mono text-[11px] leading-snug;
   }
+  /* The words shimmer (ShimmerText, src/styles/craft.css). */
   .ask-ai-panel__thinking {
-    @apply font-description text-app-dim m-0 animate-pulse text-[12px];
+    @apply font-description text-app-dim m-0 text-[12px];
   }
 
   .ask-ai-panel__actions {

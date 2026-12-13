@@ -11,6 +11,7 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { FileUploadDropzone } from "@/components/ui/file-upload";
 import {
@@ -364,8 +365,7 @@ export default function ColorPane({ id, name, content, registerSave }: PaneProps
                 </ToggleGroup>
               </div>
               <label className="pane-field__check">
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="pane-field__checkbox"
                   data-testid="color-pane-ignore-white-checkbox"
                   checked={doc.ignoreWhite}

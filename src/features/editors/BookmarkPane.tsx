@@ -2,7 +2,6 @@ import "@/styles/bookmark-pane.css";
 import {
   IconAlertTriangle,
   IconBookmarks,
-  IconCheck,
   IconClipboard,
   IconCopy,
   IconDragDrop,
@@ -31,6 +30,9 @@ import { Search } from "lucide-react";
 import { AnimatePresence, LayoutGroup, m } from "motion/react";
 import * as React from "react";
 
+import { LikeIcon } from "@/components/craft/like-icon";
+import { SuccessCheck } from "@/components/craft/success-check";
+import { IconSwap } from "@/components/craft/swap";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -1534,31 +1536,14 @@ function BookmarkCard({
           data-testid={`${testBase}-favorite-button`}
           onClick={onFavorite}
         >
-          {/* Starring pops the icon; un-starring just swaps it. */}
-          <AnimatePresence initial={false} mode="popLayout">
-            <m.span
-              key={bookmark.favorite ? "on" : "off"}
-              className="bookmark-card__favorite-icon"
-              initial={
-                bookmark.favorite ? { scale: 0.4, rotate: -45 } : { opacity: 0 }
-              }
-              animate={{
-                scale: 1,
-                rotate: 0,
-                opacity: 1,
-                transition: bookmark.favorite
-                  ? { type: "spring", stiffness: 520, damping: 14 }
-                  : quick,
-              }}
-              exit={{ opacity: 0, transition: { duration: 0.08 } }}
-            >
-              {bookmark.favorite ? (
-                <IconStarFilled aria-hidden />
-              ) : (
-                <IconStar aria-hidden />
-              )}
-            </m.span>
-          </AnimatePresence>
+          {/* Starring pops the star with a ring and a burst of sparks;
+              un-starring just swaps it back. */}
+          <LikeIcon
+            liked={bookmark.favorite}
+            className="bookmark-card__favorite-icon"
+            on={<IconStarFilled aria-hidden />}
+            off={<IconStar aria-hidden />}
+          />
         </Button>
         <Button
           type="button"
@@ -1569,7 +1554,9 @@ function BookmarkCard({
           data-testid={`${testBase}-copy-button`}
           onClick={onCopy}
         >
-          {copied ? <IconCheck aria-hidden /> : <IconCopy aria-hidden />}
+          <IconSwap id={copied ? "done" : "copy"}>
+            {copied ? <SuccessCheck /> : <IconCopy aria-hidden />}
+          </IconSwap>
         </Button>
         <Button
           type="button"

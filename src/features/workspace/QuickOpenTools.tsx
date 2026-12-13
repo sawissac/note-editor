@@ -2,7 +2,6 @@ import {
   IconAlarm,
   IconArrowRight,
   IconArrowsShuffle,
-  IconCheck,
   IconFilePlus,
   IconMessageQuestion,
   IconPalette,
@@ -11,6 +10,8 @@ import {
 import { AnimatePresence, m } from "motion/react";
 import * as React from "react";
 
+import { SuccessCheck } from "@/components/craft/success-check";
+import { IconSwap, TextSwap } from "@/components/craft/swap";
 import { CommandGroup } from "@/components/ui/command";
 import { getActiveThemeSource } from "@/lib/color-themes";
 import {
@@ -636,14 +637,14 @@ export function RandomMode({
                 {current.value}
               </span>
               <span className="quick-open__calc-pill" aria-live="polite">
-                {copied === current.value ? (
-                  <>
-                    <IconCheck aria-hidden className="quick-open__glyph" />
-                    Copied
-                  </>
-                ) : (
-                  "Enter copies"
-                )}
+                <IconSwap id={copied === current.value ? "done" : "idle"}>
+                  {copied === current.value ? (
+                    <SuccessCheck className="quick-open__glyph" />
+                  ) : null}
+                </IconSwap>
+                <TextSwap>
+                  {copied === current.value ? "Copied" : "Enter copies"}
+                </TextSwap>
               </span>
             </m.div>
           </AnimatePresence>
