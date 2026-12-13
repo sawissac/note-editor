@@ -49,6 +49,20 @@ export const SHORTCUTS: readonly Shortcut[] = [
     global: true,
   },
   {
+    id: "find",
+    label: "Find in open files (both panes when split)",
+    group: "Editor",
+    keys: "mod+f",
+    global: true,
+  },
+  {
+    id: "find-replace",
+    label: "Find and replace in open files",
+    group: "Editor",
+    keys: "mod+alt+f",
+    global: true,
+  },
+  {
     id: "explorer-search",
     label: "Filter the explorer",
     group: "Explorer",
@@ -136,6 +150,36 @@ export const SHORTCUTS: readonly Shortcut[] = [
     label: "Run the query (SQL)",
     group: "Editor",
     keys: "mod+enter",
+  },
+  {
+    id: "audio-play",
+    label: "Play / pause all clips (Audio)",
+    group: "Editor",
+    keys: "space",
+  },
+  {
+    id: "audio-split",
+    label: "Split the clip at the cursor (Audio)",
+    group: "Editor",
+    keys: "s",
+  },
+  {
+    id: "audio-duplicate",
+    label: "Duplicate the selected clip (Audio)",
+    group: "Editor",
+    keys: "mod+d",
+  },
+  {
+    id: "audio-delete",
+    label: "Delete the selected clip (Audio)",
+    group: "Editor",
+    keys: "delete",
+  },
+  {
+    id: "audio-move",
+    label: "Move the selected clip right, ← for left (Audio)",
+    group: "Editor",
+    keys: "alt+arrowright",
   },
   { id: "tree-rename", label: "Rename", group: "Explorer", keys: "f2" },
   {
@@ -262,6 +306,7 @@ const KEY_NAMES: Record<string, string> = {
   delete: "Del",
   backspace: "⌫",
   " ": "Space",
+  space: "Space",
   click: "Click",
 };
 

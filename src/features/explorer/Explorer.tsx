@@ -16,6 +16,7 @@ import {
   IconDatabaseImport,
   IconArrowsSort,
   IconDots,
+  IconLayoutDashboard,
 } from "@tabler/icons-react";
 import { AnimatePresence, m, type Variants } from "motion/react";
 import * as React from "react";
@@ -57,7 +58,6 @@ import {
   duplicateNode,
   expandAll,
   exportWorkspace,
-  importFiles,
   moveNodes,
   openFile,
   shiftNode,
@@ -79,7 +79,9 @@ import {
   hasNodePayload,
 } from "@/features/explorer/dnd";
 import { ContentResults } from "@/features/explorer/ContentResults";
+import { droppedEntries, routeImport } from "@/features/explorer/import-queue";
 import { useCopyText } from "@/features/explorer/copy-text";
+import { SelectionActions } from "@/features/explorer/selection-actions";
 import { ExplorerSearch } from "@/features/explorer/ExplorerSearch";
 import { ModeSwitch } from "@/features/home/ModeSwitch";
 import { NameInput } from "@/features/explorer/NameInput";
@@ -151,6 +153,7 @@ export function Explorer() {
   const store = useAppStore();
   const nodes = useAppSelector((s) => s.fs.nodes);
   const search = useAppSelector((s) => s.ui.explorerSearch);
+  const fileTags = useAppSelector((s) => s.meta.fileTags);
   const flash = useAppSelector((s) => s.ui.explorerFlash);
   const copy = useCopyText();
   // Filtering a big tree re-walks it: let typing stay ahead of that.
@@ -162,12 +165,14 @@ export function Explorer() {
         nodes,
         search.mode === "name" ? query : "",
         search.kinds,
+        search.tags,
+        fileTags,
       ),
-    [nodes, query, search.mode, search.kinds],
+    [nodes, query, search.mode, search.kinds, search.tags, fileTags],
   );
   // Folders the filter opened that the user closed again, until the filter
   // changes.
-  const filterKey = `${search.mode}|${query}|${search.kinds.join(",")}`;
+  const filterKey = `${search.mode}|${query}|${search.kinds.join(",")}|${search.tags.join(",")}`;
   const [filterCollapsed, setFilterCollapsed] = React.useState({
     key: filterKey,
     ids: new Set<string>() as ReadonlySet<string>,
@@ -274,8 +279,11 @@ export function Explorer() {
   /** ↵ in the search field: open the best match. */
   const submitSearch = () => {
     if (contentMode) {
+      // The first matching line: opens its file at the match.
       resultsRef.current
-        ?.querySelector<HTMLElement>("[data-result-item]")
+        ?.querySelector<HTMLElement>(
+          "[data-result-item]:not([data-result-header])",
+        )
         ?.click();
       return;
     }
@@ -323,7 +331,10 @@ export function Explorer() {
   };
 
   const handleExternalDrop = async (files: File[], parentId: string | null) => {
-    const skipped = await dispatch(importFiles(files, parentId));
+    // Dropped folders keep their tree; folders or taken names go through
+    // the import dialog first (see `routeImport`).
+    const entries = await droppedEntries(files);
+    const skipped = await dispatch(routeImport(entries, parentId));
     setNotice(
       skipped.length ? `Skipped unsupported: ${skipped.join(", ")}` : null,
     );
@@ -557,13 +568,14 @@ export function Explorer() {
   ) : null;
 
   const headerRef = React.useRef<HTMLDivElement>(null);
-  const tier = useHeaderTier(headerRef);
+  const fold = useHeaderFold(headerRef);
   const openImport = () =>
     dispatch(
       uiActions.importOpened(
         getTargetFolderId(store.getState().fs.nodes, selectedId),
       ),
     );
+  const openHub = () => dispatch(uiActions.hubOpened("dashboard"));
   const openExport = () => dispatch(uiActions.unifiedExportSet(true));
   const backup = () => void dispatch(exportWorkspace());
   const restore = () => dispatch(uiActions.workspaceImportSet(true));
@@ -578,19 +590,23 @@ export function Explorer() {
           <HeaderAction label="New file" onClick={() => startCreate("file")}>
             <IconFilePlus />
           </HeaderAction>
-          <HeaderAction
-            label="New folder"
-            onClick={() => startCreate("folder")}
-          >
-            <IconFolderPlus />
-          </HeaderAction>
-          <HeaderAction
-            label="Import files from your computer"
-            onClick={openImport}
-          >
-            <IconUpload />
-          </HeaderAction>
-          {tier === "compact" ? null : (
+          {fold >= FOLD.newFolder ? null : (
+            <HeaderAction
+              label="New folder"
+              onClick={() => startCreate("folder")}
+            >
+              <IconFolderPlus />
+            </HeaderAction>
+          )}
+          {fold >= FOLD.importHub ? null : (
+            <HeaderAction
+              label="Import files from your computer"
+              onClick={openImport}
+            >
+              <IconUpload />
+            </HeaderAction>
+          )}
+          {fold >= FOLD.exports ? null : (
             <>
               <HeaderAction
                 label="Export files as one PDF"
@@ -610,7 +626,17 @@ export function Explorer() {
             </>
           )}
         </ButtonGroup>
-        {tier === "full" ? (
+        {fold >= FOLD.folders ? (
+          <MoreActions
+            fold={fold}
+            onNewFolder={() => startCreate("folder")}
+            onImport={openImport}
+            onHub={openHub}
+            onExport={openExport}
+            onBackup={backup}
+            onRestore={restore}
+          />
+        ) : (
           <ButtonGroup aria-label="Folders">
             <HeaderAction
               label="Expand all folders"
@@ -626,13 +652,15 @@ export function Explorer() {
             </HeaderAction>
             <SortAction />
           </ButtonGroup>
-        ) : (
-          <MoreActions
-            withExport={tier === "compact"}
-            onExport={openExport}
-            onBackup={backup}
-            onRestore={restore}
-          />
+        )}
+        {fold >= FOLD.importHub ? null : (
+          <HeaderAction
+            label="Workspace: dashboard, tags, smart folders, links and more"
+            testId="explorer-workspace-hub-button"
+            onClick={openHub}
+          >
+            <IconLayoutDashboard />
+          </HeaderAction>
         )}
         <ModeSwitch testId="explorer-mode-switch" />
         <HeaderAction
@@ -656,6 +684,7 @@ export function Explorer() {
         <ContentResults
           query={query}
           kinds={search.kinds}
+          tags={search.tags}
           listRef={resultsRef}
           onExit={focusSearch}
         />
@@ -797,6 +826,7 @@ export function Explorer() {
               {selectionCount} selected
             </span>
           ) : null}
+          {selectionCount > 1 ? <SelectionActions /> : null}
           {notice ? (
             <button
               type="button"
@@ -867,72 +897,105 @@ function DraftRow({
   );
 }
 
-/** Header "Sort" button: sorts every folder in the workspace at once. */
 /**
- * How much of the header toolbar fits beside the logo:
- * - `full`: every action inline.
- * - `mid`: expand / collapse / sort move into the "More" menu.
- * - `compact`: the workspace export / backup / restore move there too.
+ * What folds into the header's "More" menu as the sidebar narrows, in
+ * order; each level folds everything before it too:
+ * 1. `folders`: expand / collapse / sort.
+ * 2. `exports`: export PDF, workspace backup / restore.
+ * 3. `importHub`: import files, the workspace hub.
+ * 4. `newFolder`: new folder. New file, the mode switch and hide stay.
  */
-type HeaderTier = "full" | "mid" | "compact";
+const FOLD = { folders: 1, exports: 2, importHub: 3, newFolder: 4 } as const;
+const FOLD_MAX = FOLD.newFolder;
 
-/**
- * Header widths (px) each tier needs with 24px mouse-sized buttons:
- * padding 18 + logo 20 + gaps 12 + its buttons + 8px breathing room.
- * `full`: 6 create + 3 folder + mode switch (≈2) + hide = 12 buttons; `mid`:
- * 6 + More + switch + hide; `compact`: 3 + More + switch + hide.
- */
-const HEADER_FULL_MIN = 58 + 12 * 24;
-const HEADER_MID_MIN = 58 + 10 * 24;
+/** The header's width with nothing squeezed: every child at its natural size. */
+function naturalWidth(el: HTMLElement) {
+  const prev = el.style.width;
+  el.style.width = "max-content";
+  const width = el.getBoundingClientRect().width;
+  el.style.width = prev;
+  return width;
+}
 
-/**
- * Picks the header tier from the header's live width, so the toolbar never
- * runs over the logo or past the edge of a narrow sidebar. Touch screens
- * keep every action: their header wraps onto a second row instead.
- */
-function useHeaderTier(ref: React.RefObject<HTMLDivElement | null>) {
-  const coarse = useCoarsePointer();
-  const [tier, setTier] = React.useState<HeaderTier>("full");
-  React.useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || coarse) {
-      setTier("full");
-      return;
-    }
-    const measure = () => {
-      const width = el.getBoundingClientRect().width;
-      setTier(
-        width >= HEADER_FULL_MIN
-          ? "full"
-          : width >= HEADER_MID_MIN
-            ? "mid"
-            : "compact",
-      );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref, coarse]);
-  return tier;
+/** One step towards the fold level whose measured width fits `width`. */
+function nextFold(fold: number, need: number[], width: number) {
+  if (fold < FOLD_MAX && need[fold] > width + 0.5) return fold + 1;
+  const above = need[fold - 1];
+  if (fold > 0 && above !== undefined && above <= width + 0.5) return fold - 1;
+  return fold;
 }
 
 /**
- * "More actions" menu for a narrow header: the folder actions (and, when
- * narrower still, the exports) that no longer fit inline.
+ * Folds header actions into "More" (see `FOLD`) until the row fits, so the
+ * toolbar never runs past the edge of a narrow sidebar or over the logo.
+ * Each level's natural width is measured from the real row the first time
+ * it renders — buttons, groups, gaps and padding as styled, no estimates.
+ * Starts unfolded and steps one level per pass before paint; unfolds again
+ * once the level above fits. Touch screens keep every action: their header
+ * wraps onto a second row instead.
+ */
+function useHeaderFold(ref: React.RefObject<HTMLDivElement | null>) {
+  const coarse = useCoarsePointer();
+  const [fold, setFold] = React.useState(0);
+  // Natural row width per fold level, measured as each one renders.
+  const need = React.useRef<number[]>([]);
+
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (coarse) {
+      need.current = [];
+      setFold(0);
+      return;
+    }
+    need.current[fold] = naturalWidth(el);
+    const width = el.getBoundingClientRect().width;
+    setFold((f) => nextFold(f, need.current, width));
+  }, [fold, coarse, ref]);
+
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || coarse) return;
+    const observer = new ResizeObserver(() => {
+      const width = el.getBoundingClientRect().width;
+      setFold((f) => nextFold(f, need.current, width));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [coarse, ref]);
+
+  return coarse ? 0 : fold;
+}
+
+/**
+ * "More actions" menu for a narrow header: whatever `fold` took out of the
+ * row (see `FOLD`), grouped as create / workspace / folders.
  */
 function MoreActions({
-  withExport,
+  fold,
+  onNewFolder,
+  onImport,
+  onHub,
   onExport,
   onBackup,
   onRestore,
 }: {
-  withExport: boolean;
+  fold: number;
+  onNewFolder: () => void;
+  onImport: () => void;
+  onHub: () => void;
   onExport: () => void;
   onBackup: () => void;
   onRestore: () => void;
 }) {
   const dispatch = useAppDispatch();
+  // Items that hand focus elsewhere (a name field, a dialog) keep the menu
+  // from pulling it back to its trigger as it closes.
+  const handOff = React.useRef(false);
+  const handingOff = (run: () => void) => () => {
+    handOff.current = true;
+    run();
+  };
   return (
     <DropdownMenu>
       <Tooltip>
@@ -951,12 +1014,46 @@ function MoreActions({
         </TooltipTrigger>
         <TooltipContent side="bottom">More actions</TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align="end">
-        {withExport ? (
+      <DropdownMenuContent
+        align="end"
+        onCloseAutoFocus={(e) => {
+          if (handOff.current) e.preventDefault();
+          handOff.current = false;
+        }}
+      >
+        {fold >= FOLD.importHub ? (
+          <>
+            {fold >= FOLD.newFolder ? (
+              <DropdownMenuItem
+                data-testid="explorer-more-new-folder-item"
+                onSelect={handingOff(onNewFolder)}
+              >
+                <IconFolderPlus />
+                New folder
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuItem
+              data-testid="explorer-more-import-item"
+              onSelect={handingOff(onImport)}
+            >
+              <IconUpload />
+              Import files
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              data-testid="explorer-more-hub-item"
+              onSelect={handingOff(onHub)}
+            >
+              <IconLayoutDashboard />
+              Workspace hub
+            </DropdownMenuItem>
+          </>
+        ) : null}
+        {fold >= FOLD.exports ? (
           <>
             <DropdownMenuItem
               data-testid="explorer-more-export-pdf-item"
-              onSelect={onExport}
+              onSelect={handingOff(onExport)}
             >
               <IconFileExport />
               Export files as one PDF
@@ -970,7 +1067,7 @@ function MoreActions({
             </DropdownMenuItem>
             <DropdownMenuItem
               data-testid="explorer-more-restore-item"
-              onSelect={onRestore}
+              onSelect={handingOff(onRestore)}
             >
               <IconDatabaseImport />
               Import workspace backup
@@ -1014,6 +1111,7 @@ function MoreActions({
   );
 }
 
+/** Header "Sort" button: sorts every folder in the workspace at once. */
 function SortAction() {
   const dispatch = useAppDispatch();
   return (

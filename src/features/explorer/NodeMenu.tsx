@@ -4,6 +4,10 @@ import {
   IconCursorText,
   IconExternalLink,
   IconDownload,
+  IconFileZip,
+  IconFolderSymlink,
+  IconTemplate,
+  IconTransform,
   IconFilePlus,
   IconFoldDown,
   IconFoldUp,
@@ -25,6 +29,11 @@ import {
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
 import { ConvertMenu } from "@/features/explorer/ConvertMenu";
+import {
+  convertibleFiles,
+  TagsSubmenu,
+} from "@/features/explorer/selection-actions";
+import { exportNodesZip } from "@/store/bulk-actions";
 import { convertTargetsOf } from "@/lib/convert-targets";
 import { mimeOf } from "@/lib/file-types";
 import { downloadFile, storage } from "@/lib/storage";
@@ -57,6 +66,10 @@ export function NodeMenu({ node }: { node: FsNode }) {
   // Right-click inside a multi-selection acts on the whole selection.
   if (selectedIds.length > 1 && selectedIds.includes(node.id)) {
     const count = selectedIds.length;
+    const convertible = convertibleFiles(
+      store.getState().fs.nodes,
+      selectedIds,
+    );
     return (
       <ContextMenuContent
         data-testid={`node-menu-${node.id}`}
@@ -79,6 +92,41 @@ export function NodeMenu({ node }: { node: FsNode }) {
           <IconClipboardText />
           Copy {count} paths
         </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem
+          data-testid="node-menu-move-selection-item"
+          onSelect={() => dispatch(uiActions.moveRequested(selectedIds))}
+        >
+          <IconFolderSymlink />
+          Move {count} items to…
+        </ContextMenuItem>
+        <ContextMenuItem
+          data-testid="node-menu-rename-selection-item"
+          onSelect={() => dispatch(uiActions.bulkRenameRequested(selectedIds))}
+        >
+          <IconPencil />
+          Rename {count} items…
+        </ContextMenuItem>
+        <TagsSubmenu ids={selectedIds} />
+        <ContextMenuItem
+          data-testid="node-menu-zip-selection-item"
+          onSelect={() => void dispatch(exportNodesZip(selectedIds))}
+        >
+          <IconFileZip />
+          Export as .zip
+        </ContextMenuItem>
+        {convertible.length ? (
+          <ContextMenuItem
+            data-testid="node-menu-convert-selection-item"
+            onSelect={() =>
+              dispatch(uiActions.convertRequested({ ids: convertible }))
+            }
+          >
+            <IconTransform />
+            Convert {convertible.length} file
+            {convertible.length === 1 ? "" : "s"} to…
+          </ContextMenuItem>
+        ) : null}
         <ContextMenuSeparator />
         <ContextMenuItem
           variant="destructive"
@@ -192,6 +240,27 @@ export function NodeMenu({ node }: { node: FsNode }) {
         Duplicate
         <ContextMenuShortcut>{MOD_KEY}D</ContextMenuShortcut>
       </ContextMenuItem>
+      <ContextMenuItem
+        data-testid="node-menu-move-item"
+        onSelect={() => dispatch(uiActions.moveRequested([node.id]))}
+      >
+        <IconFolderSymlink />
+        Move to…
+      </ContextMenuItem>
+      <TagsSubmenu ids={[node.id]} />
+      {node.type === "file" ? (
+        <ContextMenuItem
+          data-testid="node-menu-save-template-item"
+          onSelect={() =>
+            dispatch(
+              uiActions.hubOpened({ section: "templates", focus: node.id }),
+            )
+          }
+        >
+          <IconTemplate />
+          Save as template…
+        </ContextMenuItem>
+      ) : null}
       <ContextMenuItem
         data-testid="node-menu-copy-name-item"
         onSelect={() => void copy(node.name, "name")}

@@ -134,7 +134,8 @@ export async function blankContent(
     case "keymap":
       return keymapStarter();
     case "image":
-      // Empty until an image is imported into it.
+    case "audio":
+      // Empty until an image / a recording or audio file is imported into it.
       return new ArrayBuffer(0);
     default:
       return "";

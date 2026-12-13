@@ -1,0 +1,96 @@
+@reference "../index.css";
+
+/* CalendarImportDialog — BEM block `calendar-import`.
+ *
+ * Imported from `CalendarImportDialog.tsx`; `@reference` resolves the app-*
+ * theme. The dialog shell (header / body / footer gutters, the dropzone well,
+ * the toggle group) is compacto's own; this block lays out the body: the
+ * paste box, the parse status line, the mode and colour rows and the
+ * "Generate with AI" section. Swatch colours are inline styles. */
+
+@layer components {
+  .calendar-import {
+    @apply flex flex-col gap-3;
+  }
+
+  /* A labelled row: the mode toggle, the colour swatches. */
+  .calendar-import__section {
+    @apply flex flex-col gap-1.5;
+  }
+  .calendar-import__label {
+    @apply font-title text-app-dim text-[11px] font-semibold tracking-[0.07em] uppercase;
+  }
+  .calendar-import__help {
+    @apply font-description text-app-dim text-[11px] leading-snug;
+  }
+
+  /* JSON or .ics text: typed, pasted, or filled from a dropped file. */
+  .calendar-import__paste {
+    @apply border-app-border-mid bg-app-bg text-app-bright placeholder:text-app-dim hover:border-app-border-accent focus:border-app-accent focus:ring-app-accent/30 min-h-28 w-full min-w-0 resize-y rounded-md border px-2.5 py-1.5 font-mono text-[11px] leading-[16px] transition-colors duration-200 outline-none focus:ring-2;
+  }
+
+  /* What the pasted text holds, or why it cannot be read. */
+  .calendar-import__status {
+    @apply font-description text-app-dim text-[11px] leading-snug;
+  }
+  .calendar-import__status--ready {
+    @apply text-app-bright;
+  }
+  .calendar-import__status--error {
+    @apply text-app-error;
+  }
+
+  /* "Replace all events" drops the calendar's current events. */
+  .calendar-import__warning {
+    @apply font-description text-app-error flex items-center gap-1.5 text-[11px] leading-snug;
+  }
+
+  .calendar-import__swatches {
+    @apply flex flex-wrap items-center gap-1.5 pointer-coarse:gap-2;
+  }
+  .calendar-import__swatch {
+    @apply ring-offset-app-panel size-5 rounded-full ring-offset-2 transition-transform hover:scale-110 pointer-coarse:size-7;
+  }
+  .calendar-import__swatch--selected {
+    @apply ring-2;
+  }
+  /* "As in file": keep each event's own colour. */
+  .calendar-import__file-color {
+    @apply border-app-border-mid text-app-dim hover:bg-app-hover hover:text-app-bright h-6 rounded-full border px-2.5 text-[11px] transition-colors pointer-coarse:h-7;
+  }
+  .calendar-import__file-color--selected {
+    @apply border-app-accent bg-app-selected text-app-accent;
+  }
+
+  /* ── Generate with AI ─────────────────────────────────────────────── */
+  .calendar-import__ai {
+    @apply border-app-border rounded-md border;
+  }
+  .calendar-import__ai-trigger {
+    @apply font-title text-app-bright hover:bg-app-hover focus-visible:ring-app-accent flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[12px] font-semibold outline-none focus-visible:ring-2;
+  }
+  .calendar-import__ai-chevron {
+    @apply text-app-dim ml-auto size-3.5 transition-transform duration-200;
+  }
+  .calendar-import__ai-chevron--open {
+    @apply rotate-90;
+  }
+  .calendar-import__ai-body {
+    @apply border-app-border flex flex-col gap-2 border-t px-2.5 py-2.5;
+  }
+  .calendar-import__chips {
+    @apply flex flex-wrap gap-1.5;
+  }
+  .calendar-import__chip {
+    @apply border-app-border-mid text-app-dim hover:bg-app-hover hover:text-app-bright h-6 rounded-full border px-2.5 text-[11px] transition-colors pointer-coarse:h-7;
+  }
+  .calendar-import__request {
+    @apply border-app-border-mid bg-app-bg text-app-bright placeholder:text-app-dim hover:border-app-border-accent focus:border-app-accent focus:ring-app-accent/30 w-full min-w-0 rounded-md border px-2.5 py-1.5 text-[12px] leading-[18px] transition-colors duration-200 outline-none focus:ring-2;
+  }
+  .calendar-import__prompt {
+    @apply border-app-border bg-app-bg text-app-dim h-40 w-full min-w-0 resize-y rounded-md border px-2.5 py-1.5 font-mono text-[11px] leading-[16px] outline-none;
+  }
+  .calendar-import__prompt-actions {
+    @apply flex items-center justify-between gap-2;
+  }
+}

@@ -1,0 +1,30 @@
+@reference "../index.css";
+
+/* Workspace hub motion kit — BEM blocks `hub-motion-list`, `hub-swap`,
+ * `hub-number`, `hub-pulse` (src/features/workspace-hub/hub-motion.tsx).
+ * Durations and easings come from the `--motion-*` tokens. */
+
+@layer components {
+  /* Rows leaving pop out absolutely: the list is their positioning box. */
+  .hub-motion-list {
+    @apply relative;
+  }
+
+  .hub-swap {
+    @apply inline-flex items-center;
+  }
+  .hub-swap__face {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap;
+  }
+
+  .hub-number {
+    @apply tabular-nums;
+  }
+
+  .hub-pulse {
+    @apply flex flex-col gap-2 py-2;
+  }
+  .hub-pulse__bar {
+    @apply bg-app-hover border-app-border block h-7 rounded-md border;
+  }
+}

@@ -16,6 +16,10 @@
  * are finished (they are dimmed and never flagged overdue).
  */
 import { dateKey, EVENT_COLORS, type EventColor } from "@/lib/calendar";
+import {
+  parseFileAttachments,
+  type FileAttachment,
+} from "@/lib/file-attachments";
 
 export interface KanbanCard {
   id: string;
@@ -31,6 +35,8 @@ export interface KanbanCard {
   end?: string;
   /** `YYYY-MM-DD` — the deadline. */
   due?: string;
+  /** Workspace files attached to this card. */
+  attachments?: FileAttachment[];
 }
 
 export interface KanbanColumn {
@@ -86,6 +92,7 @@ export function parseKanban(text: string): KanbanDoc {
     for (const entry of Array.isArray(c.cards) ? c.cards : []) {
       if (!entry || typeof entry !== "object") continue;
       const k = entry as Record<string, unknown>;
+      const attachments = parseFileAttachments(k.attachments);
       cards.push({
         id: uniqueId(k.id),
         title: typeof k.title === "string" ? k.title : "",
@@ -93,6 +100,7 @@ export function parseKanban(text: string): KanbanDoc {
         color: EVENT_COLORS.includes(k.color as EventColor)
           ? (k.color as EventColor)
           : undefined,
+        ...(attachments ? { attachments } : {}),
         ...cardDates(k),
       });
     }

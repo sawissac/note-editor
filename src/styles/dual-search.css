@@ -1,0 +1,111 @@
+/* Dual search — BEM blocks `dual-search`, `dual-search-mark` and
+ * `dual-search-field` (src/features/editors/dual-search/).
+ *
+ * `dual-search`: the find & replace bar floating over the editor area.
+ * Corners follow the concentric rule (tokens.css): a 14px bar with 6px
+ * padding holds 8px controls; a field's 2px inset holds 6px toggles.
+ *
+ * Matches are painted without touching the DOM — `::highlight(...)` for
+ * rendered text and the Markdown editor, `dual-search-mark` decorations in
+ * Monaco — and a matching text field wears `dual-search-field--current`.
+ * Imported from `src/index.css`, so `@apply` resolves the app-* theme. */
+
+@layer components {
+  .dual-search {
+    @apply border-app-border-mid bg-app-panel text-app-text absolute top-11 right-3 z-30 flex w-[min(30rem,calc(100%-1.5rem))] origin-top-right flex-col gap-1.5 rounded-xl border p-1.5 shadow-lg pointer-coarse:top-14;
+  }
+  .dual-search__row {
+    @apply flex min-w-0 items-center gap-1;
+  }
+  /* Lines the replace field up under the find field (past the chevron). */
+  .dual-search__row--replace {
+    @apply pt-1.5 pl-8;
+  }
+  .dual-search__chevron {
+    @apply flex;
+  }
+  .dual-search__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .dual-search__button {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex size-7 shrink-0 items-center justify-center rounded-md transition-colors duration-(--motion-duration-fast) focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 pointer-coarse:size-9;
+  }
+  .dual-search__field {
+    @apply border-app-border bg-app-bg focus-within:border-app-border-accent flex h-7 min-w-0 flex-1 items-center gap-0.5 rounded-md border p-0.5 transition-colors duration-(--motion-duration-base) ease-(--motion-ease-standard) pointer-coarse:h-9;
+  }
+  .dual-search__field--invalid {
+    @apply border-app-error/60 focus-within:border-app-error;
+  }
+  .dual-search__input {
+    @apply placeholder:text-app-dim text-app-bright h-full min-w-0 flex-1 bg-transparent px-1.5 text-[12px] outline-none pointer-coarse:text-[14px];
+  }
+  .dual-search__option {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex size-5.5 shrink-0 items-center justify-center rounded-sm transition-[background-color,color,scale] duration-(--motion-duration-fast) focus-visible:ring-1 focus-visible:outline-none active:scale-90 pointer-coarse:size-7.5;
+  }
+  .dual-search__option--active {
+    @apply bg-app-selected text-app-accent hover:bg-app-selected hover:text-app-accent;
+  }
+  .dual-search__count {
+    @apply text-app-dim relative flex h-7 w-18 shrink-0 items-center justify-end overflow-hidden px-1 font-mono text-[11px] whitespace-nowrap tabular-nums;
+  }
+  .dual-search__count--empty {
+    @apply text-app-error;
+  }
+  .dual-search__count-text {
+    @apply block truncate;
+  }
+  .dual-search__action {
+    @apply border-app-border bg-app-bg text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[11.5px] font-medium transition-[background-color,color,opacity,scale] duration-(--motion-duration-fast) focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-9;
+  }
+  /* Per-pane tallies; the pane with the current match is accented. */
+  .dual-search__panes {
+    @apply flex min-w-0 flex-wrap items-center gap-1 pl-8;
+  }
+  .dual-search__pane {
+    @apply border-app-border text-app-text hover:border-app-border-mid hover:bg-app-hover focus-visible:ring-app-accent flex h-6 max-w-48 min-w-0 items-center gap-1.5 rounded-md border pr-1 pl-2 text-[11px] transition-[background-color,border-color,color,opacity] duration-(--motion-duration-base) ease-(--motion-ease-standard) focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-8;
+  }
+  .dual-search__pane--current {
+    @apply border-app-border-accent bg-app-accent-faint text-app-bright;
+  }
+  .dual-search__pane--excluded {
+    @apply text-app-dim border-dashed opacity-70;
+  }
+  .dual-search__pane-name {
+    @apply min-w-0 truncate;
+  }
+  .dual-search__pane-count {
+    @apply bg-app-hover text-app-bright inline-block min-w-4 rounded-sm px-1 text-center font-mono text-[10px] leading-4 tabular-nums;
+  }
+  .dual-search__pane-note {
+    @apply text-app-dim shrink-0 text-[10px];
+  }
+  .dual-search__status {
+    @apply text-app-success truncate px-1 text-[11px];
+  }
+}
+
+/* ── Match paint ───────────────────────────────────────────────────────
+ * Unlayered: these land on other components' DOM and must outrank their
+ * utilities. Warm tint for every match, solid for the current one. */
+::highlight(dual-search) {
+  background-color: color-mix(in oklab, var(--app-warn) 32%, transparent);
+}
+::highlight(dual-search-current) {
+  background-color: var(--app-warn);
+  color: var(--app-on-solid);
+}
+.dual-search-mark {
+  border-radius: 2px;
+  background-color: color-mix(in oklab, var(--app-warn) 32%, transparent);
+}
+.dual-search-mark--current {
+  background-color: color-mix(in oklab, var(--app-warn) 75%, transparent);
+  outline: 1px solid var(--app-warn);
+}
+/* A text field holding the current match (its text cannot be painted). */
+.dual-search-field--current {
+  outline: 2px solid var(--app-warn);
+  outline-offset: 1px;
+  transition: outline-color var(--motion-duration-fast)
+    var(--motion-ease-standard);
+}

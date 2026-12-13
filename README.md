@@ -119,6 +119,9 @@ pnpm deploy       # build + wrangler deploy to Cloudflare
 | Quick open | <kbd>⌘/Ctrl</kbd> + <kbd>P</kbd> |
 | Reload | <kbd>⌘/Ctrl</kbd> + <kbd>P</kbd> → `>Reload browser`. Pending edits are saved first |
 | Save | Markdown, CSV and text autosave. PDF, Word and Excel save with <kbd>⌘/Ctrl</kbd> + <kbd>S</kbd> or the Save button |
+| Chat context | Type `@` in a chat and choose a workspace text file. The sent message keeps a snapshot of its contents; the answer shows clickable source links |
+| Image handoff | In an image file, choose **Canvas** or **Moodboard** in the file bar. Bento creates a board with the current edited image and a link back to its source |
+| Planner attachments | Open a Kanban card or calendar event, choose **Add file**, then pick any file from the workspace. Attachments can be opened or removed from the item |
 | Moodboard | Paste or drop pictures, links, `#hex` colours or text. Drag a tile into any gap or column. Zoom with <kbd>⌘/Ctrl</kbd> + scroll, a trackpad pinch or the tool bar. Export as PNG, or save the swatches as a `.color` palette |
 | Theme | Palette picker in the status bar |
 

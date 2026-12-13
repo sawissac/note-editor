@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import * as ui from "@/lib/ui-styles";
 import { extensionOf, kindOf } from "@/lib/file-types";
+import { kindDef } from "@/lib/kind-registry";
 import { storage } from "@/lib/storage";
 import { useCoarsePointer } from "@/lib/use-media-query";
 import { createAtPath, openFile, saveContent } from "@/store/actions";
@@ -73,12 +74,19 @@ const IDLE_TIMEOUT_MS = 180_000;
 
 const isMac = navigator.platform.toLowerCase().includes("mac");
 
-/** Extensions a chat can reference with `@path`. */
-const MENTIONABLE = new Set(["md", "markdown", "txt"]);
 /** Longest file text sent per reference, so one huge file can't blow the context. */
 const MAX_ATTACHMENT_CHARS = 200_000;
 
-/** Every `.md` / `.txt` file in the workspace, by path. */
+function unescapeMentionText(text: string) {
+  return text.replace(/\\([\\`*_{}[\]()#+\-.!|~<>])/g, "$1");
+}
+
+function referencesFile(text: string, path: string) {
+  const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|\\s)@${escaped}(?=\\s|$)`).test(text);
+}
+
+/** Text based workspace files a chat can read, by path. */
 function useMentionFiles(): MentionFile[] {
   const nodes = useAppSelector((s) => s.fs.nodes);
   return React.useMemo(
@@ -87,7 +95,14 @@ function useMentionFiles(): MentionFile[] {
         .filter(
           (n) =>
             n.type === "file" &&
-            MENTIONABLE.has(extensionOf(n.name).toLowerCase()),
+            !kindDef(kindOf(n.name)).binary &&
+            ![
+              "appinfo",
+              "appstate",
+              "keymap",
+              "apikeys",
+              "env",
+            ].includes(kindOf(n.name)),
         )
         .map((n) => ({ id: n.id, path: getPath(nodes, n.id).join("/") }))
         .sort((a, b) => a.path.localeCompare(b.path)),
@@ -96,28 +111,29 @@ function useMentionFiles(): MentionFile[] {
 }
 
 /**
- * The files a message references: every `@path` of a known `.md` / `.txt`
- * file, read now. Markdown escapes (`my\_file.md`) are undone first.
+ * The files a message references: every `@path` of a known text file, read
+ * now. Markdown escapes (`my\_file.md`) are undone first.
  */
 async function resolveAttachments(
   text: string,
   files: MentionFile[],
 ): Promise<ChatAttachment[]> {
-  const plain = text.replace(/\\([\\`*_{}[\]()#+\-.!|~<>])/g, "$1");
-  const referenced = files.filter((f) => plain.includes(`@${f.path}`));
-  return Promise.all(
-    referenced.map(async (f) => {
-      const value = await storage.getContent(f.id).catch(() => null);
-      const content = typeof value === "string" ? value : "";
-      return {
-        path: f.path,
-        content:
-          content.length > MAX_ATTACHMENT_CHARS
-            ? `${content.slice(0, MAX_ATTACHMENT_CHARS)}\n…(truncated)`
-            : content,
-      };
-    }),
-  );
+  const plain = unescapeMentionText(text);
+  const referenced = files.filter((f) => referencesFile(plain, f.path));
+  return Promise.all(referenced.map(readTextAttachment));
+}
+
+async function readTextAttachment(file: MentionFile): Promise<ChatAttachment> {
+  const value = await storage.getContent(file.id).catch(() => null);
+  const content = typeof value === "string" ? value : "";
+  return {
+    path: file.path,
+    fileId: file.id,
+    content:
+      content.length > MAX_ATTACHMENT_CHARS
+        ? `${content.slice(0, MAX_ATTACHMENT_CHARS)}\n…(truncated)`
+        : content,
+  };
 }
 
 /** Keys for `provider` found in the workspace's key files. */
@@ -165,6 +181,7 @@ export default function ChatPane({
   const [doc, setDoc] = React.useState<ChatDoc>(initial.doc);
   const [parseError, setParseError] = React.useState(initial.error);
   const [draft, setDraft] = React.useState("");
+  const [draftContextIds, setDraftContextIds] = React.useState<string[]>([]);
   const [streamingId, setStreamingId] = React.useState<string | null>(null);
   const [models, setModels] = React.useState<string[]>([]);
   const [modelsLoading, setModelsLoading] = React.useState(false);
@@ -212,6 +229,17 @@ export default function ChatPane({
       )
     : undefined;
   const mentionFiles = useMentionFiles();
+  const draftContextFiles = React.useMemo(
+    () => mentionFiles.filter((file) => draftContextIds.includes(file.id)),
+    [draftContextIds, mentionFiles],
+  );
+  const mentionedFiles = React.useMemo(() => {
+    const plain = unescapeMentionText(draft);
+    const ids = new Set(draftContextIds);
+    return mentionFiles.filter(
+      (file) => ids.has(file.id) || referencesFile(plain, file.path),
+    );
+  }, [draft, draftContextIds, mentionFiles]);
   // Selections other editors sent here with "Ask AI", waiting to go along.
   const allReferences = useAppSelector((s) => s.ui.chatReferences);
   const references = React.useMemo(
@@ -354,15 +382,29 @@ export default function ChatPane({
 
   /** Sends `raw` as the next user message, with any pending references. */
   const sendText = async (raw: string) => {
-    // A trailing space (e.g. after an inserted @mention) exports as `&#x20;`.
+    // The rich-text editor can serialize a trailing space as `&#x20;`.
     const text = raw.replace(/(?:\s|&#x20;|&#32;)+$/, "").trim();
     if (!text || streamingId || !selected || !docRef.current.model.trim())
       return;
     const attachments = [
-      ...references.map((r) => ({ path: r.path, content: r.content })),
+      ...references.map((r) => ({
+        path: r.path,
+        ...(r.fileId ? { fileId: r.fileId } : {}),
+        content: r.content,
+      })),
+      ...(await Promise.all(draftContextFiles.map(readTextAttachment))),
       ...(await resolveAttachments(text, mentionFiles)),
-    ];
+    ].filter(
+      (attachment, index, all) =>
+        !attachment.fileId ||
+          all.findIndex(
+            (candidate) =>
+              candidate.fileId === attachment.fileId &&
+              candidate.path === attachment.path,
+          ) === index,
+    );
     if (references.length) dispatch(uiActions.chatReferencesCleared(id));
+    setDraftContextIds([]);
     void run([
       ...docRef.current.messages,
       {
@@ -552,10 +594,23 @@ export default function ChatPane({
               </div>
             ) : null}
 
-            {doc.messages.map((message) => (
+            {doc.messages.map((message, index) => (
               <MessageRow
                 key={message.id}
                 message={message}
+                sources={
+                  message.role === "assistant"
+                    ? [...doc.messages.slice(0, index)]
+                        .reverse()
+                        .find((m) => m.role === "user")?.attachments ?? []
+                    : []
+                }
+                onOpenSource={(attachment) => {
+                  const sourceId =
+                    attachment.fileId ??
+                    mentionFiles.find((f) => f.path === attachment.path)?.id;
+                  if (sourceId) dispatch(openFile(sourceId));
+                }}
                 streaming={message.id === streamingId}
                 onDelete={
                   streamingId
@@ -643,6 +698,54 @@ export default function ChatPane({
             noKeys && "chat-pane__composer--attached",
           )}
         >
+          {mentionedFiles.length ? (
+            <div
+              className="chat-pane__context"
+              role="group"
+              aria-label="Files included as context"
+              data-testid="chat-pane-context"
+            >
+              <ul className="chat-pane__context-list" aria-live="polite">
+                {mentionedFiles.map((file) => (
+                  <li
+                    key={file.id}
+                    className="chat-pane__context-item"
+                    title={file.path}
+                  >
+                    <IconFileText
+                      aria-hidden
+                      className="chat-pane__context-icon"
+                    />
+                    <span className="chat-pane__context-name">
+                      {file.path.slice(file.path.lastIndexOf("/") + 1)}
+                    </span>
+                    {file.path.includes("/") ? (
+                      <span className="chat-pane__context-path">
+                        {file.path.slice(0, file.path.lastIndexOf("/"))}
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="chat-pane__context-remove"
+                      aria-label={`Remove ${file.path} from context`}
+                      data-testid={`chat-pane-context-${file.id}-remove-button`}
+                      onClick={() => {
+                        composerRef.current?.removeMention(file.path);
+                        setDraftContextIds((ids) =>
+                          ids.filter((id) => id !== file.id),
+                        );
+                      }}
+                    >
+                      <IconX
+                        aria-hidden
+                        className="chat-pane__context-remove-icon"
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <ChatComposer
             composerRef={composerRef}
             isDark={isDark}
@@ -652,11 +755,16 @@ export default function ChatPane({
               selected
                 ? // Touch: no shortcut to advertise — the Send button sends.
                   coarse
-                  ? "Message · @ to reference a file"
-                  : `Message · @ to reference a file · ${isMac ? "⌘" : "Ctrl"}+Enter to send`
+                  ? "Message · @ to add file context"
+                  : `Message · @ to add file context · ${isMac ? "⌘" : "Ctrl"}+Enter to send`
                 : "Add an API key to start"
             }
             mentionFiles={mentionFiles}
+            onMention={(file) =>
+              setDraftContextIds((ids) =>
+                ids.includes(file.id) ? ids : [...ids, file.id],
+              )
+            }
             showToolbar={showTools}
             onChange={setDraft}
             onSubmit={send}
@@ -750,11 +858,15 @@ export default function ChatPane({
 
 function MessageRow({
   message,
+  sources,
+  onOpenSource,
   streaming,
   onDelete,
   onRegenerate,
 }: {
   message: ChatMessage;
+  sources: NonNullable<ChatMessage["attachments"]>;
+  onOpenSource: (attachment: NonNullable<ChatMessage["attachments"]>[number]) => void;
   streaming: boolean;
   onDelete?: () => void;
   onRegenerate?: () => void;
@@ -785,7 +897,14 @@ function MessageRow({
                   aria-hidden
                   className="chat-pane__attachment-icon"
                 />
-                <span className="chat-pane__attachment-path">{a.path}</span>
+                <button
+                  type="button"
+                  className="chat-pane__attachment-path"
+                  title={`Open ${a.path}`}
+                  onClick={() => onOpenSource(a)}
+                >
+                  {a.path}
+                </button>
               </li>
             ))}
           </ul>
@@ -802,6 +921,31 @@ function MessageRow({
         ) : (
           <p className="chat-pane__plain">(empty reply)</p>
         )}
+        {!isUser && sources.length ? (
+          <ul
+            className="chat-pane__attachments"
+            aria-label="Sources used"
+            data-testid={`${testBase}-sources`}
+          >
+            {sources.map((source, index) => (
+              <li
+                key={`${source.fileId ?? ""}:${source.path}`}
+                className="chat-pane__attachment"
+              >
+                <IconFileText aria-hidden className="chat-pane__attachment-icon" />
+                <button
+                  type="button"
+                  className="chat-pane__attachment-path"
+                  data-testid={`${testBase}-source-${index}-button`}
+                  title={`Open source: ${source.path}`}
+                  onClick={() => onOpenSource(source)}
+                >
+                  {source.path}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
       {!streaming ? (
         <div className="chat-pane__tools">

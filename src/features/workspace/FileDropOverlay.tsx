@@ -1,8 +1,12 @@
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import * as React from "react";
 
+import {
+  captureDrop,
+  droppedEntries,
+  routeImport,
+} from "@/features/explorer/import-queue";
 import { useAppDispatch } from "@/store";
-import { importFiles } from "@/store/actions";
 import { uiActions } from "@/store/ui-slice";
 
 /** Hide the overlay once `dragover` stops this long (pointer left). */
@@ -16,23 +20,38 @@ function carriesFiles(e: DragEvent) {
  * Spots that take dropped pictures themselves: a canvas board, a slide, an
  * upload field (ImagePane, ColorPane). They only want images, so they keep
  * a drag of images (the overlay steps aside so their highlight shows); any
- * other file is the overlay's, or it would land there and vanish.
+ * other file is the overlay's, or it would land there and vanish. Upload
+ * fields also take sounds, and an audio clip list
+ * (`data-audio-drop-target`) takes only sounds.
  */
-const DROP_TARGETS =
-  '[data-file-drop-target], [data-slot="file-upload-dropzone"]';
+const DROP_TARGETS = "[data-file-drop-target]";
+const UPLOAD_FIELDS = '[data-slot="file-upload-dropzone"]';
+const AUDIO_TARGETS = "[data-audio-drop-target]";
 
-/** Every dragged item is an image (types are readable during the drag). */
-function onlyImages(e: DragEvent) {
+/** Every dragged item is a file whose type passes `test`. */
+function every(e: DragEvent, test: (type: string) => boolean) {
   const items = Array.from(e.dataTransfer?.items ?? []);
   return (
-    items.length > 0 &&
-    items.every((i) => i.kind === "file" && i.type.startsWith("image/"))
+    items.length > 0 && items.every((i) => i.kind === "file" && test(i.type))
   );
 }
+const isImage = (type: string) => type.startsWith("image/");
+/** Browsers type audio-only WebM / Ogg / MP4 recordings as video. */
+const isAudio = (type: string) =>
+  type.startsWith("audio/") || /^video\/(webm|ogg|mp4)$/.test(type);
+const isMedia = (type: string) => isImage(type) || isAudio(type);
 
-/** A picture spot is under the pointer and the drag is all pictures. */
+/**
+ * A picture spot is under the pointer and the drag is all pictures, an
+ * upload field is and the drag is all pictures or sounds, or a clip list
+ * is and the drag is all sounds.
+ */
 function forDropTarget(e: DragEvent) {
-  return within(e, DROP_TARGETS) && onlyImages(e);
+  return (
+    (within(e, DROP_TARGETS) && every(e, isImage)) ||
+    (within(e, UPLOAD_FIELDS) && every(e, isMedia)) ||
+    (within(e, AUDIO_TARGETS) && every(e, isAudio))
+  );
 }
 /**
  * The explorer takes the drop too (into the folder under the pointer, else
@@ -56,7 +75,9 @@ function modalOpen() {
 /**
  * Drop zone for files dragged in from the computer (Finder, Explorer, the
  * desktop). While they are over the app an overlay says where they will go;
- * dropping adds them to the workspace root and opens the first one.
+ * dropping adds them to the workspace root and opens the first one. Dropped
+ * folders keep their tree; a folder or a name already taken opens the
+ * import dialog to review first (`routeImport`).
  *
  * Only spots that really take the files keep their own drop: picture spots
  * for a drag of images (`DROP_TARGETS`), and the explorer. Everywhere else the overlay owns the drag: editors such
@@ -88,15 +109,18 @@ export function FileDropOverlay() {
     const importDropped = (e: DragEvent) => {
       const files = Array.from(e.dataTransfer?.files ?? []);
       if (!files.length) return;
-      void dispatch(importFiles(files, null)).then((skipped) => {
-        dispatch(
-          uiActions.explorerNoticeSet(
-            skipped.length
-              ? `Skipped unsupported: ${skipped.join(", ")}`
-              : null,
-          ),
-        );
-      });
+      // Folders were walked from the drop's entries (see `captureDrop`).
+      void droppedEntries(files)
+        .then((entries) => dispatch(routeImport(entries, null)))
+        .then((skipped) => {
+          dispatch(
+            uiActions.explorerNoticeSet(
+              skipped.length
+                ? `Skipped unsupported: ${skipped.join(", ")}`
+                : null,
+            ),
+          );
+        });
     };
 
     // Capture phase on #root: runs before anything inside the app sees the
@@ -120,6 +144,9 @@ export function FileDropOverlay() {
     const onDrop = (e: DragEvent) => {
       hide();
       if (!carriesFiles(e) || modalOpen() || forDropTarget(e)) return;
+      // Dropped folders can only be read while the event runs: take them
+      // now, for whoever handles the drop (here or the explorer).
+      captureDrop(e.dataTransfer);
       // The explorer's rows and tree take it (see onExplorerDrop).
       if (within(e, EXPLORER)) return;
       e.preventDefault();

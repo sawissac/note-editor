@@ -1,0 +1,62 @@
+@reference "../index.css";
+
+/* ConvertSection — BEM block `convert-section`
+ * (src/features/workspace-hub/ConvertSection.tsx). The Workspace hub's
+ * batch conversion: filters on top, a checklist of files, one action. */
+
+@layer components {
+  .convert-section {
+    @apply flex min-h-0 flex-col gap-3;
+  }
+  .convert-section__header {
+    @apply flex flex-col gap-0.5;
+  }
+  .convert-section__title {
+    @apply font-display text-app-bright text-[14px] font-semibold;
+  }
+  .convert-section__lead {
+    @apply font-description text-app-dim text-[11.5px];
+  }
+  .convert-section__controls {
+    @apply flex flex-wrap items-end gap-3;
+  }
+  .convert-section__field {
+    @apply flex flex-col gap-1;
+  }
+  .convert-section__label {
+    @apply text-app-dim font-mono text-[10.5px];
+  }
+  .convert-section__select {
+    @apply w-52;
+  }
+  .convert-section__list-head {
+    @apply border-app-border flex items-center border-b pb-1.5;
+  }
+  .convert-section__check {
+    @apply text-app-dim flex items-center gap-2 font-mono text-[11px];
+  }
+  .convert-section__box {
+    @apply accent-app-accent size-3.5 shrink-0;
+  }
+  .convert-section__list {
+    @apply flex max-h-[44vh] flex-col gap-0.5 overflow-y-auto;
+  }
+  .convert-section__row {
+    @apply hover:bg-app-hover flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-[12px] transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard);
+  }
+  .convert-section__row--picked {
+    @apply bg-app-accent-faint;
+  }
+  .convert-section__name {
+    @apply text-app-bright shrink-0 truncate font-medium;
+  }
+  .convert-section__path {
+    @apply text-app-dim ml-auto min-w-0 truncate font-mono text-[10.5px];
+  }
+  .convert-section__actions {
+    @apply flex justify-end;
+  }
+  .convert-section__empty {
+    @apply font-description text-app-dim py-8 text-center text-[12px];
+  }
+}

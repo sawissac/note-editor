@@ -63,6 +63,7 @@ import {
 import * as ui from "@/lib/ui-styles";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
+import { FileAttachments } from "@/features/editors/FileAttachments";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
 import {
   type PaneProps,
@@ -889,6 +890,11 @@ function CardEditor({
             value={card.notes ?? ""}
             data-testid="kanban-card-editor-notes-input"
             onChange={(e) => onChange({ notes: e.target.value || undefined })}
+          />
+          <FileAttachments
+            attachments={card.attachments}
+            onChange={(attachments) => onChange({ attachments })}
+            testIdPrefix="kanban-card-editor"
           />
           <div className="text-app-text grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 text-xs">
             <CardDateField

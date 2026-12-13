@@ -19,7 +19,7 @@ import type { FsNode } from "@/store/fs-slice";
 /**
  * The `:link` command of quick open — makes a `.link` file in one line:
  *
- *     :link test.json > test.yml,test.env
+ *     :link test.json with test.yml,test.env
  *
  * The source is any file a `.link` can generate from; each target is an
  * existing file it can write, or a new name, created next to the source.
@@ -30,7 +30,7 @@ import type { FsNode } from "@/store/fs-slice";
 export type Entry = { node: FsNode; path: string };
 
 export type LinkCommand = {
-  /** What is typed before `>`. */
+  /** What is typed before ` with `. */
   sourceText: string;
   /** Targets already closed by a `,`. */
   targetTexts: string[];
@@ -39,13 +39,14 @@ export type LinkCommand = {
   stage: "source" | "target";
 };
 
-/** `link a.json > b.yml,c.env` → its parts; null when it is not `link …`. */
+/** `link a.json with b.yml,c.env` → its parts; null when it is not `link …`. */
 export function parseLinkCommand(term: string): LinkCommand | null {
   const match = /^link(?:\s+([\s\S]*))?$/i.exec(term);
   if (!match) return null;
   const rest = match[1] ?? "";
-  const gt = rest.indexOf(">");
-  if (gt < 0) {
+  // `with` is a separate word, so names like `with-data.json` stay whole.
+  const sep = /\s+with(?:\s+|$)/i.exec(rest);
+  if (!sep) {
     const sourceText = rest.trim();
     return {
       sourceText,
@@ -55,12 +56,12 @@ export function parseLinkCommand(term: string): LinkCommand | null {
     };
   }
   const segments = rest
-    .slice(gt + 1)
+    .slice(sep.index + sep[0].length)
     .split(",")
     .map((s) => s.trim());
   const partial = segments.pop() ?? "";
   return {
-    sourceText: rest.slice(0, gt).trim(),
+    sourceText: rest.slice(0, sep.index).trim(),
     targetTexts: segments.filter(Boolean),
     partial,
     stage: "target",
@@ -70,7 +71,7 @@ export function parseLinkCommand(term: string): LinkCommand | null {
 /** The query text for a command, as completions write it back. */
 export function linkQuery(source: string, targets?: string[]) {
   if (targets === undefined) return `:link ${source}`;
-  return `:link ${source} > ${targets.join(",")}`;
+  return `:link ${source} with ${targets.join(",")}`;
 }
 
 /**

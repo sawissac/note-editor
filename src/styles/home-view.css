@@ -7,8 +7,10 @@
 
 @layer components {
   /* ---- home-view ------------------------------------------------------ */
+  /* A shell panel over the workbench: same gap and radius as the panels
+     it covers (app-shell.css), so the zoom swaps one panel for another. */
   .home-view {
-    @apply bg-app-bg absolute inset-0 z-10 flex min-h-0 flex-col;
+    @apply border-app-border bg-app-bg rounded-panel absolute inset-x-(--app-gap) top-(--app-gap) bottom-0 z-10 flex min-h-0 flex-col overflow-hidden border;
     backface-visibility: hidden;
   }
   .home-view__body {

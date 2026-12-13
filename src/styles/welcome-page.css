@@ -1,0 +1,529 @@
+@reference "../index.css";
+
+/* Welcome landing page (/welcome) — BEM blocks:
+ *   `welcome-page`, `welcome-nav`, `welcome-hero`, `welcome-desk`,
+ *   `welcome-pillars`, `welcome-formats`, `welcome-workflow`,
+ *   `welcome-cta`, `welcome-footer`.
+ *
+ * Follows Bento's flat, tactile surface language: `--app-*` palette tokens,
+ * concentric corner radii, hairline borders, and compositor-only hover states.
+ * Loaded only on `/welcome` so the workbench bundle stays lean. */
+
+@layer components {
+  /* ---- welcome-page --------------------------------------------------- */
+  .welcome-page {
+    @apply bg-app-bg text-app-text relative h-full w-full overflow-x-hidden overflow-y-auto scroll-smooth;
+    scrollbar-gutter: stable;
+  }
+  .welcome-page__section {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+  .welcome-page__section-head {
+    @apply mb-8 flex flex-col gap-2 sm:mb-10;
+  }
+  .welcome-page__eyebrow {
+    @apply font-title text-app-accent-dim text-[11px] font-semibold tracking-[0.08em] uppercase;
+  }
+  .welcome-page__heading {
+    @apply font-display text-app-bright m-0 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl;
+  }
+  .welcome-page__lead {
+    @apply font-description text-app-dim m-0 max-w-2xl text-sm leading-relaxed sm:text-[15px];
+  }
+
+  /* ---- welcome-nav ---------------------------------------------------- */
+  .welcome-nav {
+    @apply border-app-border bg-app-bg/85 sticky top-0 z-30 border-b backdrop-blur-md;
+    padding-top: env(safe-area-inset-top);
+  }
+  .welcome-nav__inner {
+    @apply mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8;
+  }
+  .welcome-nav__brand {
+    @apply focus-visible:ring-app-accent flex items-center gap-2.5 rounded-lg py-1 pr-2 no-underline outline-none focus-visible:ring-2;
+  }
+  .welcome-nav__logo {
+    @apply size-7 shrink-0;
+  }
+  .welcome-nav__name {
+    @apply font-display text-app-bright text-[16px] font-semibold tracking-[-0.015em];
+  }
+  .welcome-nav__links {
+    @apply hidden items-center gap-1 md:flex;
+  }
+  .welcome-nav__link {
+    @apply font-title text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent rounded-md px-3 py-1.5 text-[13px] font-medium no-underline transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+  }
+  .welcome-nav__actions {
+    @apply flex items-center gap-2;
+  }
+  .welcome-nav__repo {
+    @apply hidden sm:inline-flex;
+  }
+
+  /* ---- welcome-hero --------------------------------------------------- */
+  .welcome-hero {
+    @apply relative overflow-hidden pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24;
+  }
+  .welcome-hero__backdrop {
+    @apply pointer-events-none absolute inset-0 opacity-65;
+    mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, black 30%, transparent 100%);
+  }
+  .welcome-hero__inner {
+    @apply relative mx-auto flex max-w-6xl flex-col items-center px-4 text-center sm:px-6 lg:px-8;
+  }
+  .welcome-hero__pill {
+    @apply border-app-border bg-app-panel text-app-accent font-title mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11.5px] font-medium;
+  }
+  .welcome-hero__pill-dot {
+    @apply bg-app-success size-1.5 rounded-full;
+  }
+  .welcome-hero__title {
+    @apply font-display text-app-bright m-0 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.025em] sm:text-5xl lg:text-[54px];
+  }
+  .welcome-hero__accent {
+    @apply text-app-accent;
+  }
+  .welcome-hero__subtitle {
+    @apply font-description text-app-text mt-4 mb-0 max-w-2xl text-[15px] leading-relaxed sm:text-[17px];
+  }
+  .welcome-hero__actions {
+    @apply mt-7 flex flex-wrap items-center justify-center gap-3;
+  }
+  .welcome-hero__cta {
+    @apply h-10 gap-2 rounded-lg px-5 text-sm font-medium;
+  }
+  .welcome-hero__meta {
+    @apply font-description text-app-dim mt-3.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px];
+  }
+  .welcome-hero__meta-item {
+    @apply inline-flex items-center gap-1.5;
+  }
+  .welcome-hero__meta-icon {
+    @apply text-app-accent-dim size-3.5 shrink-0;
+  }
+  .welcome-hero__mobile-note {
+    @apply font-description text-app-dim mt-2 text-[11.5px] lg:hidden;
+  }
+  .welcome-hero__stage {
+    @apply mt-10 w-full sm:mt-12;
+  }
+
+  /* ---- welcome-desk (interactive workspace preview) ------------------- */
+  .welcome-desk {
+    @apply border-app-border-mid bg-app-canvas flex flex-col overflow-hidden rounded-2xl border p-1.5 text-left shadow-[0_24px_64px_-28px_rgba(4,13,18,0.22)];
+  }
+  .welcome-desk__body {
+    @apply flex min-h-[370px] gap-1.5 sm:min-h-[410px];
+  }
+  .welcome-desk__sidebar {
+    @apply border-app-border bg-app-sidebar rounded-panel hidden w-56 shrink-0 flex-col overflow-hidden border md:flex;
+  }
+  .welcome-desk__sidebar-head {
+    @apply border-app-border flex h-9 items-center justify-between border-b px-3;
+  }
+  .welcome-desk__sidebar-brand {
+    @apply flex items-center gap-2;
+  }
+  .welcome-desk__sidebar-logo {
+    @apply size-4 shrink-0;
+  }
+  .welcome-desk__sidebar-title {
+    @apply font-title text-app-bright text-[12px] font-semibold;
+  }
+  .welcome-desk__sidebar-badge {
+    @apply font-mono text-[10px];
+  }
+  .welcome-desk__tree {
+    @apply flex flex-1 flex-col gap-0.5 p-2;
+  }
+  .welcome-desk__folder {
+    @apply font-title text-app-dim flex items-center gap-1.5 px-2 py-1 text-[11.5px] font-medium;
+  }
+  .welcome-desk__folder-icon {
+    @apply text-app-warn size-3.5 shrink-0;
+  }
+  .welcome-desk__tree-item {
+    @apply text-app-text hover:bg-app-hover focus-visible:ring-app-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+  }
+  .welcome-desk__tree-item--nested {
+    @apply pl-5;
+  }
+  .welcome-desk__tree-item--active {
+    @apply bg-app-selected text-app-bright font-medium;
+  }
+  .welcome-desk__tree-icon {
+    @apply size-3.5 shrink-0;
+  }
+  .welcome-desk__tree-name {
+    @apply font-description truncate;
+  }
+  .welcome-desk__main {
+    @apply border-app-border bg-app-bg rounded-panel flex min-w-0 flex-1 flex-col overflow-hidden border;
+  }
+  .welcome-desk__tabs {
+    @apply border-app-border bg-app-sidebar flex items-center gap-1 overflow-x-auto border-b px-2 py-1.5;
+    scrollbar-width: none;
+  }
+  .welcome-desk__tab {
+    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+  }
+  .welcome-desk__tab--active {
+    @apply text-app-bright;
+  }
+  .welcome-desk__tab-pill {
+    @apply border-app-border bg-app-panel absolute inset-0 rounded-md border;
+  }
+  .welcome-desk__tab-icon {
+    @apply relative z-10 size-3.5 shrink-0;
+  }
+  .welcome-desk__tab-label {
+    @apply font-description relative z-10 whitespace-nowrap;
+  }
+  .welcome-desk__pane {
+    @apply bg-app-bg flex min-h-0 flex-1 flex-col overflow-hidden p-4 sm:p-6;
+  }
+  .welcome-desk__status {
+    @apply text-app-dim flex h-7 items-center justify-between gap-3 px-2 pt-1 font-mono text-[11px];
+  }
+  .welcome-desk__status-group {
+    @apply flex min-w-0 items-center gap-3;
+  }
+  .welcome-desk__status-item {
+    @apply flex items-center gap-1.5 truncate;
+  }
+  .welcome-desk__status-icon {
+    @apply text-app-success size-3.5 shrink-0;
+  }
+  .welcome-desk__status-hint {
+    @apply hidden items-center gap-1 sm:flex;
+  }
+
+  /* ---- welcome-desk pane interiors ------------------------------------ */
+  .welcome-desk__doc {
+    @apply mx-auto flex w-full max-w-xl flex-col gap-3;
+  }
+  .welcome-desk__doc-h1 {
+    @apply font-display text-app-bright m-0 text-xl font-semibold tracking-[-0.015em];
+  }
+  .welcome-desk__doc-p {
+    @apply font-description text-app-text m-0 text-[13.5px] leading-relaxed;
+  }
+  .welcome-desk__wikilink {
+    @apply border-app-border-accent bg-app-accent-faint text-app-accent hover:bg-app-selected inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors;
+  }
+  .welcome-desk__checklist {
+    @apply border-app-border bg-app-panel divide-app-border flex flex-col divide-y rounded-xl border;
+  }
+  .welcome-desk__check-row {
+    @apply hover:bg-app-hover flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] transition-colors;
+  }
+  .welcome-desk__check-box {
+    @apply border-app-border-mid flex size-4 shrink-0 items-center justify-center rounded border transition-colors;
+  }
+  .welcome-desk__check-box--checked {
+    @apply border-app-accent bg-app-accent text-app-on-solid;
+  }
+  .welcome-desk__check-text {
+    @apply font-description text-app-text;
+  }
+  .welcome-desk__check-text--checked {
+    @apply text-app-dim line-through;
+  }
+
+  .welcome-desk__sql {
+    @apply flex h-full flex-col gap-3;
+  }
+  .welcome-desk__sql-editor {
+    @apply border-app-border bg-app-editor rounded-xl border p-3 font-mono text-[12px] leading-relaxed;
+  }
+  .welcome-desk__sql-kw {
+    @apply text-app-accent font-semibold;
+  }
+  .welcome-desk__sql-bar {
+    @apply flex items-center justify-between gap-2;
+  }
+  .welcome-desk__sql-meta {
+    @apply font-description text-app-dim text-[11.5px];
+  }
+  .welcome-desk__sql-table {
+    @apply border-app-border bg-app-panel overflow-hidden rounded-xl border text-[12px];
+  }
+  .welcome-desk__sql-grid {
+    @apply w-full border-collapse text-left;
+  }
+  .welcome-desk__sql-th {
+    @apply border-app-border bg-app-sidebar font-title text-app-bright border-b px-3 py-2 text-[11.5px] font-semibold;
+  }
+  .welcome-desk__sql-td {
+    @apply border-app-border font-description text-app-text border-b px-3 py-2 last:border-b-0;
+  }
+  .welcome-desk__sql-td--mono {
+    @apply font-mono text-[11.5px];
+  }
+
+  .welcome-desk__kanban {
+    @apply grid h-full grid-cols-1 gap-3 sm:grid-cols-3;
+  }
+  .welcome-desk__kanban-col {
+    @apply border-app-border bg-app-sidebar/70 flex flex-col gap-2 rounded-xl border p-2.5;
+  }
+  .welcome-desk__kanban-head {
+    @apply flex items-center justify-between px-1;
+  }
+  .welcome-desk__kanban-title {
+    @apply font-title text-app-bright text-[12px] font-semibold;
+  }
+  .welcome-desk__kanban-count {
+    @apply font-mono text-app-dim text-[11px];
+  }
+  .welcome-desk__kanban-card {
+    @apply border-app-border bg-app-panel flex flex-col gap-1.5 rounded-lg border p-2.5;
+  }
+  .welcome-desk__kanban-card-title {
+    @apply font-description text-app-bright text-[12.5px] font-medium;
+  }
+
+  .welcome-desk__mermaid {
+    @apply grid h-full grid-cols-1 gap-3 sm:grid-cols-2;
+  }
+  .welcome-desk__mermaid-code {
+    @apply border-app-border bg-app-editor text-app-text rounded-xl border p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap;
+  }
+  .welcome-desk__mermaid-preview {
+    @apply border-app-border bg-app-panel flex flex-col items-center justify-center gap-2.5 rounded-xl border p-4;
+  }
+  .welcome-desk__mermaid-node {
+    @apply border-app-border-mid bg-app-bg font-title text-app-bright rounded-lg border px-3 py-1.5 text-[12px] font-medium;
+  }
+  .welcome-desk__mermaid-node--accent {
+    @apply border-app-border-accent bg-app-accent-faint text-app-accent;
+  }
+  .welcome-desk__mermaid-arrow {
+    @apply text-app-dim size-4;
+  }
+
+  .welcome-desk__theme {
+    @apply flex h-full flex-col justify-between gap-4;
+  }
+  .welcome-desk__theme-grid {
+    @apply grid grid-cols-2 gap-2.5 sm:grid-cols-4;
+  }
+  .welcome-desk__swatch-card {
+    @apply border-app-border bg-app-panel hover:border-app-border-accent focus-visible:ring-app-accent flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors outline-none focus-visible:ring-2;
+  }
+  .welcome-desk__swatch-card--active {
+    @apply border-app-accent ring-app-accent/20 ring-2;
+  }
+  .welcome-desk__swatch-bar {
+    @apply flex h-7 overflow-hidden rounded-md border border-black/10;
+  }
+  .welcome-desk__swatch-chip {
+    @apply flex-1;
+  }
+  .welcome-desk__swatch-name {
+    @apply font-title text-app-bright text-[12px] font-semibold;
+  }
+  .welcome-desk__theme-note {
+    @apply border-app-border bg-app-panel font-description text-app-dim flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[12px];
+  }
+
+  /* ---- welcome-pillars (Bento architecture grid) ---------------------- */
+  .welcome-pillars {
+    @apply py-14 sm:py-20;
+  }
+  .welcome-pillars__grid {
+    @apply grid grid-cols-1 gap-4 md:grid-cols-6;
+  }
+  .welcome-pillars__card {
+    @apply border-app-border bg-app-panel hover:border-app-border-accent relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border p-6 transition-colors duration-(--motion-duration-base) md:col-span-2;
+  }
+  .welcome-pillars__card--wide {
+    @apply md:col-span-3;
+  }
+  .welcome-pillars__card--featured {
+    @apply bg-app-sidebar/60 md:col-span-3;
+  }
+  .welcome-pillars__icon-wrap {
+    @apply border-app-border bg-app-bg text-app-accent flex size-10 items-center justify-center rounded-xl border;
+  }
+  .welcome-pillars__icon {
+    @apply size-5;
+  }
+  .welcome-pillars__title {
+    @apply font-display text-app-bright m-0 text-[16px] font-semibold tracking-[-0.01em];
+  }
+  .welcome-pillars__body {
+    @apply font-description text-app-text mt-1.5 mb-0 text-[13.5px] leading-relaxed;
+  }
+  .welcome-pillars__detail {
+    @apply border-app-border bg-app-bg font-mono text-app-dim mt-2 inline-flex w-fit items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px];
+  }
+
+  /* ---- welcome-formats (38 file types showcase) ----------------------- */
+  .welcome-formats {
+    @apply py-14 sm:py-20;
+  }
+  .welcome-formats__controls {
+    @apply mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between;
+  }
+  .welcome-formats__tabs {
+    @apply border-app-border bg-app-sidebar flex flex-wrap items-center gap-1 rounded-xl border p-1;
+  }
+  .welcome-formats__tab {
+    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition-colors outline-none focus-visible:ring-2;
+  }
+  .welcome-formats__tab--active {
+    @apply text-app-bright;
+  }
+  .welcome-formats__tab-pill {
+    @apply border-app-border bg-app-panel absolute inset-0 rounded-lg border;
+  }
+  .welcome-formats__tab-label {
+    @apply font-title relative z-10;
+  }
+  .welcome-formats__tab-count {
+    @apply font-mono text-app-dim relative z-10 text-[10.5px];
+  }
+  .welcome-formats__search {
+    @apply border-app-border-mid bg-app-panel focus-within:border-app-accent focus-within:ring-app-accent/25 flex h-9 w-full items-center gap-2 rounded-lg border px-3 transition-colors focus-within:ring-2 sm:w-64;
+  }
+  .welcome-formats__search-icon {
+    @apply text-app-dim size-4 shrink-0;
+  }
+  .welcome-formats__search-input {
+    @apply font-description text-app-bright placeholder:text-app-dim min-w-0 flex-1 bg-transparent text-[13px] outline-none;
+  }
+  .welcome-formats__grid {
+    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3;
+  }
+  .welcome-formats__card {
+    @apply border-app-border bg-app-panel hover:border-app-border-accent flex flex-col gap-3 rounded-xl border p-4 transition-colors duration-(--motion-duration-fast);
+  }
+  .welcome-formats__card-top {
+    @apply flex items-start gap-3;
+  }
+  .welcome-formats__icon-tile {
+    @apply bg-app-hover flex size-9 shrink-0 items-center justify-center rounded-xl;
+  }
+  .welcome-formats__glyph {
+    @apply size-5;
+  }
+  .welcome-formats__card-head {
+    @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  }
+  .welcome-formats__title-row {
+    @apply flex items-center justify-between gap-2;
+  }
+  .welcome-formats__name {
+    @apply font-title text-app-bright truncate text-[13.5px] font-semibold;
+  }
+  .welcome-formats__exts {
+    @apply font-mono text-app-dim flex flex-wrap gap-1 text-[11px];
+  }
+  .welcome-formats__ext {
+    @apply border-app-border bg-app-bg rounded border px-1.5 py-0.5 leading-none;
+  }
+  .welcome-formats__summary {
+    @apply font-description text-app-text m-0 text-[12.5px] leading-snug;
+  }
+  .welcome-formats__libs {
+    @apply flex flex-wrap gap-1.5 pt-0.5;
+  }
+  .welcome-formats__lib {
+    @apply border-app-border bg-app-bg font-description text-app-dim rounded-full border px-2 py-0.5 text-[10.5px];
+  }
+  .welcome-formats__empty {
+    @apply border-app-border bg-app-panel font-description text-app-dim rounded-2xl border py-12 text-center text-sm;
+  }
+
+  /* ---- welcome-workflow ----------------------------------------------- */
+  .welcome-workflow {
+    @apply py-14 sm:py-20;
+  }
+  .welcome-workflow__grid {
+    @apply grid grid-cols-1 gap-4 md:grid-cols-3;
+  }
+  .welcome-workflow__step {
+    @apply border-app-border bg-app-panel flex flex-col gap-3 rounded-2xl border p-6;
+  }
+  .welcome-workflow__num {
+    @apply bg-app-accent-faint text-app-accent font-mono flex size-7 items-center justify-center rounded-lg text-[12px] font-semibold;
+  }
+  .welcome-workflow__title {
+    @apply font-display text-app-bright m-0 text-[15px] font-semibold;
+  }
+  .welcome-workflow__desc {
+    @apply font-description text-app-text m-0 text-[13px] leading-relaxed;
+  }
+  .welcome-workflow__hint {
+    @apply border-app-border bg-app-bg text-app-dim mt-auto flex items-center justify-between rounded-lg border px-3 py-2 font-mono text-[11.5px];
+  }
+
+  /* ---- welcome-cta ---------------------------------------------------- */
+  .welcome-cta {
+    @apply py-10 sm:py-16;
+  }
+  .welcome-cta__box {
+    @apply border-app-border-mid bg-app-sidebar relative overflow-hidden rounded-3xl border p-7 sm:p-10 lg:p-12;
+  }
+  .welcome-cta__texture {
+    @apply pointer-events-none absolute inset-0 opacity-60;
+  }
+  .welcome-cta__content {
+    @apply relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12;
+  }
+  .welcome-cta__copy {
+    @apply flex flex-col gap-3 lg:col-span-7;
+  }
+  .welcome-cta__title {
+    @apply font-display text-app-bright m-0 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl;
+  }
+  .welcome-cta__desc {
+    @apply font-description text-app-text m-0 max-w-xl text-[14.5px] leading-relaxed;
+  }
+  .welcome-cta__actions {
+    @apply mt-2 flex flex-wrap items-center gap-3;
+  }
+  .welcome-cta__platforms {
+    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-5;
+  }
+  .welcome-cta__platform {
+    @apply border-app-border bg-app-panel flex flex-col gap-1.5 rounded-2xl border p-4;
+  }
+  .welcome-cta__platform-head {
+    @apply flex items-center gap-2;
+  }
+  .welcome-cta__platform-icon {
+    @apply text-app-accent size-4 shrink-0;
+  }
+  .welcome-cta__platform-name {
+    @apply font-title text-app-bright text-[13.5px] font-semibold;
+  }
+  .welcome-cta__platform-detail {
+    @apply font-description text-app-dim m-0 text-[12px] leading-snug;
+  }
+
+  /* ---- welcome-footer ------------------------------------------------- */
+  .welcome-footer {
+    @apply border-app-border mt-8 border-t py-8;
+  }
+  .welcome-footer__inner {
+    @apply mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8;
+  }
+  .welcome-footer__brand {
+    @apply flex items-center gap-2.5;
+  }
+  .welcome-footer__logo {
+    @apply size-6 shrink-0;
+  }
+  .welcome-footer__copy {
+    @apply font-description text-app-dim text-[12.5px];
+  }
+  .welcome-footer__links {
+    @apply flex flex-wrap items-center gap-4;
+  }
+  .welcome-footer__link {
+    @apply font-title text-app-dim hover:text-app-bright focus-visible:ring-app-accent rounded text-[12.5px] font-medium no-underline transition-colors outline-none focus-visible:ring-2;
+  }
+}

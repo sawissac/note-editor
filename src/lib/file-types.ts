@@ -1,4 +1,11 @@
 import {
+  AUDIO_ACCEPT,
+  AUDIO_FORMATS,
+  audioFormatOf,
+  isAudioProject,
+  sniffAudioFormat,
+} from "@/lib/audio-formats";
+import {
   IMAGE_ACCEPT,
   IMAGE_FORMATS,
   imageFormatOf,
@@ -174,6 +181,9 @@ export const IMPORT_ACCEPT: Record<string, string[]> = {
   "application/vnd.note-editor.image": [".img"],
   // Image files import as `.img` (see `importFiles`).
   ...IMAGE_ACCEPT,
+  "application/vnd.note-editor.audio": [".audio"],
+  // Audio files import as `.audio`, the same way.
+  ...AUDIO_ACCEPT,
 };
 
 export function extensionOf(name: string) {
@@ -200,7 +210,8 @@ export function isImportable(name: string) {
   return (
     isEnvName(name) ||
     extensionOf(name) in EXT_KIND ||
-    imageFormatOf(name) !== null
+    imageFormatOf(name) !== null ||
+    audioFormatOf(name) !== null
   );
 }
 
@@ -210,7 +221,10 @@ export function mimeOf(name: string) {
 
 /**
  * Name and type a file downloads under. An `.img` file downloads as the
- * image it holds — `photo.img` with PNG bytes → `photo.png`.
+ * image it holds — `photo.img` with PNG bytes → `photo.png` — and an
+ * `.audio` file holding one plain sound as that sound — `song.audio` with
+ * MP3 bytes → `song.mp3`. (A clip list needs joining first: use
+ * {@link downloadPayload}.)
  */
 export function downloadTarget(
   name: string,
@@ -226,7 +240,50 @@ export function downloadTarget(
       };
     }
   }
+  if (kindOf(name) === "audio" && content instanceof ArrayBuffer) {
+    const format = sniffAudioFormat(content);
+    if (format) {
+      const base = name.slice(0, baseNameLength(name));
+      return {
+        name: `${base}.${AUDIO_FORMATS[format].ext}`,
+        mime: AUDIO_FORMATS[format].mime,
+      };
+    }
+  }
   return { name, mime: mimeOf(name) };
+}
+
+/**
+ * Everything a download saves: {@link downloadTarget}'s name and type, plus
+ * the bytes. An `.audio` clip list is joined first, in the format picked in
+ * its editor (`song.audio` → `song.mp3`); the audio libraries load only
+ * then. If joining fails the `.audio` file itself is saved.
+ */
+export async function downloadPayload(
+  name: string,
+  content: string | ArrayBuffer | null,
+): Promise<{ name: string; mime: string; content: string | ArrayBuffer }> {
+  if (
+    kindOf(name) === "audio" &&
+    content instanceof ArrayBuffer &&
+    isAudioProject(content)
+  ) {
+    try {
+      const { mixdownBytes } = await import("@/lib/audio-mix");
+      const mixed = await mixdownBytes(content, name);
+      if (mixed) {
+        const info = AUDIO_FORMATS[mixed.format];
+        return {
+          name: `${name.slice(0, baseNameLength(name))}.${info.ext}`,
+          mime: info.mime,
+          content: mixed.bytes,
+        };
+      }
+    } catch (error) {
+      console.error(`Could not join the clips of ${name}:`, error);
+    }
+  }
+  return { ...downloadTarget(name, content), content: content ?? "" };
 }
 
 /** Display name per kind, in registry order. */

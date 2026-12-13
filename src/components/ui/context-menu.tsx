@@ -48,7 +48,7 @@ function ContextMenuContent({
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
         className={cn(
-          "z-200 min-w-44 overflow-hidden rounded-lg border border-app-border-mid bg-app-panel p-1 text-app-text",
+          "z-200 min-w-44 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
           "data-[state=open]:animate-[compacto-fade-up_0.15s_ease]",
           className,
         )}
@@ -71,7 +71,7 @@ function ContextMenuItem({
       data-slot="context-menu-item"
       data-variant={variant}
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-[12px] transition-colors duration-(--motion-duration-fast) outline-none select-none",
+        "relative flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[12px] transition-colors duration-(--motion-duration-fast) outline-none select-none",
         "focus:bg-app-selected focus:text-app-bright",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         "data-[variant=destructive]:text-app-error data-[variant=destructive]:focus:bg-app-error/10",
@@ -90,7 +90,7 @@ function ContextMenuSeparator({
   return (
     <ContextMenuPrimitive.Separator
       data-slot="context-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-app-border", className)}
+      className={cn("-mx-1.5 my-1 h-px bg-app-border", className)}
       {...props}
     />
   );
@@ -128,7 +128,7 @@ function ContextMenuCheckboxItem({
         onSelect?.(e);
       }}
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-sm py-1.5 pr-2 pl-7 text-[12px] transition-colors duration-(--motion-duration-fast) outline-none select-none",
+        "relative flex cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-7 text-[12px] transition-colors duration-(--motion-duration-fast) outline-none select-none",
         "focus:bg-app-selected focus:text-app-bright",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -166,7 +166,7 @@ function ContextMenuSubTrigger({
     <ContextMenuPrimitive.SubTrigger
       data-slot="context-menu-sub-trigger"
       className={cn(
-        "flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-[12px] transition-colors duration-(--motion-duration-fast) outline-none select-none",
+        "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[12px] transition-colors duration-(--motion-duration-fast) outline-none select-none",
         "focus:bg-app-selected focus:text-app-bright data-[state=open]:bg-app-selected data-[state=open]:text-app-bright",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -190,7 +190,7 @@ function ContextMenuSubContent({
       <ContextMenuPrimitive.SubContent
         data-slot="context-menu-sub-content"
         className={cn(
-          "z-200 min-w-44 overflow-hidden rounded-lg border border-app-border-mid bg-app-panel p-1 text-app-text",
+          "z-200 min-w-44 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
           "data-[state=open]:animate-[compacto-fade-up_0.15s_ease]",
           className,
         )}

@@ -1,0 +1,52 @@
+@reference "../index.css";
+
+/* WorkspaceHub — BEM block `workspace-hub`
+ * (src/features/workspace-hub/WorkspaceHub.tsx). The section nav on the
+ * left (a morphing pill marks the open one), the open section on the
+ * right. Sections own their own blocks. Transitions use the `--motion-*`
+ * tokens. */
+
+@layer components {
+  .workspace-hub__title {
+    @apply flex items-baseline gap-2 overflow-visible;
+  }
+  .workspace-hub__crumb {
+    @apply text-app-dim inline-block text-[12px] font-medium;
+  }
+  /* The dialog itself has the fixed height (set on DialogContent); the
+     body fills what the header leaves, so switching sections or loading
+     a long list never resizes the dialog. */
+  .workspace-hub__body {
+    @apply flex min-h-0 flex-1 overflow-hidden p-0;
+  }
+  .workspace-hub__nav {
+    @apply border-app-border-mid flex w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-2;
+  }
+  .workspace-hub__tab {
+    @apply font-title text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-left text-[11px] font-semibold tracking-[0.08em] uppercase transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) outline-none focus-visible:ring-2;
+  }
+  .workspace-hub__tab--active {
+    @apply text-app-accent hover:text-app-accent;
+  }
+  .workspace-hub__pill {
+    @apply bg-app-accent-faint border-app-border-accent/40 absolute inset-0 rounded-md border;
+  }
+  .workspace-hub__tab-icon {
+    @apply relative flex;
+  }
+  .workspace-hub__tab-label {
+    @apply relative truncate;
+  }
+  .workspace-hub__nav-icon {
+    @apply size-3.5;
+  }
+  .workspace-hub__stage {
+    @apply relative min-h-0 min-w-0 flex-1 overflow-hidden;
+  }
+  .workspace-hub__panel {
+    @apply h-full min-h-0 overflow-y-auto p-4;
+  }
+  .workspace-hub__placeholder {
+    @apply text-app-dim text-[12px];
+  }
+}

@@ -286,6 +286,14 @@ export const KINDS = {
     create: ["img"],
     binary: true,
   },
+  audio: {
+    label: "Audio",
+    summary: "Record, cut, reorder and join audio clips",
+    mime: "application/octet-stream",
+    exts: ["audio"],
+    create: ["audio"],
+    binary: true,
+  },
   text: {
     label: "Plain text",
     summary: "Plain text; also opens unknown types",

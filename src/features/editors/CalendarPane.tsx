@@ -5,6 +5,7 @@ import {
   IconCalendarPlus,
   IconChevronLeft,
   IconChevronRight,
+  IconFileImport,
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react";
@@ -57,6 +58,8 @@ import * as ui from "@/lib/ui-styles";
 import { isCoarsePointer, useCoarsePointer } from "@/lib/use-media-query";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
+import { CalendarImportDialog } from "@/features/editors/CalendarImportDialog";
+import { FileAttachments } from "@/features/editors/FileAttachments";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
 import { ScrollRow } from "@/components/scroll-row";
 import {
@@ -216,6 +219,10 @@ type EditorState = { id: string; rect: DOMRect } | null;
  * one. Edits save automatically. On a touch screen a swipe scrolls; press
  * and hold an event to lift it, or empty time / a month day to create one.
  *
+ * File bar: Import opens {@link CalendarImportDialog} (a `.calendar` / JSON /
+ * `.ics` file or pasted text, plus a copy-ready AI prompt); `.ics` downloads
+ * the calendar.
+ *
  * Keys (when the calendar has focus): ← → previous / next, T today,
  * D W M Y switch view, N new event, Enter edit, Delete remove.
  */
@@ -245,6 +252,7 @@ export default function CalendarPane({
   const [cursor, setCursor] = React.useState(() => startOfDay(new Date()));
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [editor, setEditor] = React.useState<EditorState>(null);
+  const [importOpen, setImportOpen] = React.useState(false);
   const now = useNow();
   const rootRef = React.useRef<HTMLDivElement>(null);
 
@@ -433,6 +441,20 @@ export default function CalendarPane({
       className="calendar-pane"
     >
       <FileBarSlot>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 text-xs"
+          data-testid="calendar-pane-import-button"
+          title="Import events from a .calendar, JSON or .ics file"
+          onClick={() => {
+            setEditor(null);
+            setImportOpen(true);
+          }}
+        >
+          <IconFileImport className="size-3.5" />
+          Import
+        </Button>
         <Button
           variant="outline"
           size="sm"
@@ -646,6 +668,17 @@ export default function CalendarPane({
           updateEvent(editingEvent.id, patch);
         }}
         onDelete={() => editingEvent && deleteEvent(editingEvent.id)}
+      />
+
+      <CalendarImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        events={doc.events}
+        onImport={(next) => {
+          commit(() => next);
+          setSelectedId(null);
+          setEditor(null);
+        }}
       />
     </div>
   );
@@ -1938,6 +1971,12 @@ function EventEditor({
             value={event.notes ?? ""}
             data-testid="calendar-event-editor-notes-input"
             onChange={(e) => onChange({ notes: e.target.value || undefined })}
+          />
+
+          <FileAttachments
+            attachments={event.attachments}
+            onChange={(attachments) => onChange({ attachments })}
+            testIdPrefix="calendar-event-editor"
           />
 
           <div className="flex justify-end">

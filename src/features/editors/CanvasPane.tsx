@@ -8,6 +8,7 @@ import {
   IconCircle,
   IconCopy,
   IconEraser,
+  IconExternalLink,
   IconFocusCentered,
   IconHandMove,
   IconHandStop,
@@ -54,7 +55,7 @@ import { cn } from "@/lib/cn";
 import { baseNameLength } from "@/lib/file-types";
 import { downloadFile } from "@/lib/storage";
 import { isCoarsePointer } from "@/lib/use-media-query";
-import { saveContent } from "@/store/actions";
+import { openFile, saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import {
   type PaneProps,
@@ -1472,6 +1473,26 @@ export default function CanvasPane({
                   : `${selectedShapes.length} selected`}
               </h3>
               <div className="canvas-pane__segmented">
+                {selectedShapes.find(
+                  (shape) => shape.type === "image" && shape.sourceFileId,
+                )?.type === "image" ? (
+                  <button
+                    type="button"
+                    data-testid="canvas-pane-open-image-source-button"
+                    aria-label="Open source image"
+                    title="Open source image in the image editor"
+                    className="canvas-pane__option"
+                    onClick={() => {
+                      const image = selectedShapes.find(
+                        (shape) => shape.type === "image" && shape.sourceFileId,
+                      );
+                      if (image?.type === "image" && image.sourceFileId)
+                        dispatch(openFile(image.sourceFileId));
+                    }}
+                  >
+                    <IconExternalLink aria-hidden className="canvas-pane__icon" />
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   data-testid="canvas-pane-front-button"

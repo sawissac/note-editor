@@ -1,0 +1,56 @@
+@reference "../index.css";
+
+/* RelatedFiles — BEM block `related-files`
+ * (src/features/editors/RelatedFiles.tsx). The pane toolbar's "Related"
+ * button with its count, and the popover listing suggestions. */
+
+@layer components {
+  .related-files__trigger {
+    @apply relative;
+  }
+  .related-files__badge {
+    @apply bg-app-accent text-app-on-solid pointer-events-none absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 font-mono text-[9px] leading-none font-semibold tracking-normal;
+  }
+  .related-files__panel {
+    @apply flex w-[min(380px,92vw)] flex-col gap-2 p-2;
+  }
+  .related-files__heading {
+    @apply text-app-dim px-1 pt-0.5 font-mono text-[10.5px] tracking-[0.06em] uppercase;
+  }
+  .related-files__tags {
+    @apply border-app-border flex flex-wrap items-center gap-1 border-b px-1 pb-2;
+  }
+  .related-files__tags-empty {
+    @apply text-app-dim text-[11.5px];
+  }
+  .related-files__edit-tags {
+    @apply text-app-dim hover:text-app-accent focus-visible:ring-app-accent ml-auto flex items-center gap-1 rounded px-1 text-[11px] outline-none focus-visible:ring-2;
+  }
+  .related-files__list {
+    @apply flex flex-col gap-0.5;
+  }
+  .related-files__item {
+    @apply hover:bg-app-hover flex min-w-0 items-center gap-1 rounded-md;
+  }
+  .related-files__open {
+    @apply focus-visible:ring-app-accent flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2;
+  }
+  .related-files__name {
+    @apply text-app-bright flex max-w-full min-w-0 items-center gap-1.5 truncate text-[12px] font-medium;
+  }
+  .related-files__folder {
+    @apply text-app-dim max-w-full truncate font-mono text-[10.5px];
+  }
+  .related-files__reasons {
+    @apply flex flex-wrap gap-1;
+  }
+  .related-files__reason {
+    @apply bg-app-accent-faint text-app-accent rounded px-1.5 py-px text-[10px] leading-4;
+  }
+  .related-files__beside {
+    @apply text-app-dim hover:bg-app-selected hover:text-app-accent focus-visible:ring-app-accent mr-1 flex size-7 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2;
+  }
+  .related-files__note {
+    @apply text-app-dim px-1 py-2 text-[11.5px] leading-snug;
+  }
+}

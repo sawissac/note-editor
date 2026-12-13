@@ -9,12 +9,16 @@ import {
   IconDownload,
   IconFileExport,
   IconFilePlus,
+  IconStack2,
   IconFoldDown,
   IconFoldUp,
   IconFocus2,
   IconHistory,
   IconKeyboard,
   IconFolderPlus,
+  IconFolderStar,
+  IconLayoutDashboard,
+  IconTemplate,
   IconInfoHexagon,
   IconLayoutColumns,
   IconLayoutGrid,
@@ -61,7 +65,22 @@ import {
   selectSidebarVisible,
 } from "@/store/selectors";
 import { tabsActions } from "@/store/tabs-slice";
-import { uiActions } from "@/store/ui-slice";
+import { type HubSection, uiActions } from "@/store/ui-slice";
+import { BUILTIN_SMART_FOLDERS } from "@/lib/smart-folders";
+
+/** Hub sections the palette jumps to: section, label, extra keywords. */
+const HUB_PALETTE: [HubSection, string, string][] = [
+  ["dashboard", "Files dashboard", "browse type size folder last edit"],
+  ["smart", "Smart folders", "virtual views recently edited unlinked"],
+  ["tags", "Tags", "labels manage group"],
+  ["searches", "Saved searches", "rerun queries"],
+  ["links", "Link map", "graph connections backlinks orphans"],
+  ["broken", "Broken links", "missing renamed moved deleted repair"],
+  ["duplicates", "Duplicate finder", "identical same similar names"],
+  ["diagnostics", "Diagnostics", "large unsupported cleanup health"],
+  ["convert", "Batch convert", "conversion many files format"],
+  ["templates", "Templates", "starter files boilerplate"],
+];
 
 /** Enters or leaves browser full screen for the whole app. */
 function toggleFullScreen() {
@@ -127,8 +146,24 @@ export function buildCommands(
       run: () => startCreate("folder"),
     },
     {
+      id: "create",
+      label: "Create file… (create notes.md)",
+      group: "Workspace",
+      icon: IconFilePlus,
+      keywords: "new add make file folder path",
+      complete: ":create ",
+    },
+    {
+      id: "cmd",
+      label: "Run several commands… (cmd create a.md and link …)",
+      group: "Workspace",
+      icon: IconStack2,
+      keywords: "chain multiple batch many steps and sequence",
+      complete: ":cmd ",
+    },
+    {
       id: "link",
-      label: "Link files… (link source > target,target)",
+      label: "Link files… (link source with target,target)",
       group: "Workspace",
       icon: IconWand,
       keywords: "generate sync convert keep in step json yaml toml env",
@@ -330,6 +365,45 @@ export function buildCommands(
     },
   ];
 
+  // Workspace hub: the hub itself, each section, templates, smart folders.
+  list.push({
+    id: "workspace-hub",
+    label: "Open workspace hub",
+    group: "Workspace",
+    icon: IconLayoutDashboard,
+    keywords: "dashboard files overview workspace hub stats",
+    run: () => dispatch(uiActions.hubOpened("dashboard")),
+  });
+  for (const [section, label, keywords] of HUB_PALETTE) {
+    list.push({
+      id: `workspace-hub-${section}`,
+      label: `Workspace: ${label}`,
+      group: "Workspace",
+      icon: IconLayoutDashboard,
+      keywords,
+      run: () => dispatch(uiActions.hubOpened(section)),
+    });
+  }
+  list.push({
+    id: "new-from-template",
+    label: "New file from template…",
+    group: "Workspace",
+    icon: IconTemplate,
+    keywords: "template starter boilerplate meeting journal create",
+    run: () => dispatch(uiActions.hubOpened("templates")),
+  });
+  for (const folder of [...BUILTIN_SMART_FOLDERS, ...state.meta.smartFolders]) {
+    list.push({
+      id: `smart-folder-${folder.id}`,
+      label: `Open smart folder: ${folder.name}`,
+      group: "Workspace",
+      icon: IconFolderStar,
+      keywords: "smart folder view virtual filter",
+      run: () =>
+        dispatch(uiActions.hubOpened({ section: "smart", focus: folder.id })),
+    });
+  }
+
   if (active) {
     const path = getPath(nodes, active.id).join("/");
     list.unshift(
@@ -487,5 +561,28 @@ export function buildCommands(
       run: () => dispatch(tabsActions.closedAll()),
     });
   }
+  // Saved searches (explorer search options → "Save this search").
+  for (const item of state.meta.savedSearches) {
+    list.push({
+      id: `saved-search-${item.id}`,
+      label: `Run saved search: ${item.name}`,
+      group: "Workspace",
+      icon: IconListSearch,
+      keywords: `saved search filter ${item.query}`,
+      run: () => {
+        dispatch(
+          uiActions.explorerSearchSet({
+            query: item.query,
+            mode: item.mode,
+            kinds: item.kinds,
+            tags: item.tags,
+          }),
+        );
+        dispatch(uiActions.homeSet(false));
+        dispatch(uiActions.sidebarSet(true));
+      },
+    });
+  }
+
   return list;
 }

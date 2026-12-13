@@ -52,6 +52,17 @@ export const selectChildrenMap = createSelector([selectNodes], (nodes) => {
   return map;
 });
 
+/** How many files and folders the workspace holds (status bar). */
+export const selectNodeCounts = createSelector([selectNodes], (nodes) => {
+  let files = 0;
+  let folders = 0;
+  for (const node of Object.values(nodes)) {
+    if (node.type === "folder") folders++;
+    else files++;
+  }
+  return { files, folders };
+});
+
 export function getDescendantIds(nodes: Record<string, FsNode>, id: string) {
   const out: string[] = [id];
   for (let i = 0; i < out.length; i++) {
@@ -137,6 +148,15 @@ export function getTargetFolderId(
 export const selectSidebarVisible = (s: RootState) =>
   s.ui.sidebarOpen &&
   (s.fs.draft !== null || Object.keys(s.fs.nodes).length > 0);
+
+/**
+ * Whether the editor column shows its start screen: no split and no open
+ * file. The main panel and the tab bar go bare then, so the start-screen
+ * artwork fills the whole panel, header strip included.
+ */
+export const selectNothingOpen = (s: RootState) =>
+  !s.tabs.split &&
+  !(s.tabs.activeId && s.fs.nodes[s.tabs.activeId]?.type === "file");
 
 /** Whether the workspace has any file or folder at all. */
 export const selectHasNodes = (s: RootState) =>

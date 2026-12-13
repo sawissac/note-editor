@@ -1,11 +1,12 @@
 /* StatusBar — BEM block `status-bar`.
  *
- * The strip under the whole workspace. Imported from `src/index.css`, so
+ * The strip under the whole workspace. Borderless and see-through: it sits
+ * on the shell's canvas floor, below the rounded panels. Imported from `src/index.css`, so
  * `@apply` resolves the app-* theme. */
 
 @layer components {
   .status-bar {
-    @apply border-app-border bg-app-sidebar text-app-dim flex h-7 shrink-0 items-center gap-3 border-t px-2 pointer-coarse:h-10 pointer-coarse:px-3;
+    @apply text-app-dim flex h-7 shrink-0 items-center gap-3 bg-transparent px-2 pointer-coarse:h-10 pointer-coarse:px-3;
     /* iPad / iPhone home-indicator strip: the bar's own background fills it
      * (content-box, so the inset adds to the 28/40px instead of eating it). */
     box-sizing: content-box;
@@ -14,8 +15,18 @@
   .status-bar__item {
     @apply flex min-w-0 items-center gap-1 truncate font-mono text-[11px];
   }
+  /* Nice-to-have detail (folder, last edit): drops out on narrow screens. */
+  .status-bar__item--minor {
+    @apply max-md:hidden;
+  }
+  .status-bar__item--error {
+    @apply text-app-error;
+  }
   .status-bar__icon {
     @apply size-3 shrink-0 pointer-coarse:size-3.5;
+  }
+  .status-bar__icon--spinning {
+    @apply motion-safe:animate-spin;
   }
   .status-bar__spacer {
     @apply flex-1;
@@ -33,10 +44,10 @@
 .status-bar__action--badged {
   @apply relative px-2.5;
 }
-/* Notification badge: accent pill with the count, ringed in the bar's own
+/* Notification badge: accent pill with the count, ringed in the canvas
    colour so it reads as sitting on top of the icon. */
 .status-bar__badge {
-  @apply bg-app-accent text-app-on-solid ring-app-sidebar pointer-events-none absolute top-0.5 right-0.5 flex h-3 min-w-3 items-center justify-center rounded-full px-[3px] font-mono text-[8px] leading-none font-bold ring-[1.5px] tabular-nums;
+  @apply bg-app-accent text-app-on-solid ring-app-canvas pointer-events-none absolute top-0.5 right-0.5 flex h-3 min-w-3 items-center justify-center rounded-full px-[3px] font-mono text-[8px] leading-none font-bold tabular-nums ring-[1.5px];
 }
 /* Square key cap; `--wide` for a word (`Ctrl`). Unlayered so it outranks
    ui/kbd's own height, width and padding. */

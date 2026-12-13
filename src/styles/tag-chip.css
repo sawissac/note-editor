@@ -1,0 +1,74 @@
+@reference "../index.css";
+
+/* Tag chips and dots — BEM blocks `tag-chip`, `tag-dot`
+ * (src/components/tag-chip.tsx). Colors follow `TAG_COLORS`. */
+
+@layer components {
+  .tag-chip {
+    @apply inline-flex h-5 max-w-40 shrink-0 items-center gap-1 rounded-full border border-current/25 bg-current/10 px-2 text-[10.5px] font-medium whitespace-nowrap;
+  }
+  .tag-chip__label {
+    @apply truncate;
+  }
+  .tag-chip__remove {
+    @apply -mr-1 flex size-4 items-center justify-center rounded-full opacity-70 hover:bg-current/15 hover:opacity-100;
+  }
+  .tag-dot {
+    @apply inline-block size-2 shrink-0 rounded-full bg-current;
+  }
+  .tag-chip--slate,
+  .tag-dot--slate {
+    @apply text-slate-500;
+  }
+  .tag-chip--red,
+  .tag-dot--red {
+    @apply text-red-500;
+  }
+  .tag-chip--orange,
+  .tag-dot--orange {
+    @apply text-orange-500;
+  }
+  .tag-chip--amber,
+  .tag-dot--amber {
+    @apply text-amber-600;
+  }
+  .tag-chip--green,
+  .tag-dot--green {
+    @apply text-green-600;
+  }
+  .tag-chip--teal,
+  .tag-dot--teal {
+    @apply text-teal-600;
+  }
+  .tag-chip--blue,
+  .tag-dot--blue {
+    @apply text-blue-500;
+  }
+  .tag-chip--violet,
+  .tag-dot--violet {
+    @apply text-violet-500;
+  }
+  .tag-chip--pink,
+  .tag-dot--pink {
+    @apply text-pink-500;
+  }
+
+  .file-preview {
+    @apply border-app-border-mid bg-app-panel text-app-text z-300 flex w-72 flex-col gap-2 rounded-lg border p-2.5 shadow-lg;
+  }
+  .file-preview__image {
+    @apply border-app-border bg-app-bg h-36 w-full rounded-md border object-cover object-top;
+  }
+  .file-preview__excerpt {
+    @apply border-app-border bg-app-bg text-app-text max-h-36 overflow-hidden rounded-md border p-2 font-mono text-[10.5px] leading-snug whitespace-pre-wrap;
+  }
+  .file-preview__name {
+    @apply text-app-bright flex min-w-0 items-center gap-1.5 truncate text-[12px] font-semibold;
+  }
+  .file-preview__meta {
+    @apply text-app-dim font-mono text-[10.5px] leading-relaxed;
+  }
+  .file-preview__tags {
+    @apply flex flex-wrap gap-1;
+  }
+}

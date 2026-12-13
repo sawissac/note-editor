@@ -1,0 +1,40 @@
+@reference "../index.css";
+
+/* SavedSearchesSection — BEM block `saved-searches`
+ * (src/features/workspace-hub/SavedSearchesSection.tsx). */
+
+@layer components {
+  .saved-searches {
+    @apply flex flex-col gap-3;
+  }
+  .saved-searches__lead {
+    @apply font-description text-app-dim text-[11.5px] leading-snug;
+  }
+  .saved-searches__list {
+    @apply flex flex-col gap-1.5;
+  }
+  .saved-searches__row {
+    @apply border-app-border bg-app-bg flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-1.5;
+  }
+  .saved-searches__icon {
+    @apply text-app-dim size-4 shrink-0;
+  }
+  .saved-searches__main {
+    @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  }
+  .saved-searches__name {
+    @apply text-app-bright hover:text-app-accent truncate text-left text-[12.5px] font-semibold;
+  }
+  .saved-searches__rename {
+    @apply h-7 text-[12.5px];
+  }
+  .saved-searches__meta {
+    @apply text-app-dim flex min-w-0 flex-wrap items-center gap-1 font-mono text-[10.5px];
+  }
+  .saved-searches__count {
+    @apply bg-app-accent-faint text-app-accent shrink-0 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold;
+  }
+  .saved-searches__actions {
+    @apply flex shrink-0 items-center gap-1;
+  }
+}

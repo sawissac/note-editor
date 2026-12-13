@@ -254,6 +254,11 @@ async function doCapture(id: string, el: HTMLElement) {
   pictured.set(id, started);
 }
 
+/** Ids of every file with a stored snapshot (for diagnostics). */
+export async function snapshotIds(): Promise<string[]> {
+  return store.keys().catch(() => [] as string[]);
+}
+
 /** Drops snapshots of files that no longer exist (nor wait in the trash). */
 export async function pruneSnapshots(keep: ReadonlySet<string>) {
   const keys = await store.keys().catch(() => [] as string[]);

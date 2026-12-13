@@ -156,6 +156,7 @@ const RESULT_LABEL: Record<FileKind, string> = {
   keymap: "Not exported",
   pdf: "Pages",
   image: "Image",
+  audio: "Not exported",
 };
 
 /** Coarse result buckets for the summary and the empty-state legend. */

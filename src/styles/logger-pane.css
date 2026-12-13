@@ -24,9 +24,6 @@
   .logger-pane__section {
     @apply flex flex-col items-start gap-1.5;
   }
-  .logger-pane__section-head {
-    @apply flex w-full items-center justify-between gap-2;
-  }
   .logger-pane__label {
     @apply font-title text-app-dim m-0 text-[10px] font-semibold tracking-[0.1em] uppercase;
   }
@@ -84,7 +81,7 @@
 
   /* "Create a new .log file": a dashed row under the list, same height. */
   .logger-pane__add {
-    @apply border-app-border-mid font-description text-app-dim hover:border-app-accent hover:text-app-accent focus-visible:border-app-accent focus-visible:text-app-accent flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-dashed bg-transparent px-3 text-left text-[12px] outline-none transition-colors duration-150 pointer-coarse:min-h-11;
+    @apply border-app-border-mid font-description text-app-dim hover:border-app-accent hover:text-app-accent focus-visible:border-app-accent focus-visible:text-app-accent flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-dashed bg-transparent px-3 text-left text-[12px] transition-colors duration-150 outline-none pointer-coarse:min-h-11;
   }
   .logger-pane__add-icon {
     @apply flex size-4 shrink-0 items-center justify-center;
@@ -108,14 +105,6 @@
   }
   .logger-pane__event-hint {
     @apply font-description text-app-dim text-[11px];
-  }
-
-  /* Recent entries: the tail of the log, newest last. */
-  .logger-pane__recent {
-    @apply border-app-border bg-app-panel m-0 flex w-full list-none flex-col overflow-x-auto rounded-md border px-3 py-2;
-  }
-  .logger-pane__line {
-    @apply text-app-text font-mono text-[11px] leading-5 whitespace-pre;
   }
 }
 

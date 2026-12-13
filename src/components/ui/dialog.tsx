@@ -109,7 +109,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-200 flex max-h-[calc(100dvh-2rem)] w-[min(400px,92vw)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-lg border-2 border-app-border-mid bg-app-panel text-app-text outline-none",
+          "fixed top-[50%] left-[50%] z-200 flex max-h-[calc(100dvh-2rem)] w-[min(400px,92vw)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-xl border-2 border-app-border-mid bg-app-panel text-app-text outline-none",
           "data-[state=closed]:animate-[compacto-fade-out_0.15s_ease] data-[state=open]:animate-[compacto-fade-up_0.18s_ease]",
           className,
         )}

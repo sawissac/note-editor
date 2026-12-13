@@ -15,13 +15,28 @@ import { TrashToast } from "@/features/workspace/TrashToast";
 import { useGlobalShortcuts } from "@/features/workspace/global-shortcuts";
 import { AnimatePresence, m } from "motion/react";
 import * as React from "react";
-import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ComponentType,
+} from "react";
+import { usePanelRef } from "react-resizable-panels";
 
-import { enter, exit, zoom } from "@/lib/motion";
+import {
+  DURATION,
+  EASE_ACCELERATE,
+  slideIn,
+  slideOut,
+  zoom,
+} from "@/lib/motion";
 import { openFile } from "@/store/actions";
 import { BREAKPOINT, useMediaQuery } from "@/lib/use-media-query";
 import { type RootState, useAppDispatch, useAppSelector } from "@/store";
-import { selectSidebarVisible } from "@/store/selectors";
+import { selectNothingOpen, selectSidebarVisible } from "@/store/selectors";
+import { cn } from "@/lib/cn";
 import { uiActions } from "@/store/ui-slice";
 
 // Dialogs only needed on demand: kept out of the boot bundle (dnd-kit,
@@ -55,6 +70,31 @@ const TrashDialog = lazy(() =>
 const HistoryDialog = lazy(() =>
   import("@/features/workspace/HistoryDialog").then((m) => ({
     default: m.HistoryDialog,
+  })),
+);
+const WorkspaceHub = lazy(() =>
+  import("@/features/workspace-hub/WorkspaceHub").then((m) => ({
+    default: m.WorkspaceHub,
+  })),
+);
+const BulkRenameDialog = lazy(() =>
+  import("@/features/explorer/BulkRenameDialog").then((m) => ({
+    default: m.BulkRenameDialog,
+  })),
+);
+const BulkMoveDialog = lazy(() =>
+  import("@/features/explorer/BulkMoveDialog").then((m) => ({
+    default: m.BulkMoveDialog,
+  })),
+);
+const TagDialog = lazy(() =>
+  import("@/features/explorer/TagDialog").then((m) => ({
+    default: m.TagDialog,
+  })),
+);
+const ConvertDialog = lazy(() =>
+  import("@/features/workspace/ConvertDialog").then((m) => ({
+    default: m.ConvertDialog,
   })),
 );
 const ShortcutsDialog = lazy(() =>
@@ -91,6 +131,11 @@ const isWorkspaceImportOpen = (s: RootState) => s.ui.workspaceImportOpen;
 const isTrashOpen = (s: RootState) => s.ui.trashOpen;
 const isHistoryOpen = (s: RootState) => s.ui.historyFileId !== null;
 const isShortcutsOpen = (s: RootState) => s.ui.shortcutsOpen;
+const isHubOpen = (s: RootState) => s.ui.hubSection !== null;
+const isBulkRenameOpen = (s: RootState) => s.ui.bulkRenameIds.length > 0;
+const isMoveOpen = (s: RootState) => s.ui.moveIds.length > 0;
+const isTagOpen = (s: RootState) => s.ui.tagTargetIds.length > 0;
+const isConvertOpen = (s: RootState) => s.ui.convertRequest !== null;
 
 const BASE_TITLE = document.title;
 
@@ -137,15 +182,15 @@ function ExplorerDrawer({ open }: { open: boolean }) {
             className="app-drawer__scrim"
             onClick={close}
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: enter }}
-            exit={{ opacity: 0, transition: exit }}
+            animate={{ opacity: 1, transition: slideIn }}
+            exit={{ opacity: 0, transition: slideOut }}
           />
           <m.aside
             aria-label="Explorer"
             className="app-drawer__panel"
             initial={{ x: "-100%" }}
-            animate={{ x: 0, transition: enter }}
-            exit={{ x: "-100%", transition: exit }}
+            animate={{ x: 0, transition: slideIn }}
+            exit={{ x: "-100%", transition: slideOut }}
           >
             <Explorer />
           </m.aside>
@@ -253,6 +298,95 @@ function useHomeMode(compact: boolean) {
   };
 }
 
+/**
+ * The library's flex item takes no class of its own; tag it so a slide can
+ * ease its flex-grow (`.app-shell__slot`, src/styles/app-shell.css).
+ */
+function tagSlot(el: HTMLDivElement | null) {
+  el?.classList.add("app-shell__slot");
+}
+
+/** Docked explorer fading away: holds on while the edge travels, then goes. */
+const DOCK_FADE_OUT = { duration: DURATION.slow, ease: EASE_ACCELERATE };
+
+/**
+ * The docked explorer opens and shuts by sliding. Its panel stays mounted
+ * and collapses to nothing, so there is nothing to build when it opens;
+ * while it moves, `app-shell--sliding` eases the panels' flex-grow and the
+ * handle's gap (src/styles/app-shell.css), so the editor grows or gives way
+ * smoothly instead of snapping. The explorer holds its open `width` the
+ * whole way (and while shut), so it slides out from under the editor's
+ * edge rather than squeezing. Dragging the sidebar below its minimum puts
+ * it away on release, like ⌘\ does.
+ */
+function useSidebarDock(docked: boolean) {
+  const dispatch = useAppDispatch();
+  const panelRef = usePanelRef();
+  const groupRef = React.useRef<HTMLDivElement>(null);
+  const [sliding, setSliding] = useState(false);
+  // Open width in px, held while the explorer slides or sits shut.
+  const [width, setWidth] = useState<number>();
+  // undefined until the docked panel is there: its first state is set, not slid to.
+  const shown = React.useRef<boolean | undefined>(undefined);
+
+  // The open width from the layout, not the DOM (which lags mid-slide).
+  const openWidth = () => {
+    const group = groupRef.current;
+    const panel = panelRef.current;
+    if (!group || !panel) return undefined;
+    const pct = panel.getSize().asPercentage;
+    const gap =
+      parseFloat(getComputedStyle(group).getPropertyValue("--app-gap")) || 0;
+    return pct > 0 ? (pct / 100) * (group.clientWidth - gap) : undefined;
+  };
+
+  // Before paint, so an explorer that starts shut never flashes open.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) {
+      shown.current = undefined; // narrow layout: the drawer has it
+      return;
+    }
+    const first = shown.current === undefined;
+    shown.current = docked;
+    if (docked !== panel.isCollapsed()) return; // already there (or dragged)
+    if (docked) {
+      panel.expand();
+      setWidth(openWidth());
+    } else {
+      setWidth(openWidth());
+      panel.collapse();
+    }
+    if (!first) setSliding(true);
+  }, [docked, panelRef]); // openWidth reads refs only
+
+  useEffect(() => {
+    if (!sliding) return;
+    const timer = setTimeout(
+      () => setSliding(false),
+      DURATION.slow * 1000 + 50,
+    );
+    return () => clearTimeout(timer);
+  }, [sliding, docked]);
+
+  // Fires after a drag is released; `shown` (not `docked`) so a collapse
+  // this hook made itself is never mistaken for one the user dragged.
+  const onLayoutChanged = () => {
+    if (shown.current && panelRef.current?.isCollapsed()) {
+      dispatch(uiActions.sidebarSet(false));
+    }
+  };
+
+  return {
+    panelRef,
+    groupRef,
+    onLayoutChanged,
+    sliding,
+    // Pinned while moving or shut; free to follow the handle once open.
+    width: sliding || !docked ? width : undefined,
+  };
+}
+
 export default function App() {
   const sidebarOpen = useAppSelector(selectSidebarVisible);
   const compact = useMediaQuery(BREAKPOINT.compact);
@@ -260,10 +394,12 @@ export default function App() {
   useGlobalShortcuts();
   useCloseDrawerOnOpen(compact);
   const home = useHomeMode(compact);
+  const nothingOpen = useAppSelector(selectNothingOpen);
   const docked = sidebarOpen && !compact && !home.explorerAway;
+  const dock = useSidebarDock(docked);
 
   return (
-    <div className="app-shell">
+    <div className={cn("app-shell", dock.sliding && "app-shell--sliding")}>
       <div ref={home.stageRef} className="app-shell__stage">
         {/* The workbench stays mounted under Home — editors keep their state
           and scroll, and their snapshots are taken from what is on screen.
@@ -282,30 +418,57 @@ export default function App() {
           inert={home.homeOpen || undefined}
           aria-hidden={home.homeOpen || undefined}
         >
-          <ResizableGroup orientation="horizontal" className="min-h-0 flex-1">
-            {docked ? (
+          <ResizableGroup
+            orientation="horizontal"
+            className="min-h-0 flex-1"
+            elementRef={dock.groupRef}
+            onLayoutChanged={dock.onLayoutChanged}
+          >
+            {compact ? null : (
               <>
+                {/* Mounted while shut, collapsed to nothing: see useSidebarDock. */}
                 <ResizablePanel
                   id="sidebar"
+                  panelRef={dock.panelRef}
+                  elementRef={tagSlot}
+                  className="app-shell__dock"
                   defaultSize="22%"
                   minSize={200}
                   maxSize="45%"
+                  collapsible
                 >
-                  {/* Slides in from the edge when the sidebar is shown. */}
                   <m.div
-                    className="h-full"
-                    initial={{ opacity: 0, x: -12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={enter}
+                    className="app-shell__panel"
+                    style={
+                      dock.width === undefined
+                        ? undefined
+                        : { width: dock.width }
+                    }
+                    initial={false}
+                    animate={{ opacity: docked ? 1 : 0 }}
+                    transition={docked ? slideIn : DOCK_FADE_OUT}
+                    inert={!docked || undefined}
+                    aria-hidden={!docked || undefined}
                   >
                     <Explorer />
                   </m.div>
                 </ResizablePanel>
-                <ResizableHandle />
+                <ResizableHandle
+                  className={cn(
+                    "app-shell__handle",
+                    !docked && "app-shell__handle--collapsed",
+                  )}
+                  disabled={!docked}
+                />
               </>
-            ) : null}
-            <ResizablePanel id="main" minSize="30%">
-              <main className="flex h-full min-w-0 flex-col">
+            )}
+            <ResizablePanel id="main" minSize="30%" elementRef={tagSlot}>
+              <main
+                className={cn(
+                  "app-shell__panel app-shell__panel--main",
+                  nothingOpen && "app-shell__panel--bare",
+                )}
+              >
                 <TabBar />
                 <EditorArea />
               </main>
@@ -349,6 +512,11 @@ export default function App() {
       <LazyDialog isOpen={isTrashOpen} component={TrashDialog} />
       <LazyDialog isOpen={isHistoryOpen} component={HistoryDialog} />
       <LazyDialog isOpen={isShortcutsOpen} component={ShortcutsDialog} />
+      <LazyDialog isOpen={isHubOpen} component={WorkspaceHub} />
+      <LazyDialog isOpen={isBulkRenameOpen} component={BulkRenameDialog} />
+      <LazyDialog isOpen={isMoveOpen} component={BulkMoveDialog} />
+      <LazyDialog isOpen={isTagOpen} component={TagDialog} />
+      <LazyDialog isOpen={isConvertOpen} component={ConvertDialog} />
       <TrashToast />
       <TimerDock />
     </div>

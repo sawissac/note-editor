@@ -66,11 +66,11 @@ import { useTouchSelectionGuard } from "@/components/extend/document-touch"
 import "@/styles/office-touch.css"
 
 export const XLSX_CONTEXT_MENU_CLASS_NAME =
-  "origin-(--transform-origin) rounded-lg border bg-popover text-popover-foreground shadow-lg/5 outline-none not-dark:bg-clip-padding before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]"
+  "origin-(--transform-origin) rounded-xl border bg-popover text-popover-foreground shadow-lg/5 outline-none not-dark:bg-clip-padding before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-xl)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]"
 export const xlsxContextMenuStyle = {
   background: "var(--popover)",
   border: "1px solid var(--border)",
-  borderRadius: "var(--radius-lg, var(--radius))",
+  borderRadius: "var(--radius-xl, var(--radius))",
   boxShadow: "var(--tw-shadow)",
   color: "var(--popover-foreground)",
   font: "inherit",
@@ -1283,6 +1283,7 @@ export function XlsxWorkbookSurface({
   showUploadButton = true,
   toolbarActions,
   workbookIdentity,
+  columnWidthsIdentity,
 }: {
   className?: string
   isDark: boolean
@@ -1298,8 +1299,47 @@ export function XlsxWorkbookSurface({
   showUploadButton?: boolean
   toolbarActions?: React.ReactNode
   workbookIdentity: string
+  columnWidthsIdentity: string
 }) {
-  const { error } = useXlsxViewer()
+  const { activeSheet, activeSheetIndex, error, resizeColumn, revision } =
+    useXlsxViewer()
+  const restoredColumnWidthsKey = React.useRef("")
+  const persistedColumnWidthsKey = React.useRef("")
+  const columnWidthsKey = activeSheet
+    ? `note-editor:xlsx-column-widths:${columnWidthsIdentity}:${activeSheet.name}`
+    : ""
+  React.useEffect(() => {
+    if (!activeSheet || !columnWidthsKey || restoredColumnWidthsKey.current === columnWidthsKey) return
+    restoredColumnWidthsKey.current = columnWidthsKey
+    try {
+      const stored = window.localStorage.getItem(columnWidthsKey)
+      const widths: unknown = stored ? JSON.parse(stored) : null
+      if (!widths || typeof widths !== "object" || Array.isArray(widths)) return
+      for (const [column, width] of Object.entries(widths)) {
+        const index = Number(column)
+        if (Number.isInteger(index) && index >= 0 && typeof width === "number" && Number.isFinite(width)) {
+          resizeColumn(index, width)
+        }
+      }
+    } catch {
+      // Storage may be unavailable; the workbook's original widths still work.
+    }
+  }, [activeSheet, columnWidthsKey, resizeColumn])
+  React.useEffect(() => {
+    if (!activeSheet || !columnWidthsKey || restoredColumnWidthsKey.current !== columnWidthsKey) return
+    if (persistedColumnWidthsKey.current !== columnWidthsKey) {
+      persistedColumnWidthsKey.current = columnWidthsKey
+      return
+    }
+    try {
+      window.localStorage.setItem(
+        columnWidthsKey,
+        JSON.stringify(activeSheet.colWidthOverridesPx)
+      )
+    } catch {
+      // Storage may be unavailable; keep the current in-memory widths.
+    }
+  }, [activeSheet, activeSheetIndex, columnWidthsKey, revision])
   const viewportRef = React.useRef<HTMLDivElement | null>(null)
   const renderSearchableScroller = React.useCallback(
     ({ children, viewportProps }: XlsxScrollerRenderProps) => (
@@ -1379,6 +1419,7 @@ export function XlsxViewerPreview({
   fileName,
   isDark,
   onIsDarkChange,
+  persistenceKey,
   showDownload = true,
   showToolbar = true,
   showUpload = true,
@@ -1389,6 +1430,7 @@ export function XlsxViewerPreview({
   fileName?: string
   isDark: boolean
   onIsDarkChange: (isDark: boolean) => void
+  persistenceKey?: string
   showDownload?: boolean
   showToolbar?: boolean
   showUpload?: boolean
@@ -1401,6 +1443,7 @@ export function XlsxViewerPreview({
       className={className}
       effectiveIsDark={isDark}
       fileName={fileName}
+      persistenceKey={persistenceKey}
       setNightRenderEnabled={onIsDarkChange}
       shouldRenderNightMode
       showDownload={showDownload}
@@ -1415,6 +1458,7 @@ function XlsxViewerContent({
   className,
   effectiveIsDark,
   fileName,
+  persistenceKey,
   setNightRenderEnabled,
   shouldRenderNightMode,
   showDownload,
@@ -1426,6 +1470,7 @@ function XlsxViewerContent({
   className?: string
   effectiveIsDark: boolean
   fileName?: string
+  persistenceKey?: string
   setNightRenderEnabled: (checked: boolean) => void
   shouldRenderNightMode: boolean
   showDownload: boolean
@@ -1626,6 +1671,7 @@ function XlsxViewerContent({
         toolbarActions={toolbarActions}
         workbookBuffer={activeBuffer}
         workbookIdentity={activeIdentity}
+        columnWidthsIdentity={persistenceKey ?? activeIdentity}
       />
     </div>
   )
@@ -1645,6 +1691,7 @@ function XlsxWorkbookLoadedViewer({
   toolbarActions,
   workbookBuffer,
   workbookIdentity,
+  columnWidthsIdentity,
 }: {
   className?: string
   fileName: string
@@ -1662,6 +1709,7 @@ function XlsxWorkbookLoadedViewer({
   toolbarActions?: React.ReactNode
   workbookBuffer: ArrayBuffer
   workbookIdentity: string
+  columnWidthsIdentity: string
 }) {
   const controller = useXlsxViewerController(
     React.useMemo(
@@ -1691,6 +1739,7 @@ function XlsxWorkbookLoadedViewer({
         showUploadButton={showUploadButton}
         toolbarActions={toolbarActions}
         workbookIdentity={workbookIdentity}
+        columnWidthsIdentity={columnWidthsIdentity}
       />
     </XlsxViewerProvider>
   )

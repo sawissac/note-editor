@@ -59,6 +59,9 @@ export type ImageShape = ShapeBase & {
   src: string;
   width: number;
   height: number;
+  /** Optional original workspace image, retained when sent from the image editor. */
+  sourceFileId?: string;
+  sourcePath?: string;
 };
 export type CanvasShape =
   PenShape | BoxShape | LineShape | TextShape | ImageShape;
@@ -183,6 +186,12 @@ function normalizeShape(raw: unknown): CanvasShape | null {
             src: r.src,
             width: num(r.width, 200),
             height: num(r.height, 200),
+            ...(typeof r.sourceFileId === "string"
+              ? { sourceFileId: r.sourceFileId }
+              : {}),
+            ...(typeof r.sourcePath === "string"
+              ? { sourcePath: r.sourcePath }
+              : {}),
           }
         : null;
   }

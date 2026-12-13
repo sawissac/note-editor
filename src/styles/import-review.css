@@ -1,0 +1,85 @@
+@reference "../index.css";
+
+/* ImportDialog — BEM block `import-review`
+ * (src/features/explorer/ImportDialog.tsx).
+ *
+ * Pick step: the dropzone and "Choose folder…". Review step: a summary row,
+ * then every incoming file grouped by the folder it lands in. */
+
+@layer components {
+  .import-review {
+    @apply flex flex-col gap-3;
+  }
+  .import-review__help {
+    @apply font-description text-app-dim text-[11px] leading-snug;
+  }
+  .import-review__strong {
+    @apply text-app-bright font-semibold;
+  }
+  .import-review__folder-button {
+    @apply self-start;
+  }
+  .import-review__folder-input {
+    @apply sr-only;
+  }
+  .import-review__summary {
+    @apply border-app-border bg-app-hover text-app-text flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 font-mono text-[11px];
+  }
+  .import-review__summary-warn {
+    @apply text-app-warn;
+  }
+  .import-review__all {
+    @apply text-app-dim ml-auto flex items-center gap-2;
+  }
+  .import-review__list {
+    @apply border-app-border flex max-h-[min(440px,52vh)] min-h-0 flex-col gap-2 overflow-y-auto rounded-md border p-1.5;
+  }
+  .import-review__group {
+    @apply flex flex-col gap-0.5;
+  }
+  .import-review__folder {
+    @apply text-app-dim flex items-center gap-1.5 px-1.5 pt-1 font-mono text-[10.5px];
+  }
+  .import-review__folder-icon {
+    @apply size-3.5;
+  }
+  .import-review__row {
+    @apply hover:bg-app-hover flex min-h-9 items-center gap-2.5 rounded-md px-2 py-1;
+  }
+  .import-review__row--unsupported {
+    @apply opacity-45;
+  }
+  .import-review__row--skipped {
+    @apply opacity-60;
+  }
+  .import-review__thumb {
+    @apply border-app-border size-7 shrink-0 rounded border object-cover;
+  }
+  .import-review__main {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+  .import-review__name {
+    @apply text-app-bright truncate text-[12px] font-medium;
+  }
+  .import-review__preview {
+    @apply text-app-dim truncate font-mono text-[10.5px];
+  }
+  .import-review__meta {
+    @apply text-app-dim shrink-0 font-mono text-[10.5px] whitespace-nowrap;
+  }
+  .import-review__clash {
+    @apply text-app-warn flex shrink-0 items-center gap-1.5 text-[11px];
+  }
+  .import-review__clash-icon {
+    @apply size-3.5;
+  }
+  .import-review__clash-label {
+    @apply whitespace-nowrap;
+  }
+  .import-review__choice {
+    @apply h-7 min-w-28 text-[11.5px];
+  }
+  .import-review__error {
+    @apply font-description text-app-error text-[11px];
+  }
+}

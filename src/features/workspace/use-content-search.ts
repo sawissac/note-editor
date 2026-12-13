@@ -2,7 +2,10 @@ import * as React from "react";
 
 import { BINARY_KINDS, kindOf } from "@/lib/file-types";
 import { storage } from "@/lib/storage";
+import type { AppThunk } from "@/store";
+import { openFile } from "@/store/actions";
 import type { FsNode } from "@/store/fs-slice";
+import { uiActions } from "@/store/ui-slice";
 
 export type ContentHit = {
   id: string;
@@ -14,7 +17,25 @@ export type ContentHit = {
   /** Match range inside `text`. */
   start: number;
   end: number;
+  /**
+   * 0-based index of this match among every case-insensitive occurrence
+   * of the query in the file, in reading order — where the dual search
+   * bar lands after a jump (`uiActions.findSeeded`).
+   */
+  occurrence: number;
 };
+
+/** Non-overlapping occurrences of `needle` in `hay` (both lowercased). */
+function countIn(hay: string, needle: string) {
+  let n = 0;
+  for (
+    let i = hay.indexOf(needle);
+    i >= 0;
+    i = hay.indexOf(needle, i + needle.length)
+  )
+    n++;
+  return n;
+}
 
 /** Secrets are never read into the palette — their values stay hidden. */
 const SKIPPED_KINDS = new Set(["env", "apikeys"]);
@@ -75,16 +96,20 @@ export function useContentSearch(
         if (!content.toLowerCase().includes(needle)) continue;
         const lines = content.split(/\r?\n/);
         let perFile = 0;
+        let before = 0;
         for (let i = 0; i < lines.length && perFile < MAX_PER_FILE; i++) {
-          const index = lines[i].toLowerCase().indexOf(needle);
+          const lower = lines[i].toLowerCase();
+          const index = lower.indexOf(needle);
           if (index < 0) continue;
           perFile++;
           found.push({
             id: `${file.id}:${i}`,
             fileId: file.id,
             line: i + 1,
+            occurrence: before,
             ...snippet(lines[i], index, needle.length),
           });
+          before += countIn(lower, needle);
         }
       }
       if (cancelled) return;
@@ -98,4 +123,24 @@ export function useContentSearch(
   }, [nodes, query, enabled]);
 
   return { hits, busy };
+}
+
+/**
+ * Opens a search hit's file and jumps to the match: the dual search bar
+ * opens seeded with the query and lands on the hit's occurrence once the
+ * file's pane is on screen.
+ */
+export function openContentHit(hit: ContentHit, query: string): AppThunk {
+  return (dispatch) => {
+    dispatch(openFile(hit.fileId));
+    const text = query.trim();
+    if (!text) return;
+    dispatch(
+      uiActions.findSeeded({
+        fileId: hit.fileId,
+        text,
+        index: hit.occurrence,
+      }),
+    );
+  };
 }

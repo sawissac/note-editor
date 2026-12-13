@@ -120,6 +120,24 @@
   }
   /* A closed folder's item count. Gives its place to the hover toolbar,
    * which sits in the same corner; touch shows the toolbar always. */
+  .selection-actions {
+    @apply flex shrink-0 items-center gap-0.5;
+  }
+  .selection-actions__button {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex size-6 items-center justify-center rounded-md outline-none focus-visible:ring-2;
+  }
+  .selection-actions__button--danger {
+    @apply hover:text-app-error;
+  }
+  .selection-actions__icon {
+    @apply size-3.5;
+  }
+  .tree-row__tags {
+    @apply flex shrink-0 items-center gap-0.5 pr-0.5;
+  }
+  .tree-row__tags-more {
+    @apply text-app-dim font-mono text-[9.5px] tabular-nums;
+  }
   .tree-row__count {
     @apply text-app-dim shrink-0 px-1 font-mono text-[10px] tabular-nums group-hover:hidden group-data-selected:hidden pointer-coarse:hidden;
   }

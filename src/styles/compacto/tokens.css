@@ -9,6 +9,14 @@
   /* Rounded blocks — modern minimal corners. */
   --radius: 0.625rem;
 
+  /* Concentric corners — outer R = inner R + padding. Anything nested in a
+     rounded surface takes the outer radius minus the space between them,
+     so the two curves stay parallel: a 14px panel inside the 6px shell gap
+     reads as one family with the 20px frame around it, a 6px menu item sits
+     in a 10px menu with 4px padding. Flush children (padding 0) keep the
+     outer radius by being clipped, never by rounding themselves. */
+  --app-gap: 6px;
+
   /* Motion tokens — every animation references these, no magic numbers.
      Enter = standard ease; exit = accelerate ease + ~30% shorter. */
   --motion-duration-instant: 80ms;
@@ -30,6 +38,9 @@
   --app-bg: #eef3f1;
   --app-panel: #ffffff;
   --app-sidebar: #e3ebe8;
+  /* The shell floor the rounded panels float on: the theme's own sidebar
+     colour, no tint, so every theme (light or dark) keeps its palette. */
+  --app-canvas: var(--app-sidebar);
   --app-hover: rgba(24, 61, 61, 0.06);
   --app-selected: rgba(92, 131, 116, 0.18);
 

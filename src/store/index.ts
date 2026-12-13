@@ -9,6 +9,7 @@ import { useDispatch, useSelector, useStore } from "react-redux";
 
 import { storage } from "@/lib/storage";
 import fs, { type FsState, initialFsState } from "@/store/fs-slice";
+import meta, { type MetaState, restoreMeta } from "@/store/meta-slice";
 import settings, {
   initialSettingsState,
   type SettingsState,
@@ -22,7 +23,7 @@ import ui, {
   type WorkbenchMode,
 } from "@/store/ui-slice";
 
-const rootReducer = combineReducers({ fs, tabs, ui, settings, trash });
+const rootReducer = combineReducers({ fs, tabs, ui, settings, trash, meta });
 
 export type RootState = ReturnType<typeof rootReducer>;
 
@@ -44,6 +45,8 @@ export const WORKSPACE_KEY = "workspace";
 export const SETTINGS_KEY = "settings";
 /** Meta key of the trash entries (trash slice). */
 export const TRASH_KEY = "trash";
+/** Meta key of tags, saved searches and smart folders (meta slice). */
+export const META_KEY = "workspace-meta";
 
 type PersistedSettings = Pick<SettingsState, "disabledKinds">;
 
@@ -87,10 +90,11 @@ function restoreTabs(saved: Partial<TabsState>): TabsState {
 
 /** Reads the saved workspace and builds the store around it. */
 export async function createAppStore() {
-  const [saved, savedSettings, savedTrash] = await Promise.all([
+  const [saved, savedSettings, savedTrash, savedMeta] = await Promise.all([
     storage.getMeta<PersistedWorkspace>(WORKSPACE_KEY),
     storage.getMeta<PersistedSettings>(SETTINGS_KEY).catch(() => null),
     storage.getMeta<TrashEntry[]>(TRASH_KEY).catch(() => null),
+    storage.getMeta<MetaState>(META_KEY).catch(() => null),
   ]);
   // Entries past their time are purged by `purgeExpiredTrash` at boot.
   const trashEntries = Array.isArray(savedTrash) ? savedTrash : [];
@@ -128,6 +132,7 @@ export async function createAppStore() {
         ...initialTrashState,
         entries: trashEntries,
       },
+      meta: restoreMeta(savedMeta),
     },
   });
   persist(store);
@@ -144,6 +149,12 @@ export async function createAppStore() {
     TRASH_KEY,
     (s) => s.trash.entries,
     (s) => s.trash.entries,
+  );
+  persistSlice(
+    store,
+    META_KEY,
+    (s) => s.meta,
+    (s) => s.meta,
   );
   return { store, isFirstRun: !saved };
 }

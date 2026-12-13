@@ -67,7 +67,7 @@ function DropdownMenuContent({
         sideOffset={sideOffset}
         align={align}
         className={cn(
-          "z-200 min-w-32 overflow-hidden rounded-lg border border-app-border-mid bg-app-panel p-1 text-app-text",
+          "z-200 min-w-32 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
           "data-[state=open]:animate-[compacto-fade-up_0.15s_ease]",
           className,
         )}
@@ -101,7 +101,7 @@ function DropdownMenuItem({
       data-variant={variant}
       data-inset={inset}
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors duration-(--motion-duration-fast) outline-none select-none",
+        "relative flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors duration-(--motion-duration-fast) outline-none select-none",
         "focus:bg-app-selected focus:text-app-bright",
         "data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50",
         "data-[variant=destructive]:text-app-error data-[variant=destructive]:focus:bg-app-error/10",
@@ -142,7 +142,7 @@ function DropdownMenuCheckboxItem({
         onSelect?.(e);
       }}
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-sm py-1.5 pr-2 pl-7 text-sm transition-colors duration-(--motion-duration-fast) outline-none select-none",
+        "relative flex cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-7 text-sm transition-colors duration-(--motion-duration-fast) outline-none select-none",
         "focus:bg-app-selected focus:text-app-bright",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
@@ -203,7 +203,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-app-border", className)}
+      className={cn("-mx-1.5 my-1 h-px bg-app-border", className)}
       {...props}
     />
   );
@@ -251,7 +251,7 @@ function DropdownMenuRadioItem({
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-sm py-1.5 pr-2 pl-7 text-sm transition-colors duration-(--motion-duration-fast) outline-none select-none",
+        "relative flex cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-7 text-sm transition-colors duration-(--motion-duration-fast) outline-none select-none",
         "focus:bg-app-selected focus:text-app-bright",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -297,7 +297,7 @@ function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors duration-(--motion-duration-fast) outline-none select-none",
+        "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors duration-(--motion-duration-fast) outline-none select-none",
         "focus:bg-app-selected focus:text-app-bright data-[state=open]:bg-app-selected data-[state=open]:text-app-bright",
         "data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -321,7 +321,7 @@ function DropdownMenuSubContent({
       <DropdownMenuPrimitive.SubContent
         data-slot="dropdown-menu-sub-content"
         className={cn(
-          "z-200 min-w-32 overflow-hidden rounded-lg border border-app-border-mid bg-app-panel p-1 text-app-text",
+          "z-200 min-w-32 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
           "data-[state=open]:animate-[compacto-fade-up_0.15s_ease]",
           className,
         )}

@@ -31,6 +31,7 @@
 @import "./styles/note-links.css";
 @import "./styles/home-view.css";
 @import "./styles/move-dialog.css";
+@import "./styles/dual-search.css";
 
 @custom-variant dark (&:is(.dark *));
 

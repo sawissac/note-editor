@@ -35,7 +35,6 @@ import {
   serializeLogger,
 } from "@/lib/logger-doc";
 import * as ui from "@/lib/ui-styles";
-import { storage } from "@/lib/storage";
 import { addFileWithContent, openFile, saveContent } from "@/store/actions";
 import type { FsNode } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector } from "@/store";
@@ -45,32 +44,6 @@ import {
   type PaneProps,
   useSaveHandler,
 } from "@/features/editors/pane-context";
-
-/** Lines of the log shown under "Recent entries". */
-const RECENT_LINES = 15;
-
-/** The last {@link RECENT_LINES} lines of `target`, re-read as it grows. */
-function useRecentLines(target: FsNode | undefined) {
-  const [lines, setLines] = React.useState<string[] | null>(null);
-  const id = target?.id;
-  const at = target?.updatedAt;
-  React.useEffect(() => {
-    if (!id) {
-      setLines(null);
-      return;
-    }
-    let live = true;
-    void storage.getContent(id).then((content) => {
-      if (!live) return;
-      const text = typeof content === "string" ? content : "";
-      setLines(text.split("\n").filter(Boolean).slice(-RECENT_LINES));
-    });
-    return () => {
-      live = false;
-    };
-  }, [id, at]);
-  return lines;
-}
 
 /** A file's or folder's icon. */
 function NodeIcon({ node }: { node: FsNode }) {
@@ -251,7 +224,7 @@ function WatchSection({
  * `logger-pane-watch-<fileId>-row`, `logger-pane-watch-<fileId>-remove-button`,
  * `logger-pane-watch-add-button`, `logger-pane-watch-search-input`,
  * `logger-pane-watch-option-<fileId>`, `logger-pane-<category>-switch`,
- * `logger-pane-open-log-button`, `logger-pane-recent-list`.
+ * `logger-pane-open-log-button`.
  *
  * CSS: BEM block `logger-pane` (`src/styles/logger-pane.css`).
  */
@@ -287,7 +260,6 @@ export default function LoggerPane({ id, content, registerSave }: PaneProps) {
   );
   const target = logFiles.find((n) => n.id === doc.target);
   const missing = Boolean(doc.target && !target);
-  const recent = useRecentLines(target);
 
   const createLog = async () => {
     const base = self
@@ -341,6 +313,19 @@ export default function LoggerPane({ id, content, registerSave }: PaneProps) {
           />
           Logging
         </label>
+        {target ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={ui.paneToolbarBtn}
+            data-testid="logger-pane-open-log-button"
+            onClick={() => dispatch(openFile(target.id))}
+          >
+            <IconExternalLink />
+            Open {target.name}
+          </Button>
+        ) : null}
       </FileBarSlot>
 
       <div className="logger-pane__body">
@@ -466,43 +451,6 @@ export default function LoggerPane({ id, content, registerSave }: PaneProps) {
             })}
           </ul>
         </section>
-
-        {target ? (
-          <section className="logger-pane__section">
-            <div className="logger-pane__section-head">
-              <h2 className="logger-pane__label">Recent entries</h2>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className={ui.paneToolbarBtn}
-                data-testid="logger-pane-open-log-button"
-                onClick={() => dispatch(openFile(target.id))}
-              >
-                <IconExternalLink />
-                Open {target.name}
-              </Button>
-            </div>
-            {recent && recent.length ? (
-              <ol
-                className="logger-pane__recent"
-                data-testid="logger-pane-recent-list"
-              >
-                {recent.map((line, i) => (
-                  <li key={`${i}:${line}`} className="logger-pane__line">
-                    {line}
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="logger-pane__empty">
-                {doc.enabled
-                  ? "Nothing logged yet — your next action will show up here."
-                  : "Logging is paused."}
-              </p>
-            )}
-          </section>
-        ) : null}
       </div>
     </div>
   );

@@ -54,6 +54,9 @@ const MoodboardPane = React.lazy(
   () => import("@/features/editors/MoodboardPane"),
 );
 const ImagePane = React.lazy(() => import("@/features/editors/ImagePane"));
+// The clip editor (dnd kit, react-dropzone) loads with `.audio`; the recorder
+// (wavesurfer.js) and Mediabunny load on first use.
+const AudioPane = React.lazy(() => import("@/features/editors/AudioPane"));
 // d3 only loads with the app.info / app.state panes.
 const AppInfoPane = React.lazy(() => import("@/features/editors/AppInfoPane"));
 const AppStatePane = React.lazy(
@@ -125,6 +128,7 @@ const PANES = {
   appinfo: plain(AppInfoPane),
   appstate: plain(AppStatePane),
   image: plain(ImagePane),
+  audio: plain(AudioPane),
 } satisfies Record<FileKind, PaneRenderer>;
 
 /** The editor for a file of `kind`. */

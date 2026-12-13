@@ -67,6 +67,29 @@ function retireServiceWorker() {
 
 async function boot() {
   retireServiceWorker();
+
+  // Dedicated landing page route: renders on all viewports immediately
+  // without initializing the IndexedDB workspace store or 2s boot splash.
+  if (/^\/welcome\/?$/.test(window.location.pathname)) {
+    applyAppTheme();
+    const [{ WelcomePage }] = await Promise.all([
+      import("@/features/welcome/WelcomePage"),
+      appStylesReady(),
+    ]);
+    createRoot(document.getElementById("root")!).render(
+      <StrictMode>
+        <ErrorBoundary fallback={(error) => <AppCrash error={error} />}>
+          <MotionProvider>
+            <TooltipProvider>
+              <WelcomePage />
+            </TooltipProvider>
+          </MotionProvider>
+        </ErrorBoundary>
+      </StrictMode>,
+    );
+    return;
+  }
+
   // Phones, tablets and narrow windows get a "not available" screen; nothing else loads.
   if (!isDesktopDevice()) {
     applyAppTheme();

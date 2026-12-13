@@ -21,6 +21,7 @@ import {
   REGEX_SNIPPETS,
 } from "@/features/editors/regex-snippets";
 import { CodeSkeleton } from "@/features/editors/CodeSkeleton";
+import { useMonacoSearchSource } from "@/features/editors/dual-search/monaco-source";
 
 // Bundle Monaco locally (the wrapper would otherwise fetch it from a CDN).
 // JSON and TypeScript get their language-service workers (types, errors,
@@ -242,6 +243,11 @@ export default function CodeEditor({
   decorationsRef.current = decorations;
   const paintedRef =
     React.useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
+  // ⌘F dual search covers this editor's whole model, not just the lines
+  // Monaco has rendered.
+  const [mounted, setMounted] =
+    React.useState<monaco.editor.IStandaloneCodeEditor | null>(null);
+  useMonacoSearchSource(mounted);
 
   React.useEffect(() => {
     applyMarkers(editorRef.current, markers);
@@ -291,6 +297,7 @@ export default function CodeEditor({
 
   const onMount: OnMount = (editor) => {
     editorRef.current = editor;
+    setMounted(editor);
     applyMarkers(editor, markersRef.current);
     paintedRef.current = editor.createDecorationsCollection();
     applyDecorations(editor, paintedRef.current, decorationsRef.current);

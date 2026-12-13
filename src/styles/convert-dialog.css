@@ -1,0 +1,127 @@
+@reference "../index.css";
+
+/* ConvertDialog — BEM block `convert-dialog`
+ * (src/features/workspace/ConvertDialog.tsx).
+ *
+ * Target picker on top; in a batch the file list on the left, the
+ * selected file's preview (notes, then output) on the right. */
+
+@layer components {
+  .convert-dialog__lead {
+    @apply font-description text-app-dim text-[11px];
+  }
+  .convert-dialog__body {
+    @apply flex min-h-0 flex-col gap-3 p-0;
+  }
+  .convert-dialog__bar {
+    @apply border-app-border flex shrink-0 items-center gap-2 border-b px-4 py-2;
+  }
+  .convert-dialog__label {
+    @apply text-app-dim font-mono text-[11px];
+  }
+  .convert-dialog__select {
+    @apply w-56;
+  }
+  .convert-dialog__summary {
+    @apply text-app-dim ml-auto font-mono text-[11px];
+  }
+  .convert-dialog__columns {
+    @apply grid h-[min(560px,62vh)] min-h-0 grid-cols-1;
+  }
+  .convert-dialog__columns--batch {
+    @apply grid-cols-[280px_minmax(0,1fr)];
+  }
+  .convert-dialog__files {
+    @apply border-app-border flex min-h-0 flex-col gap-0.5 overflow-y-auto border-r p-2;
+  }
+  .convert-dialog__file {
+    @apply hover:bg-app-hover focus-visible:ring-app-accent flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2;
+  }
+  .convert-dialog__file--current {
+    @apply bg-app-selected hover:bg-app-selected;
+  }
+  .convert-dialog__file-text {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+  .convert-dialog__file-name {
+    @apply text-app-bright truncate text-[12px] font-medium;
+  }
+  .convert-dialog__file-path {
+    @apply text-app-dim truncate font-mono text-[10px];
+  }
+  .convert-dialog__status {
+    @apply text-app-dim flex shrink-0 items-center gap-1 font-mono text-[10px];
+  }
+  .convert-dialog__status--ready {
+    @apply text-app-accent;
+  }
+  .convert-dialog__status--done {
+    @apply text-app-success;
+  }
+  .convert-dialog__status--blocked {
+    @apply text-app-warn;
+  }
+  .convert-dialog__status--failed {
+    @apply text-app-error;
+  }
+  .convert-dialog__status-icon {
+    @apply size-3;
+  }
+  .convert-dialog__spin {
+    @apply size-3.5 animate-spin;
+  }
+  .convert-dialog__preview {
+    @apply flex min-h-0 min-w-0 flex-col gap-2 p-3;
+  }
+  .convert-dialog__names {
+    @apply flex min-w-0 shrink-0 items-center gap-1.5 text-[12px];
+  }
+  .convert-dialog__name {
+    @apply text-app-bright truncate font-semibold;
+  }
+  .convert-dialog__arrow {
+    @apply text-app-dim;
+  }
+  .convert-dialog__sizes {
+    @apply text-app-dim ml-auto shrink-0 font-mono text-[10.5px];
+  }
+  .convert-dialog__error {
+    @apply bg-app-error/10 text-app-error flex shrink-0 items-start gap-1.5 rounded-md px-2.5 py-1.5 text-[11.5px];
+  }
+  .convert-dialog__icon {
+    @apply mt-0.5 size-3.5 shrink-0;
+  }
+  .convert-dialog__caveats {
+    @apply border-app-border bg-app-bg flex shrink-0 flex-col gap-1 rounded-md border px-2.5 py-2;
+  }
+  .convert-dialog__caveats-title {
+    @apply font-title text-app-bright flex items-center gap-1.5 text-[11px] font-semibold;
+  }
+  .convert-dialog__caveats-list {
+    @apply flex list-disc flex-col gap-0.5 pl-5;
+  }
+  .convert-dialog__caveat {
+    @apply font-description text-app-text text-[11.5px] leading-snug;
+  }
+  .convert-dialog__output {
+    @apply border-app-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border;
+  }
+  .convert-dialog__counts {
+    @apply border-app-border text-app-dim shrink-0 border-b px-2.5 py-1 font-mono text-[10.5px];
+  }
+  .convert-dialog__text {
+    @apply text-app-text bg-app-editor m-0 min-h-0 flex-1 overflow-auto p-2.5 font-mono text-[11.5px] leading-[1.55] whitespace-pre;
+  }
+  .convert-dialog__frame {
+    @apply bg-app-editor min-h-0 w-full flex-1 border-0;
+  }
+  .convert-dialog__picture {
+    @apply bg-app-canvas flex min-h-0 flex-1 items-center justify-center overflow-auto p-3;
+  }
+  .convert-dialog__image {
+    @apply max-h-full max-w-full object-contain;
+  }
+  .convert-dialog__empty {
+    @apply font-description text-app-dim flex flex-1 items-center justify-center gap-2 px-6 py-10 text-center text-[12px];
+  }
+}

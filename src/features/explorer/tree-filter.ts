@@ -29,6 +29,8 @@ export type TreeFilter = {
  *   highlighting only the name.
  * - `kinds`: keep only files of these kinds (folders never match by kind —
  *   they show only as the way to a matched file).
+ * - `tags`: keep only files carrying every one of these tag ids
+ *   (`fileTags` from the meta slice); folders, again, only as the way.
  *
  * Null when there is nothing to filter by.
  */
@@ -36,9 +38,11 @@ export function computeTreeFilter(
   nodes: Record<string, FsNode>,
   query: string,
   kinds: readonly string[],
+  tags: readonly string[] = [],
+  fileTags: Readonly<Record<string, readonly string[]>> = {},
 ): TreeFilter | null {
   const q = query.trim();
-  if (!q && kinds.length === 0) return null;
+  if (!q && kinds.length === 0 && tags.length === 0) return null;
   const byPath = q.includes("/");
   const kindSet = new Set(kinds);
   const matches = new Map<string, number[]>();
@@ -49,6 +53,9 @@ export function computeTreeFilter(
     const isFile = node.type === "file";
     if (isFile) totalFiles++;
     if (kindSet.size && (!isFile || !kindSet.has(kindOf(node.name)))) continue;
+    if (tags.length && (!isFile || !hasTags(fileTags[node.id], tags))) {
+      continue;
+    }
     let indices: number[] = [];
     if (q) {
       if (byPath) {
@@ -80,4 +87,12 @@ export function computeTreeFilter(
   }
 
   return { matches, visible, ancestors, fileCount, totalFiles };
+}
+
+/** Whether `own` holds every id in `wanted`. */
+export function hasTags(
+  own: readonly string[] | undefined,
+  wanted: readonly string[],
+) {
+  return !!own && wanted.every((t) => own.includes(t));
 }

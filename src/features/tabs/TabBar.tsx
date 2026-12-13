@@ -28,7 +28,15 @@ import {
 } from "@/components/ui/context-menu";
 import { cn } from "@/lib/cn";
 import { FileIcon } from "@/lib/file-icons";
-import { DURATION, EASE_STANDARD, enter, exit, glide } from "@/lib/motion";
+import {
+  DURATION,
+  EASE_STANDARD,
+  enter,
+  exit,
+  glide,
+  slideIn,
+  slideOut,
+} from "@/lib/motion";
 import { Unfold } from "@/components/unfold";
 import {
   clearDraggingTab,
@@ -38,7 +46,7 @@ import {
 import * as ui from "@/lib/ui-styles";
 import { openFile } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
-import { getPath, selectHasNodes } from "@/store/selectors";
+import { getPath, selectHasNodes, selectNothingOpen } from "@/store/selectors";
 import { tabsActions } from "@/store/tabs-slice";
 import { uiActions } from "@/store/ui-slice";
 
@@ -68,6 +76,7 @@ export function TabBar() {
   const fromHome = useAppSelector((s) => s.ui.workbenchMode === "home");
   // Empty workspace: nothing to lead back to, so no Home / explorer button.
   const hasNodes = useAppSelector(selectHasNodes);
+  const bare = useAppSelector(selectNothingOpen);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = React.useState({ left: false, right: false });
   // Scrolled all the way to the end (and not also at the start).
@@ -142,39 +151,53 @@ export function TabBar() {
   };
 
   return (
-    <div data-testid="tab-bar" className="tab-bar">
+    <div
+      data-testid="tab-bar"
+      className={cn("tab-bar", bare && "tab-bar--bare")}
+    >
       {/* Explorer hidden: lead back to the mode the user came from. A file
           picked in Home offers Home; an explorer the user closed offers
-          its toggle (⌘\ and the palette work either way). */}
-      {!sidebarOpen && hasNodes ? (
-        fromHome ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Home — every file at a glance"
-            title="Home — every file at a glance"
-            data-testid="tab-bar-home-button"
-            onClick={() => dispatch(uiActions.homeSet(true))}
-            className="tab-bar__mode-button"
+          its toggle (⌘\ and the palette work either way). It opens its
+          room as the explorer slides shut, so the tabs ease aside. */}
+      <AnimatePresence initial={false}>
+        {!sidebarOpen && hasNodes ? (
+          <m.div
+            key="mode"
+            className="tab-bar__mode"
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: "auto", opacity: 1, transition: slideIn }}
+            exit={{ width: 0, opacity: 0, transition: slideOut }}
           >
-            <IconLayoutGrid className="tab-bar__mode-icon" />
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Show explorer"
-            title="Show explorer"
-            data-testid="tab-bar-show-explorer-button"
-            onClick={() => dispatch(uiActions.sidebarSet(true))}
-            className="tab-bar__mode-button"
-          >
-            <IconLayoutSidebarLeftExpand className="tab-bar__mode-icon" />
-          </Button>
-        )
-      ) : null}
+            {fromHome ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Home — every file at a glance"
+                title="Home — every file at a glance"
+                data-testid="tab-bar-home-button"
+                onClick={() => dispatch(uiActions.homeSet(true))}
+                className="tab-bar__mode-button"
+              >
+                <IconLayoutGrid className="tab-bar__mode-icon" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Show explorer"
+                title="Show explorer"
+                data-testid="tab-bar-show-explorer-button"
+                onClick={() => dispatch(uiActions.sidebarSet(true))}
+                className="tab-bar__mode-button"
+              >
+                <IconLayoutSidebarLeftExpand className="tab-bar__mode-icon" />
+              </Button>
+            )}
+          </m.div>
+        ) : null}
+      </AnimatePresence>
       <div className="tab-bar__body">
         <AnimatePresence initial={false}>
           {overflow.left ? (

@@ -6,11 +6,22 @@
 @layer components {
   /* The bar itself: 36px, 44px on touch screens. */
   .tab-bar {
-    @apply border-app-border bg-app-sidebar flex h-9 shrink-0 items-stretch border-b pointer-coarse:h-11;
+    @apply border-app-border bg-app-sidebar flex h-9 shrink-0 items-stretch border-b transition-[background-color,border-color] duration-(--motion-duration-base) ease-(--motion-ease-standard) pointer-coarse:h-11;
+  }
+  /* Nothing open: no fill or rule, so the start-screen artwork on the
+   * main panel shows through the header strip. */
+  .tab-bar--bare {
+    @apply border-transparent bg-transparent;
   }
   /* Home or "Show explorer", whichever mode the user came from. */
+  /* Holds the mode button; its width eases open and shut as the explorer
+   * hides and shows (TabBar), clipping the button meanwhile. Padded both
+   * sides so the button's focus ring is never clipped. */
+  .tab-bar__mode {
+    @apply flex shrink-0 items-center overflow-hidden px-1;
+  }
   .tab-bar__mode-button {
-    @apply text-app-dim hover:text-app-accent my-0.5 ml-1 self-center;
+    @apply text-app-dim hover:text-app-accent my-0.5 self-center;
   }
   .tab-bar__mode-icon {
     @apply size-4 pointer-coarse:size-5;

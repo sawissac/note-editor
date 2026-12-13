@@ -18,6 +18,9 @@ export type MoodImage = {
   width: number;
   height: number;
   caption: string;
+  /** Optional original workspace image, retained when sent from the image editor. */
+  sourceFileId?: string;
+  sourcePath?: string;
 };
 
 /** A colour swatch, with an optional name ("Sage", "Brand red"). */
@@ -180,6 +183,12 @@ function normalizeItem(raw: unknown): MoodItem | null {
         width: num(raw.width, 400),
         height: num(raw.height, 300),
         caption: str(raw.caption),
+        ...(typeof raw.sourceFileId === "string"
+          ? { sourceFileId: raw.sourceFileId }
+          : {}),
+        ...(typeof raw.sourcePath === "string"
+          ? { sourcePath: raw.sourcePath }
+          : {}),
       };
     }
     case "color": {

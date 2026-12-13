@@ -1,5 +1,8 @@
 import {
   IconCommand,
+  IconCircleCheck,
+  IconCircleX,
+  IconStack2,
   IconFilePlus,
   IconFileSearch,
   IconFolderPlus,
@@ -110,7 +113,18 @@ import {
   buildCommands,
   type PaletteCommand,
 } from "@/features/workspace/palette-commands";
-import { useContentSearch } from "@/features/workspace/use-content-search";
+import {
+  type ContentHit,
+  openContentHit,
+  useContentSearch,
+} from "@/features/workspace/use-content-search";
+import { parseCreateCommand } from "@/features/workspace/create-command";
+import {
+  type ChainStep,
+  parseChainCommand,
+  planChain,
+  runChain,
+} from "@/features/workspace/chain-command";
 import {
   createLinkFile,
   type Entry,
@@ -164,6 +178,18 @@ type Token = {
 
 const TOKENS: readonly Token[] = [
   {
+    id: "cmd",
+    prefix: ":cmd ",
+    icon: IconStack2,
+    placeholder: "create a.json and link a.json with a.yml",
+  },
+  {
+    id: "create",
+    prefix: ":create ",
+    icon: IconFilePlus,
+    placeholder: "notes.md, docs/todo.md, drafts/…",
+  },
+  {
     id: "math",
     prefix: ":math ",
     file: "calc.math",
@@ -173,7 +199,7 @@ const TOKENS: readonly Token[] = [
     id: "link",
     prefix: ":link ",
     file: "sync.link",
-    placeholder: "source > target,target",
+    placeholder: "source with target,target",
   },
   {
     id: "convert",
@@ -400,6 +426,8 @@ export function QuickOpen() {
   const baseId = getTargetFolderId(nodes, selectedId);
   const active = activeId ? nodes[activeId] : undefined;
   const inCommands = mode === "commands";
+  const chainSteps = inCommands ? parseChainCommand(term) : null;
+  const createName = inCommands ? parseCreateCommand(term) : null;
   const linkCmd = inCommands ? parseLinkCommand(term) : null;
   const convertCmd = inCommands ? parseConvertCommand(term) : null;
   const themeCmd = inCommands ? parseThemeCommand(term) : null;
@@ -416,43 +444,70 @@ export function QuickOpen() {
     ? planRandomTarget(nodes, baseId, randomCmd.target)
     : null;
   /** Which argument command the box holds, for the body's cross-fade. */
-  const tool = mathCmd
-    ? "math"
-    : linkCmd
-      ? "link"
-      : convertCmd
-        ? "convert"
-        : themeCmd
-          ? "theme"
-          : timerCmd
-            ? "timer"
-            : randomCmd
-              ? "random"
-              : askCmd
-                ? "ask"
-                : null;
-  const enterLabel = mathCmd
-    ? mathTarget?.ok
+  const tool = chainSteps
+    ? "cmd"
+    : createName !== null
       ? "create"
-      : "copy"
-    : linkCmd
-      ? "complete"
-      : convertCmd
-        ? "convert"
-        : themeCmd
-          ? "apply"
-          : timerCmd
-            ? timerTarget?.ok
-              ? "create"
-              : "start"
-            : randomCmd
-              ? randomTarget?.ok
-                ? "create"
-                : "copy"
-              : askCmd
-                ? "ask"
-                : ENTER_LABEL[mode];
-  const body = mathCmd ? (
+      : mathCmd
+        ? "math"
+        : linkCmd
+          ? "link"
+          : convertCmd
+            ? "convert"
+            : themeCmd
+              ? "theme"
+              : timerCmd
+                ? "timer"
+                : randomCmd
+                  ? "random"
+                  : askCmd
+                    ? "ask"
+                    : null;
+  const enterLabel = chainSteps
+    ? "run"
+    : createName !== null
+      ? "create"
+      : mathCmd
+        ? mathTarget?.ok
+          ? "create"
+          : "copy"
+        : linkCmd
+          ? "complete"
+          : convertCmd
+            ? "convert"
+            : themeCmd
+              ? "apply"
+              : timerCmd
+                ? timerTarget?.ok
+                  ? "create"
+                  : "start"
+                : randomCmd
+                  ? randomTarget?.ok
+                    ? "create"
+                    : "copy"
+                  : askCmd
+                    ? "ask"
+                    : ENTER_LABEL[mode];
+  const body = chainSteps ? (
+    <ChainMode
+      steps={chainSteps}
+      nodes={nodes}
+      baseId={baseId}
+      onRun={() =>
+        runAfterClose(() => void dispatch(runChain(baseId, chainSteps)))
+      }
+    />
+  ) : createName !== null ? (
+    <CreateMode
+      name={createName}
+      nodes={nodes}
+      baseId={baseId}
+      onOpen={goTo}
+      onCreate={(path, type) =>
+        runAfterClose(() => void dispatch(createAtPath(baseId, path, type)))
+      }
+    />
+  ) : mathCmd ? (
     <MathMode
       cmd={mathCmd}
       result={mathEval}
@@ -550,7 +605,11 @@ export function QuickOpen() {
       hits={content.hits}
       busy={content.busy}
       nodes={nodes}
-      onOpen={goTo}
+      // After the palette has closed and handed focus back, so the find
+      // bar the jump opens keeps the caret.
+      onOpenHit={(hit) =>
+        runAfterClose(() => dispatch(openContentHit(hit, term)))
+      }
     />
   ) : mode === "help" ? (
     <HelpMode onPick={switchTo} />
@@ -1155,7 +1214,15 @@ function CommandsMode({
         hint="Check the spelling, or start with one of these:"
         actions={
           <>
-            {[":link ", ":math ", ":timer ", ":ask ", "?"].map((q) => (
+            {[
+              ":create ",
+              ":link ",
+              ":cmd ",
+              ":math ",
+              ":timer ",
+              ":ask ",
+              "?",
+            ].map((q) => (
               <button
                 key={q}
                 type="button"
@@ -1201,10 +1268,188 @@ function CommandsMode({
   );
 }
 
+/* ── :cmd ───────────────────────────────────────────────────────────── */
+
+/**
+ * `:cmd step and step` — lists each step with what it will do (or why it
+ * can't), checked in order so later steps see earlier ones' files; Enter
+ * runs them all once every step is ready.
+ */
+function ChainMode({
+  steps,
+  nodes,
+  baseId,
+  onRun,
+}: {
+  steps: ChainStep[];
+  nodes: Record<string, FsNode>;
+  baseId: string | null;
+  onRun: () => void;
+}) {
+  const plans = planChain(nodes, baseId, steps);
+  const problems = plans.filter((p) => p.error).length;
+  const ready = plans.length > 0 && problems === 0;
+
+  return (
+    <>
+      <div
+        className="quick-open__usage"
+        data-testid="quick-open-cmd-usage-message"
+      >
+        cmd <span className={usagePart(true)}>command</span> and{" "}
+        <span className={usagePart(false)}>command</span> …
+        <span className="quick-open__detail">steps: create, link</span>
+      </div>
+      <PaletteEmpty
+        title="Chain commands with “and”"
+        hint="Like: create money.json and link money.json with money.yml"
+        testId="quick-open-empty-message"
+      />
+      {plans.length ? (
+        <CommandGroup heading="Run">
+          <PaletteItem
+            value="cmd:run"
+            data-testid="quick-open-cmd-run-item"
+            disabled={!ready}
+            onSelect={onRun}
+          >
+            <IconStack2 aria-hidden />
+            <span className="quick-open__label">
+              <strong className="quick-open__name">
+                Run {plans.length} command{plans.length > 1 ? "s" : ""}
+              </strong>
+            </span>
+            <span className="quick-open__detail">
+              {ready
+                ? "in order, left to right"
+                : `fix ${problems} step${problems > 1 ? "s" : ""} first`}
+            </span>
+          </PaletteItem>
+        </CommandGroup>
+      ) : null}
+      {plans.length ? (
+        <CommandGroup heading="Steps">
+          {plans.map((plan, i) => (
+            <PaletteItem
+              key={i}
+              value={`cmd:step:${i}`}
+              data-testid={`quick-open-cmd-step-item-${i}`}
+              disabled
+            >
+              {plan.error ? (
+                <IconCircleX aria-hidden />
+              ) : (
+                <IconCircleCheck aria-hidden />
+              )}
+              <span className="quick-open__label">
+                <strong className="quick-open__name">
+                  {i + 1}. {plan.step.kind}
+                </strong>
+              </span>
+              {plan.error ? (
+                <span
+                  className="quick-open__error"
+                  data-testid={`quick-open-cmd-step-item-${i}-error-message`}
+                >
+                  {plan.error}
+                </span>
+              ) : (
+                <span className="quick-open__detail">{plan.summary}</span>
+              )}
+            </PaletteItem>
+          ))}
+        </CommandGroup>
+      ) : null}
+    </>
+  );
+}
+
+/* ── :create ────────────────────────────────────────────────────────── */
+
+/**
+ * `:create name` — makes a file (or, with a trailing `/`, a folder) in the
+ * selected folder, the same rows as typing a new name in file mode: `notes`
+ * → `notes.md` first, then every other format; `a/b/c.md` adds the missing
+ * folders. A name already taken offers to open that file instead.
+ */
+function CreateMode({
+  name,
+  nodes,
+  baseId,
+  onOpen,
+  onCreate,
+}: {
+  name: string;
+  nodes: Record<string, FsNode>;
+  baseId: string | null;
+  onOpen: (id: string) => void;
+  onCreate: (path: string, type: NodeType) => void;
+}) {
+  const disabledKinds = useDisabledKinds();
+  const options = createOptions(nodes, baseId, name, disabledKinds);
+  const location =
+    options[0]?.location ||
+    planCreate(nodes, baseId, "untitled", "file").location ||
+    "workspace root";
+  const existing = options.flatMap((o) => {
+    const node = o.existingId ? nodes[o.existingId] : undefined;
+    return node?.type === "file" ? [node] : [];
+  });
+  const creates = options.filter((o) => !o.existingId);
+
+  return (
+    <>
+      <div
+        className="quick-open__usage"
+        data-testid="quick-open-create-usage-message"
+      >
+        create <span className={usagePart(true)}>name</span>
+        <span className="quick-open__detail">
+          in {location} · no extension makes .md · end with / for a folder
+        </span>
+      </div>
+      <PaletteEmpty
+        title="Type a name to create"
+        hint="Like notes.md, todo, or docs/plan.md — missing folders are made too."
+        testId="quick-open-empty-message"
+      />
+      {existing.length ? (
+        <CommandGroup heading="Already exists">
+          {existing.map((node) => (
+            <PaletteItem
+              key={node.id}
+              value={`create-open:${node.id}`}
+              data-testid={`quick-open-create-open-item-${node.id}`}
+              onSelect={() => onOpen(node.id)}
+            >
+              <FileIcon name={node.name} />
+              <span className="quick-open__label">
+                <strong className="quick-open__name">{node.name}</strong>
+              </span>
+              <span className="quick-open__detail">Open</span>
+            </PaletteItem>
+          ))}
+        </CommandGroup>
+      ) : null}
+      {creates.length ? (
+        <CommandGroup heading={`Create in ${location}`}>
+          {creates.map((c) => (
+            <CreateItem
+              key={`${c.type}:${c.path}`}
+              option={c}
+              onCreate={onCreate}
+            />
+          ))}
+        </CommandGroup>
+      ) : null}
+    </>
+  );
+}
+
 /* ── :link ──────────────────────────────────────────────────────────── */
 
 /**
- * `:link source > target,target` — completes the segment being typed with
+ * `:link source with target,target` — completes the segment being typed with
  * the files it accepts (sources first, then the targets that source can
  * write, existing or new), and creates the `.link` file.
  */
@@ -1231,7 +1476,7 @@ function LinkMode({
       <span className={usagePart(cmd.stage === "source" || !plan.source)}>
         source
       </span>{" "}
-      &gt;{" "}
+      with{" "}
       <span
         className={usagePart(cmd.stage === "target" && Boolean(plan.source))}
       >
@@ -1634,13 +1879,14 @@ function ContentMode({
   hits,
   busy,
   nodes,
-  onOpen,
+  onOpenHit,
 }: {
   term: string;
   hits: ReturnType<typeof useContentSearch>["hits"];
   busy: boolean;
   nodes: Record<string, FsNode>;
-  onOpen: (id: string) => void;
+  /** Opens the hit's file and jumps to the match. */
+  onOpenHit: (hit: ContentHit) => void;
 }) {
   if (term.length < 2) {
     return (
@@ -1682,7 +1928,7 @@ function ContentMode({
                 key={hit.id}
                 value={`hit:${hit.id}`}
                 data-testid={`quick-open-content-item-${hit.id}`}
-                onSelect={() => onOpen(hit.fileId)}
+                onSelect={() => onOpenHit(hit)}
               >
                 <FileIcon name={node.name} />
                 <span className="quick-open__label quick-open__label--fixed">

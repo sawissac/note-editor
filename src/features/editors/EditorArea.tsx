@@ -1,5 +1,7 @@
 import {
   IconArrowsMove,
+  IconChevronDown,
+  IconKeyboard,
   IconCode,
   IconDeviceFloppy,
   IconDownload,
@@ -45,10 +47,12 @@ import {
 import { cn } from "@/lib/cn";
 import { useActiveTheme } from "@/lib/use-active-theme";
 import { FileIcon } from "@/lib/file-icons";
+import { effectiveKeys, formatChord, GLOBAL_SHORTCUTS } from "@/lib/keymap";
 import {
   baseNameLength,
-  downloadTarget,
+  downloadPayload,
   type FileKind,
+  isAppFileName,
   isVersioned,
   KIND_LABEL,
   kindOf,
@@ -90,6 +94,9 @@ import {
 } from "@/features/editors/pane-context";
 import { isChunkLoadError } from "@/lib/chunk-error";
 import { SplitDropOverlay } from "@/features/editors/split-drop";
+import { DualSearchBar } from "@/features/editors/dual-search/DualSearchBar";
+import { SearchablePane } from "@/features/editors/dual-search/pane";
+import { RelatedFiles } from "@/features/editors/RelatedFiles";
 import { useSnapshotCapture } from "@/features/home/use-snapshot-capture";
 import {
   ResizableGroup,
@@ -196,6 +203,7 @@ export function EditorArea() {
         ))}
       </ResizableGroup>
       {split ? null : <SplitDropOverlay currentId={activeId} />}
+      <DualSearchBar />
     </div>
   );
 }
@@ -626,8 +634,8 @@ function FilePane({
       );
       return;
     }
-    const target = downloadTarget(name, content);
-    downloadFile(target.name, content ?? "", target.mime);
+    const out = await downloadPayload(name, content);
+    downloadFile(out.name, out.content, out.mime);
   };
 
   let body: React.ReactNode;
@@ -709,16 +717,18 @@ function FilePane({
         >
           <FileBarSlotProvider slot={barSlot}>
             <PaneFocusProvider value={focused}>
-              <React.Suspense
-                fallback={<PaneSkeleton kind={kind} mode={mode} />}
-              >
-                {body}
-              </React.Suspense>
+              <SearchablePane paneKey={id} label={name} rootRef={bodyRef}>
+                <React.Suspense
+                  fallback={<PaneSkeleton kind={kind} mode={mode} />}
+                >
+                  {body}
+                </React.Suspense>
+              </SearchablePane>
             </PaneFocusProvider>
           </FileBarSlotProvider>
         </ErrorBoundary>
         {/* Floating Ask AI chrome is left out of Home snapshots. */}
-        <div data-snapshot-skip className="contents">
+        <div data-snapshot-skip data-dual-search-skip className="contents">
           {/* Chats take references themselves; every other editor can send
               selected text to one. */}
           {kind === "chat" ? null : (
@@ -896,6 +906,7 @@ function PaneToolbar({
       ) : null}
 
       <ButtonGroup aria-label="File">
+        {isAppFileName(name) ? null : <RelatedFiles id={id} />}
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -1102,7 +1113,7 @@ function PaneMessage({
   );
 }
 
-/** Start screen: logo, actions, then shortcuts settle in one after another. */
+/** Start screen: logo, actions, search field, then shortcuts settle in one after another. */
 const START_STAGGER: Variants = {
   hidden: {},
   shown: { transition: { staggerChildren: 0.06, delayChildren: 0.02 } },
@@ -1112,6 +1123,69 @@ const START_ITEM: Variants = {
   shown: { opacity: 1, y: 0, transition: enter },
 };
 
+const QUICK_OPEN = GLOBAL_SHORTCUTS.find((s) => s.id === "quick-open")!;
+
+/**
+ * Start-screen search field: quick open's normal file search. The first
+ * key typed hands the text to the palette as is, which finds (or creates)
+ * files by name and opens one on Enter; `:` still gives commands there.
+ * Enter on an empty field opens the palette too.
+ */
+function StartSearch() {
+  const dispatch = useAppDispatch();
+  const keys = useAppSelector((s) =>
+    effectiveKeys(QUICK_OPEN, s.settings.keymap),
+  );
+  const [value, setValue] = React.useState("");
+  const handOff = (text: string) => {
+    setValue("");
+    dispatch(uiActions.quickOpenStarted(text));
+  };
+
+  return (
+    <label className="start-screen__search" data-testid="start-screen-search">
+      <IconSearch aria-hidden className="start-screen__search-icon" />
+      <input
+        type="text"
+        className="start-screen__search-input"
+        data-testid="start-screen-search-input"
+        aria-label="Search files"
+        placeholder="Search files…"
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        onChange={(e) => {
+          const next = e.target.value;
+          // Wait out IME composition; `onCompositionEnd` hands it off.
+          if ((e.nativeEvent as InputEvent).isComposing || !next) {
+            setValue(next);
+          } else {
+            handOff(next);
+          }
+        }}
+        onCompositionEnd={(e) => {
+          if (e.currentTarget.value) handOff(e.currentTarget.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            handOff(value);
+          } else if (e.key === "Escape") {
+            e.currentTarget.blur();
+          }
+        }}
+      />
+      {keys ? (
+        <span aria-hidden className="start-screen__search-keys">
+          {formatChord(keys).map((key) => (
+            <Kbd key={key}>{key}</Kbd>
+          ))}
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
 function StartScreen() {
   const dispatch = useAppDispatch();
   const nodes = useAppSelector((s) => s.fs.nodes);
@@ -1119,22 +1193,21 @@ function StartScreen() {
   const isMac = navigator.platform.toLowerCase().includes("mac");
   const mod = isMac ? "⌘" : "Ctrl";
   const shortcuts: Array<[string[], string, typeof IconSearch]> = [
-    [[mod, "P"], "Quick open a file", IconSearch],
-    [[mod, "S"], "Save the active editor", IconDeviceFloppy],
-    [
-      isMac ? ["⌃", "S"] : ["Ctrl", "Space"],
-      "Show autocomplete in code editors",
-      IconCode,
-    ],
-    [["Enter"], "Rename the selected item (or F2)", IconPencil],
+    [[mod, "P"], "Find a file", IconSearch],
+    [[mod, "S"], "Save", IconDeviceFloppy],
+    [isMac ? ["⌃", "S"] : ["Ctrl", "Space"], "Autocomplete in code", IconCode],
+    [["Enter"], "Rename selected (or F2)", IconPencil],
     [
       [isMac ? "⌘" : "Ctrl", "Click"],
-      "Select several items — Shift-click for a range",
+      "Select multiple (Shift-click for a range)",
       IconSelectAll,
     ],
-    [["Del"], "Delete the selected items", IconTrash],
-    [["↑", "↓", "←", "→"], "Move around the explorer", IconArrowsMove],
+    [["Del"], "Delete selected", IconTrash],
+    [["↑", "↓", "←", "→"], "Navigate the explorer", IconArrowsMove],
   ];
+  const [showKeys, setShowKeys] = React.useState(false);
+  const keysId = React.useId();
+  const reduceMotion = useReducedMotion();
   const create = (nodeType: "file" | "folder") => {
     dispatch(uiActions.sidebarSet(true));
     dispatch(
@@ -1149,7 +1222,7 @@ function StartScreen() {
   return (
     <div
       data-testid="start-screen"
-      className="bg-app-bg flex min-h-0 flex-1 items-center justify-center overflow-auto p-8"
+      className="start-screen flex min-h-0 flex-1 items-center justify-center overflow-auto p-8"
     >
       <m.div
         variants={START_STAGGER}
@@ -1163,12 +1236,12 @@ function StartScreen() {
         >
           <BentoLogo className="mb-1 size-12 drop-shadow-sm" />
           <h1 className="font-display text-app-bright text-[18px] font-semibold tracking-[-0.01em]">
-            Nothing open
+            What&apos;s next?
           </h1>
           <p className={ui.help}>
             {Object.keys(nodes).length > 0
-              ? "Pick a file in the explorer, or start something new."
-              : "Your workspace is empty — start something new."}
+              ? "Choose a file from the explorer, or create a new one."
+              : "Your workspace is empty. Create a file or import some to begin."}
           </p>
         </m.div>
 
@@ -1183,7 +1256,7 @@ function StartScreen() {
             onClick={() => create("file")}
           >
             <IconFilePlus className="size-3.5" />
-            New note
+            New file
           </Button>
           <Button
             type="button"
@@ -1207,36 +1280,79 @@ function StartScreen() {
             }
           >
             <IconUpload className="size-3.5" />
-            Import
+            Import files
           </Button>
         </m.div>
 
-        <m.dl
-          variants={START_ITEM}
-          className="divide-app-border border-app-border bg-app-panel w-full divide-y overflow-hidden rounded-lg border text-left"
-        >
-          {shortcuts.map(([keys, label, Icon]) => (
-            <div
-              key={label}
-              className="flex items-center justify-between gap-4 px-3 py-2"
-            >
-              <dt className="font-description text-app-text flex items-center gap-2 text-[12px]">
-                <Icon aria-hidden className="text-app-dim size-3.5 shrink-0" />
-                {label}
-              </dt>
-              <dd className="flex shrink-0 items-center gap-1">
-                {keys.map((key) => (
-                  <Kbd
-                    key={key}
-                    className="border-app-border-mid bg-app-bg text-app-bright inline-flex h-5 min-w-5 items-center justify-center rounded-sm border px-1.5 font-mono text-[10px]"
-                  >
-                    {key}
-                  </Kbd>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </m.dl>
+        <m.div variants={START_ITEM} className="start-screen__search-row">
+          <StartSearch />
+        </m.div>
+
+        <m.div variants={START_ITEM} className="start-screen__keys">
+          <button
+            type="button"
+            className="start-screen__keys-toggle"
+            aria-expanded={showKeys}
+            aria-controls={keysId}
+            data-testid="start-screen-shortcuts-toggle-button"
+            onClick={() => setShowKeys((v) => !v)}
+          >
+            <IconKeyboard aria-hidden className="start-screen__keys-icon" />
+            Keyboard shortcuts
+            <IconChevronDown
+              aria-hidden
+              className={cn(
+                "start-screen__keys-chevron",
+                showKeys && "start-screen__keys-chevron--open",
+              )}
+            />
+          </button>
+          <AnimatePresence initial={false}>
+            {showKeys ? (
+              <m.div
+                key="keys"
+                id={keysId}
+                data-testid="start-screen-shortcuts-list"
+                className="start-screen__keys-panel"
+                initial={
+                  reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }
+                }
+                animate={
+                  reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }
+                }
+                exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                transition={enter}
+              >
+                <dl className="divide-app-border border-app-border bg-app-panel w-full divide-y overflow-hidden rounded-lg border text-left">
+                  {shortcuts.map(([keys, label, Icon]) => (
+                    <div
+                      key={label}
+                      className="flex items-center justify-between gap-4 px-3 py-2"
+                    >
+                      <dt className="font-description text-app-text flex items-center gap-2 text-[12px]">
+                        <Icon
+                          aria-hidden
+                          className="text-app-dim size-3.5 shrink-0"
+                        />
+                        {label}
+                      </dt>
+                      <dd className="flex shrink-0 items-center gap-1">
+                        {keys.map((key) => (
+                          <Kbd
+                            key={key}
+                            className="border-app-border-mid bg-app-bg text-app-bright inline-flex h-5 min-w-5 items-center justify-center rounded-sm border px-1.5 font-mono text-[10px]"
+                          >
+                            {key}
+                          </Kbd>
+                        ))}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </m.div>
+            ) : null}
+          </AnimatePresence>
+        </m.div>
       </m.div>
     </div>
   );

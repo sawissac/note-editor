@@ -5,31 +5,108 @@
  * notch / side insets
  * (`viewport-fit=cover` in index.html); the status bar fills the bottom one.
  *
+ * The workspace is a set of rounded panels floating on the `app-canvas`
+ * floor, `--app-gap` apart, cornered by the concentric rule in tokens.css:
+ * a panel's children sit flush, so the panel clips them to its own radius.
+ *
  * `app-drawer`: the explorer as an overlay panel on layouts too narrow to
  * dock it (src/App.tsx `ExplorerDrawer`). Imported from `src/index.css`. */
 
 @layer components {
+  /* The no-file start screen draws nothing itself: the artwork sits on
+   * the bare main panel below, so it runs under the (transparent) tab bar. */
+  .start-screen {
+    @apply bg-transparent;
+  }
+  /* Search field: typing hands the text to quick open's file search. */
+  .start-screen__search-row {
+    @apply w-full;
+  }
+  .start-screen__search {
+    @apply border-app-border-mid bg-app-panel hover:border-app-border-accent focus-within:border-app-accent focus-within:ring-app-accent/30 flex h-10 w-full cursor-text items-center gap-2 rounded-lg border px-3 shadow-sm transition-colors duration-(--motion-duration-base) ease-(--motion-ease-standard) focus-within:ring-2;
+  }
+  .start-screen__search-icon {
+    @apply text-app-dim size-4 shrink-0;
+  }
+  .start-screen__search-input {
+    @apply font-description text-app-bright placeholder:text-app-dim min-w-0 flex-1 bg-transparent text-[13px] outline-none;
+  }
+  .start-screen__search-keys {
+    @apply flex shrink-0 items-center gap-0.5;
+  }
+  /* Keyboard shortcuts: a disclosure, closed by default. */
+  .start-screen__keys {
+    @apply flex w-full flex-col items-center gap-2;
+  }
+  .start-screen__keys-toggle {
+    @apply font-description text-app-dim hover:text-app-text focus-visible:ring-app-border-mid inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] transition-colors duration-(--motion-duration-base) ease-(--motion-ease-standard) outline-none focus-visible:ring-2;
+  }
+  .start-screen__keys-icon {
+    @apply size-3.5 shrink-0;
+  }
+  .start-screen__keys-chevron {
+    @apply size-3.5 shrink-0 transition-transform duration-(--motion-duration-base) ease-(--motion-ease-standard);
+  }
+  .start-screen__keys-chevron--open {
+    @apply rotate-180;
+  }
+  /* Clips the list while its height animates. */
+  .start-screen__keys-panel {
+    @apply w-full overflow-hidden;
+  }
+
   /* Pinned to the top of the screen; height comes from `--app-height`,
    * the real visible height that src/lib/viewport-reset.ts re-measures once
    * the iPad keyboard closes. `100dvh` / `bottom: 0` alone kept the
    * keyboard-shrunk size afterwards, leaving a blank strip under the status
    * bar. Falls back to the full window before the script runs. */
   .app-shell {
-    @apply fixed inset-x-0 top-0 flex h-(--app-height,100dvh) flex-col;
+    @apply bg-app-canvas fixed inset-x-0 top-0 flex h-(--app-height,100dvh) flex-col;
     /* No bottom inset here: the status bar paints into the home-indicator
      * strip itself (status-bar.css), so no bare gap shows under it. */
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
       env(safe-area-inset-left);
   }
 
-  /* Holds the workbench and, over it, Home (src/features/home). */
+  /* Holds the workbench and, over it, Home (src/features/home). The gap
+     rims three sides; the status bar below supplies the fourth. */
   .app-shell__stage {
-    @apply relative isolate flex min-h-0 flex-1 flex-col;
+    @apply relative isolate flex min-h-0 flex-1 flex-col px-(--app-gap) pt-(--app-gap);
   }
   /* Scaled as one layer while Home opens / closes (src/App.tsx). */
   .app-shell__workbench {
     @apply flex min-h-0 flex-1 flex-col;
     backface-visibility: hidden;
+  }
+  /* One rounded panel: the explorer or the editor column. Overflow is
+     clipped (isolate keeps Safari clipping composited children too), so
+     the tab bar, explorer header and editors meet its corners without a
+     radius of their own. The border wakes to the mid tone while focus is
+     inside, easing over the base duration: the panel you type into is the
+     one that answers. */
+  .app-shell__panel {
+    @apply border-app-border rounded-panel focus-within:border-app-border-mid isolate flex h-full w-full min-w-0 shrink-0 flex-col overflow-hidden border transition-[border-color] duration-(--motion-duration-base) ease-(--motion-ease-standard);
+  }
+  .app-shell__panel--main {
+    @apply bg-app-bg;
+  }
+  /* Nothing open (selectNothingOpen): theme-matched artwork fills the
+   * whole panel, header strip included — the tab bar goes bare over it. */
+  .app-shell__panel--bare {
+    @apply bg-cover bg-center [--bare-art:url(/cww-light-hd.png)] dark:[--bare-art:url(/cww-hd.png)];
+    background-image: var(--bare-art);
+  }
+
+  /* A resizable panel's flex item (tagged in src/App.tsx). Eased only
+   * while the explorer slides open or shut, so a drag stays 1:1. */
+  .app-shell--sliding .app-shell__slot {
+    @apply transition-[flex-grow] duration-(--motion-duration-slow) ease-(--motion-ease-standard);
+  }
+  /* The docked explorer's slot. Its panel holds the open width while the
+   * slot narrows (useSidebarDock), pinned to the right edge: it slides out
+   * from under the editor, and what overflows to the left is clipped. */
+  .app-shell__dock {
+    @apply flex justify-end;
   }
 
   .app-drawer {
@@ -39,9 +116,27 @@
     @apply absolute inset-0 cursor-default border-0 bg-black/30 p-0;
   }
   .app-drawer__panel {
-    @apply border-app-border bg-app-sidebar absolute inset-y-0 left-0 flex w-[min(22rem,88vw)] flex-col border-r shadow-2xl;
+    @apply border-app-border bg-app-sidebar rounded-r-panel absolute inset-y-0 left-0 flex w-[min(22rem,88vw)] flex-col overflow-hidden border-r shadow-2xl;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
   }
+}
+
+/* ── app-shell × compacto ──────────────────────────────────────────────
+ * Unlayered so it outranks ResizableHandle's own 1px rule and its accent
+ * fills. Between the panels the handle is the gap itself: empty until the
+ * pointer finds it, then a pill grows out of its middle (spring ease, so
+ * it overshoots a hair and settles), stretches further and takes the
+ * accent while dragged or keyboard-focused, and shrinks away on release. */
+.app-shell__handle {
+  @apply before:bg-app-border-mid hover:before:bg-app-dim focus-visible:before:bg-app-accent data-[active]:before:bg-app-accent w-(--app-gap) bg-transparent before:absolute before:top-1/2 before:left-1/2 before:h-6 before:w-[3px] before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:opacity-0 before:transition-[height,opacity,background-color] before:duration-(--motion-duration-base) before:ease-(--motion-ease-spring) hover:before:h-12 hover:before:opacity-100 focus-visible:before:h-16 focus-visible:before:opacity-100 data-[active]:before:h-20 data-[active]:before:opacity-100 motion-reduce:before:transition-opacity;
+}
+/* Explorer shut: the gap closes with it, and nothing is left to grab. */
+.app-shell__handle--collapsed {
+  @apply pointer-events-none w-0;
+}
+/* The gap opens and closes in step with the panels' flex-grow. */
+.app-shell--sliding .app-shell__handle {
+  @apply transition-[width] duration-(--motion-duration-slow) ease-(--motion-ease-standard);
 }

@@ -69,7 +69,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={8}
         className={cn(
-          "z-200 max-h-[60vh] w-72 overflow-y-auto rounded-lg border-2 border-app-border-mid bg-app-panel p-4 text-app-text outline-none",
+          "z-200 max-h-[60vh] w-72 overflow-y-auto rounded-xl border-2 border-app-border-mid bg-app-panel p-4 text-app-text outline-none",
           "data-[state=open]:animate-[compacto-fade-up_0.15s_ease]",
           className,
         )}

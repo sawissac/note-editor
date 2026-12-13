@@ -402,7 +402,7 @@
     @apply size-3 shrink-0;
   }
   .chat-pane__attachment-path {
-    @apply truncate;
+    @apply text-app-dim max-w-full truncate border-0 bg-transparent p-0 text-left hover:text-app-bright hover:underline;
   }
 
   /* ── chat-mention: `@` file autocomplete above the caret (portalled) ── */
@@ -422,7 +422,7 @@
     @apply font-description shrink-0 truncate text-[12px];
   }
   .chat-mention__path {
-    @apply text-app-dim min-w-0 truncate font-mono text-[10px];
+    @apply text-app-dim ml-auto min-w-0 truncate text-right font-mono text-[10px];
   }
   .chat-mention__empty {
     @apply font-description text-app-dim m-0 px-2 py-1.5 text-[12px];
@@ -430,6 +430,17 @@
 }
 
 @layer components {
+  @keyframes chat-context-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   /* ── Selections sent here with "Ask AI", waiting on the next message ── */
   .chat-pane__references {
     @apply m-0 mx-auto flex w-full max-w-3xl list-none flex-wrap gap-1 px-2 pt-1.5 pb-1;
@@ -439,6 +450,36 @@
   }
   .chat-pane__reference-remove {
     @apply text-app-dim hover:text-app-error flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 pointer-coarse:size-8;
+  }
+  .chat-pane__context {
+    @apply flex w-full animate-[chat-context-in_var(--motion-duration-base)_var(--motion-ease-standard)_both];
+  }
+  .chat-pane__context-icon {
+    @apply text-app-dim size-3 shrink-0;
+  }
+  .chat-pane__context-list {
+    @apply m-0 flex max-w-full list-none flex-row flex-wrap gap-1.5 p-0;
+  }
+  .chat-pane__context-item {
+    @apply border-app-border-mid bg-app-bg text-app-text flex max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[10px];
+  }
+  .chat-pane__context-name {
+    @apply max-w-40 truncate font-mono;
+  }
+  .chat-pane__context-path {
+    @apply text-app-dim ml-auto max-w-32 truncate text-right font-mono text-[9px];
+  }
+  .chat-pane__context-remove {
+    @apply text-app-dim hover:text-app-error flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-colors duration-150 motion-reduce:transition-none;
+  }
+  .chat-pane__context-remove-icon {
+    @apply size-3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-pane__context {
+    animation: none;
   }
 }
 

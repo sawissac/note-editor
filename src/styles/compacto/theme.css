@@ -5,10 +5,15 @@
  * documentElement at boot (applyAppTheme) is what the utilities resolve to. */
 
 @theme inline {
+  /* Steps of the concentric scale (tokens.css): each one is the step above
+     minus the padding that usually separates them. */
+  --radius-xs: calc(var(--radius) - 6px);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* Shell panels (explorer, editor, home): the frame's curve minus the gap. */
+  --radius-panel: calc(var(--radius) + 4px);
 
   /* The app-* namespace -> Tailwind utilities (bg-app-panel, text-app-dim,
      border-app-border-accent, ...). This is the ONLY color vocabulary the
@@ -16,6 +21,7 @@
   --color-app-bg: var(--app-bg);
   --color-app-panel: var(--app-panel);
   --color-app-sidebar: var(--app-sidebar);
+  --color-app-canvas: var(--app-canvas);
   --color-app-hover: var(--app-hover);
   --color-app-selected: var(--app-selected);
   --color-app-border: var(--app-border);

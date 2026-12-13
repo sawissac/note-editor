@@ -45,41 +45,64 @@ export async function readConvertInput(
   };
 }
 
+/** How one conversion ended: the copy's id, or why it failed. */
+export type ConvertOutcome =
+  { ok: true; id: string } | { ok: false; message: string };
+
 /**
  * Converts the file `nodeId` to `target` and adds the copy next to it
- * (opened); the source is never changed. `ready` is output a check already
- * made. A failure lands in the explorer footer notice.
+ * (opened unless `open` is false); the source is never changed. `ready` is
+ * output a check already made. A failure lands in the explorer footer
+ * notice unless `notice` is false (the convert dialog shows its own).
  */
 export function convertNode(
   nodeId: string,
   target: ConvertTarget,
   ready?: FileContent,
-): AppThunk<Promise<void>> {
+  { open = true, notice = true }: { open?: boolean; notice?: boolean } = {},
+): AppThunk<Promise<ConvertOutcome>> {
   return async (dispatch, getState) => {
     const node = getState().fs.nodes[nodeId];
-    if (!node) return;
+    if (!node) return { ok: false, message: "The file is gone." };
     try {
-      let output = ready;
-      if (output === undefined) {
-        const [{ convertFile }, input] = await Promise.all([
-          import("@/lib/data-convert"),
-          readConvertInput(getState, node),
-        ]);
-        output = await convertFile(input, target.id);
-      }
-      await dispatch(
-        createSiblingFile(node.id, convertedName(node.name, target.id), output),
-      );
-      dispatch(uiActions.explorerNoticeSet(null));
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      dispatch(
-        uiActions.explorerNoticeSet(
-          `Could not convert ${node.name} to ${target.label}: ${reason}`,
+      const output = ready ?? (await convertOutput(getState, node, target));
+      const copy = await dispatch(
+        createSiblingFile(
+          node.id,
+          convertedName(node.name, target.id),
+          output,
+          { open },
         ),
       );
+      if (notice) dispatch(uiActions.explorerNoticeSet(null));
+      return copy
+        ? { ok: true, id: copy.id }
+        : { ok: false, message: "The file is gone." };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      if (notice) {
+        dispatch(
+          uiActions.explorerNoticeSet(
+            `Could not convert ${node.name} to ${target.label}: ${reason}`,
+          ),
+        );
+      }
+      return { ok: false, message: reason };
     }
   };
+}
+
+/** Runs the conversion of `node` to `target` (loads the converters). */
+export async function convertOutput(
+  getState: () => RootState,
+  node: FsNode,
+  target: ConvertTarget,
+): Promise<FileContent> {
+  const [{ convertFile }, input] = await Promise.all([
+    import("@/lib/data-convert"),
+    readConvertInput(getState, node),
+  ]);
+  return convertFile(input, target.id);
 }
 
 /**

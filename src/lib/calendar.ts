@@ -16,6 +16,10 @@
  * Timed events use `YYYY-MM-DDTHH:mm` with an exclusive end; all-day events use
  * `YYYY-MM-DD` with an inclusive end (the last day they cover).
  */
+import {
+  parseFileAttachments,
+  type FileAttachment,
+} from "@/lib/file-attachments";
 
 export const EVENT_COLORS = [
   "red",
@@ -50,6 +54,8 @@ export interface CalendarEvent {
   color: EventColor;
   location?: string;
   notes?: string;
+  /** Workspace files attached to this event. */
+  attachments?: FileAttachment[];
 }
 
 export interface CalendarDoc {
@@ -81,6 +87,7 @@ export function parseCalendar(text: string): CalendarDoc {
       : DATE_TIME_RE.test(start) && DATE_TIME_RE.test(end);
     if (!valid) continue;
     if (end < start) end = start;
+    const attachments = parseFileAttachments(e.attachments);
     events.push({
       id: typeof e.id === "string" && e.id ? e.id : newId(),
       title: typeof e.title === "string" ? e.title : "",
@@ -93,6 +100,7 @@ export function parseCalendar(text: string): CalendarDoc {
       location:
         typeof e.location === "string" && e.location ? e.location : undefined,
       notes: typeof e.notes === "string" && e.notes ? e.notes : undefined,
+      ...(attachments ? { attachments } : {}),
     });
   }
   return { version: 1, events: sortEvents(events) };

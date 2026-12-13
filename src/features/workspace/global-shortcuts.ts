@@ -33,6 +33,17 @@ export const GLOBAL_COMMANDS: Record<
     dispatch(uiActions.quickOpenStarted("#"));
     return true;
   },
+  // Needs a file on screen; otherwise the browser's own find runs.
+  find: (dispatch, state) => {
+    if (!state.tabs.activeId || state.ui.homeOpen) return false;
+    dispatch(uiActions.findOpened({ replace: false }));
+    return true;
+  },
+  "find-replace": (dispatch, state) => {
+    if (!state.tabs.activeId || state.ui.homeOpen) return false;
+    dispatch(uiActions.findOpened({ replace: true }));
+    return true;
+  },
   "explorer-search": (dispatch, state) => {
     if (!selectHasNodes(state)) return false;
     dispatch(uiActions.explorerSearchFocused());

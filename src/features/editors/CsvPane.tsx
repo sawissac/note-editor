@@ -55,7 +55,7 @@ export default function CsvPane({
   }, []);
 
   if (mode === "view") {
-    return <CsvTable name={name} text={text} isDark={isDark} />;
+    return <CsvTable id={id} name={name} text={text} isDark={isDark} />;
   }
   return (
     <LazyCodeEditor
@@ -82,10 +82,12 @@ export default function CsvPane({
  * the plain grid shows it instead, so the table never goes blank.
  */
 function CsvTable({
+  id,
   name,
   text,
   isDark,
 }: {
+  id: string;
   name: string;
   text: string;
   isDark: boolean;
@@ -124,6 +126,7 @@ function CsvTable({
         className="h-full"
         src={url}
         fileName={name.replace(/\.csv$/i, ".xlsx")}
+        persistenceKey={`csv:${id}`}
         isDark={dark}
         onIsDarkChange={setDark}
         showUpload={false}

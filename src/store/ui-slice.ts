@@ -11,6 +11,8 @@ export type ChatReference = {
   chatId: string;
   /** Where it came from, e.g. `notes/plan.md (lines 3–8)`. */
   path: string;
+  /** Source workspace id, when the reference came from a file selection. */
+  fileId?: string;
   content: string;
 };
 
@@ -23,13 +25,39 @@ export type ExplorerSearch = {
   mode: ExplorerSearchMode;
   /** File kinds to keep (`FileKind` values); empty = every kind. */
   kinds: string[];
+  /** Tag ids a file must carry (all of them); empty = no tag filter. */
+  tags: string[];
 };
 
 export const initialExplorerSearch: ExplorerSearch = {
   query: "",
   mode: "name",
   kinds: [],
+  tags: [],
 };
+
+/** Sections of the Workspace hub dialog (`WorkspaceHub`). */
+export type HubSection =
+  | "dashboard"
+  | "smart"
+  | "tags"
+  | "searches"
+  | "links"
+  | "broken"
+  | "duplicates"
+  | "diagnostics"
+  | "convert"
+  | "templates";
+
+/**
+ * A jump into a file after it opens: the dual search bar is seeded with
+ * `text` and lands on the `index`-th match (0-based, case-insensitive) in
+ * the pane showing `fileId`.
+ */
+export type FindSeed = { fileId: string; text: string; index: number };
+
+/** The convert dialog: files to convert, and a target picked up front. */
+export type ConvertRequest = { ids: string[]; targetId?: string };
 
 /** How Home shows the workspace; saved with it, so a reload keeps it. */
 export type HomeViewPrefs = {
@@ -104,6 +132,29 @@ export type UiState = {
   /** The keyboard shortcuts cheat sheet. */
   shortcutsOpen: boolean;
   /**
+   * The dual search bar (find & replace across the panes on screen).
+   * `seq` counts open requests, so ⌘F while it is open re-focuses it.
+   */
+  find: {
+    open: boolean;
+    replace: boolean;
+    seq: number;
+    /** Set by a search-result jump; the bar consumes it on open. */
+    seed: FindSeed | null;
+  };
+  /** The Workspace hub dialog: its open section, or null = closed. */
+  hubSection: HubSection | null;
+  /** Item the open hub section should show first (a smart folder id, …). */
+  hubFocus: string | null;
+  /** Rows waiting in the bulk rename dialog; empty = closed. */
+  bulkRenameIds: string[];
+  /** Rows waiting in the "Move to…" dialog; empty = closed. */
+  moveIds: string[];
+  /** Rows whose tags the tag dialog edits; empty = closed. */
+  tagTargetIds: string[];
+  /** The convert (preview / batch) dialog; null = closed. */
+  convertRequest: ConvertRequest | null;
+  /**
    * Home mode: the workbench (explorer + editors) steps back and a grid of
    * file snapshots takes its place. Saved with the workspace, so a reload
    * comes back to Home.
@@ -142,6 +193,13 @@ export const initialUiState: UiState = {
   trashOpen: false,
   historyFileId: null,
   shortcutsOpen: false,
+  find: { open: false, replace: false, seq: 0, seed: null },
+  hubSection: null,
+  hubFocus: null,
+  bulkRenameIds: [],
+  moveIds: [],
+  tagTargetIds: [],
+  convertRequest: null,
   homeOpen: false,
   homeView: initialHomeView,
   workbenchMode: "explorer",
@@ -195,6 +253,7 @@ const uiSlice = createSlice({
     explorerSearchCleared(state) {
       state.explorerSearch.query = "";
       state.explorerSearch.kinds = [];
+      state.explorerSearch.tags = [];
     },
     /** Shows the sidebar and asks its search field to take focus. */
     explorerSearchFocused(state) {
@@ -249,6 +308,65 @@ const uiSlice = createSlice({
     },
     shortcutsOpenSet(state, action: PayloadAction<boolean>) {
       state.shortcutsOpen = action.payload;
+    },
+    findOpened(state, action: PayloadAction<{ replace: boolean }>) {
+      state.find = {
+        open: true,
+        // ⌘F on an open bar keeps the replace row the user opened.
+        replace:
+          action.payload.replace || (state.find.open && state.find.replace),
+        seq: state.find.seq + 1,
+        seed: null,
+      };
+    },
+    /** Opens the bar seeded to jump to a match (see {@link FindSeed}). */
+    findSeeded(state, action: PayloadAction<FindSeed>) {
+      state.find = {
+        open: true,
+        replace: state.find.open && state.find.replace,
+        seq: state.find.seq + 1,
+        seed: action.payload,
+      };
+    },
+    findSeedHandled(state) {
+      state.find.seed = null;
+    },
+    /** Opens the Workspace hub at `section` (null closes it). */
+    hubOpened(
+      state,
+      action: PayloadAction<
+        HubSection | { section: HubSection; focus: string | null } | null
+      >,
+    ) {
+      const p = action.payload;
+      if (p === null) {
+        state.hubSection = null;
+        state.hubFocus = null;
+      } else if (typeof p === "string") {
+        state.hubSection = p;
+        state.hubFocus = null;
+      } else {
+        state.hubSection = p.section;
+        state.hubFocus = p.focus;
+      }
+    },
+    bulkRenameRequested(state, action: PayloadAction<string[]>) {
+      state.bulkRenameIds = action.payload;
+    },
+    moveRequested(state, action: PayloadAction<string[]>) {
+      state.moveIds = action.payload;
+    },
+    tagEditRequested(state, action: PayloadAction<string[]>) {
+      state.tagTargetIds = action.payload;
+    },
+    convertRequested(state, action: PayloadAction<ConvertRequest | null>) {
+      state.convertRequest = action.payload;
+    },
+    findReplaceSet(state, action: PayloadAction<boolean>) {
+      state.find.replace = action.payload;
+    },
+    findClosed(state) {
+      state.find.open = false;
     },
     homeToggled(state) {
       state.homeOpen = !state.homeOpen;

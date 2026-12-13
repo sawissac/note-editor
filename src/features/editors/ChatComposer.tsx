@@ -78,8 +78,8 @@ const mentionPlugin = realmPlugin<{
   },
 });
 
-/** Replaces the `@query` before the caret with `@path ` (keeps the caret after it). */
-function insertMention(editor: LexicalEditor, path: string) {
+/** Removes the chosen `@query` token; existing surrounding spaces stay put. */
+function insertMention(editor: LexicalEditor) {
   editor.update(() => {
     const sel = $getSelection();
     if (!$isRangeSelection(sel)) return;
@@ -91,12 +91,7 @@ function insertMention(editor: LexicalEditor, path: string) {
       .slice(0, offset)
       .match(/@[^\s@]*$/);
     if (!match) return;
-    node.spliceText(
-      offset - match[0].length,
-      match[0].length,
-      `@${path} `,
-      true,
-    );
+    node.spliceText(offset - match[0].length, match[0].length, "", true);
   });
 }
 
@@ -131,6 +126,7 @@ const CODE_LANGUAGES = {
 export type ChatComposerHandle = {
   clear: () => void;
   focus: () => void;
+  removeMention: (path: string) => void;
 };
 
 /**
@@ -145,6 +141,7 @@ export function ChatComposer({
   autoFocus,
   placeholder,
   mentionFiles = [],
+  onMention,
   showToolbar = true,
   onChange,
   onSubmit,
@@ -154,8 +151,10 @@ export function ChatComposer({
   disabled: boolean;
   autoFocus: boolean;
   placeholder: string;
-  /** Files offered when the user types `@` (`.md` / `.txt`). */
+  /** Text files offered when the user types `@`. */
   mentionFiles?: MentionFile[];
+  /** A file chosen from the `@` menu; it is attached as context. */
+  onMention: (file: MentionFile) => void;
   /** Formatting toolbar under the text. Hidden, Markdown shortcuts still work. */
   showToolbar?: boolean;
   onChange: (markdown: string) => void;
@@ -163,6 +162,8 @@ export function ChatComposer({
   onSubmit?: () => void;
 }) {
   const editorRef = React.useRef<MDXEditorMethods>(null);
+  const onChangeRef = React.useRef(onChange);
+  onChangeRef.current = onChange;
   const [empty, setEmpty] = React.useState(true);
 
   // ── @-mention autocomplete ──
@@ -183,7 +184,8 @@ export function ChatComposer({
   const open = mention !== null;
 
   const choose = (file: MentionFile) => {
-    if (lexicalRef.current) insertMention(lexicalRef.current, file.path);
+    if (lexicalRef.current) insertMention(lexicalRef.current);
+    onMention(file);
     setMention(null);
   };
 
@@ -227,6 +229,24 @@ export function ChatComposer({
         setEmpty(true);
       },
       focus: () => editorRef.current?.focus(),
+      removeMention: (path) => {
+        const editor = editorRef.current;
+        if (!editor) return;
+        const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const next = editor
+          .getMarkdown()
+          .replace(
+            new RegExp(
+              `(^|\\s)@${escaped}(?=\\s|$|&#x20;|&#32;)(?:&#x20;|&#32;)?`,
+              "g",
+            ),
+            "$1",
+          )
+          .replace(/[ \t]{2,}/g, " ");
+        editor.setMarkdown(next);
+        setEmpty(!next.trim());
+        onChangeRef.current(next);
+      },
     }),
     [],
   );
@@ -363,8 +383,8 @@ export function ChatComposer({
               ) : (
                 <p className="chat-mention__empty">
                   {mentionFiles.length
-                    ? "No .md or .txt file matches"
-                    : "No .md or .txt files in the workspace"}
+                    ? "No text file matches"
+                    : "No text files in the workspace"}
                 </p>
               )}
             </div>,

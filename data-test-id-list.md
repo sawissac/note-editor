@@ -23,6 +23,13 @@
 ## MarkdownPane (EditorArea)
 - `markdown-skeleton` — MarkdownSkeleton / loading placeholder until the rich editor is ready
 
+## StartScreen (EditorArea, nothing open)
+- `start-screen` — the start screen
+- `start-screen-search` — the file search field above the shortcuts toggle
+- `start-screen-search-input` — its text box; typing hands the text to quick open's file search
+- `start-screen-shortcuts-toggle-button` — shows / hides the keyboard shortcuts (closed by default)
+- `start-screen-shortcuts-list` — the shortcuts list, while shown
+
 ## Loading skeletons
 - `pane-skeleton` — PaneSkeleton / per-kind placeholder while a file is read or its pane chunk loads
 - `code-skeleton` — CodeSkeleton / placeholder while Monaco downloads and boots
@@ -75,9 +82,31 @@
 - `calendar-pane-today-button` — CalendarPane / Today
 - `calendar-pane-next-button` — CalendarPane / next period
 - `calendar-pane-new-button` — CalendarPane / new event
+- `calendar-pane-import-button` — CalendarPane / Import (file bar, opens CalendarImportDialog)
 - `calendar-pane-ics-button` — CalendarPane / download .ics (file bar)
 - `calendar-pane-error-message` — CalendarPane / invalid file message
 - `calendar-pane-reset-button` — CalendarPane / "Start an empty calendar"
+
+## CalendarImportDialog (CalendarPane)
+- `calendar-import-dialog` — CalendarImportDialog / dialog root
+- `calendar-import-dialog-header` — CalendarImportDialog / title bar
+- `calendar-import-dialog-header-close-button` — CalendarImportDialog / close X
+- `calendar-import-dialog-dropzone` — CalendarImportDialog / file dropzone
+- `calendar-import-dialog-dropzone-input` — CalendarImportDialog / hidden file input
+- `calendar-import-dialog-paste-input` — CalendarImportDialog / paste JSON or .ics textarea
+- `calendar-import-dialog-status-message` — CalendarImportDialog / parse summary line
+- `calendar-import-dialog-error-message` — CalendarImportDialog / parse or file error
+- `calendar-import-dialog-mode-merge-button` — CalendarImportDialog / "Add to calendar" mode
+- `calendar-import-dialog-mode-replace-button` — CalendarImportDialog / "Replace all events" mode
+- `calendar-import-dialog-color-file-button` — CalendarImportDialog / "As in file" colour
+- `calendar-import-dialog-color-<color>-button` — CalendarImportDialog / colour swatch
+- `calendar-import-dialog-ai-trigger` — CalendarImportDialog / "Generate with AI" toggle
+- `calendar-import-dialog-ai-chip-<id>-button` — CalendarImportDialog / quick request chip (holidays, school, observances)
+- `calendar-import-dialog-ai-request-input` — CalendarImportDialog / "What should it make?" field
+- `calendar-import-dialog-ai-prompt-output` — CalendarImportDialog / generated prompt (read-only)
+- `calendar-import-dialog-copy-button` — CalendarImportDialog / Copy prompt
+- `calendar-import-dialog-cancel-button` — CalendarImportDialog / Cancel
+- `calendar-import-dialog-import-button` — CalendarImportDialog / Import N events
 
 ## MonthView (CalendarPane)
 - `calendar-month-view` — MonthView / root
@@ -111,6 +140,10 @@
 - `calendar-event-editor-end-time-input` — EventEditor / end time
 - `calendar-event-editor-color-<color>-button` — EventEditor / colour swatch
 - `calendar-event-editor-notes-input` — EventEditor / notes
+- `calendar-event-editor-attachments` / `-add-attachment-button` — EventEditor / attached files and file picker trigger
+- `calendar-event-editor-attachment-<fileId>-open-button` / `-remove-button` — EventEditor / open or remove one attachment
+- `calendar-event-editor-attachment-picker-dialog` / `-attachment-picker-search-input` — EventEditor / select any workspace file
+- `calendar-event-editor-attachment-picker-option-<fileId>-button` / `-attachment-picker-empty-message` — EventEditor / choose a file or show no matches
 - `calendar-event-editor-delete-button` — EventEditor / delete
 
 ## DataPane (.json / .yaml / .toml)
@@ -209,6 +242,7 @@
 - `canvas-pane-width-{s|m|l}-button` — CanvasPane / stroke width
 - `canvas-pane-fill-{none|tint}-button` — CanvasPane / fill (boxes)
 - `canvas-pane-front-button` / `canvas-pane-back-button` — CanvasPane / bring to front, send to back (selection)
+- `canvas-pane-open-image-source-button` — CanvasPane / open the source image for a placed image
 - `canvas-pane-duplicate-button` / `canvas-pane-delete-button` — CanvasPane / duplicate, delete (selection)
 - `canvas-pane-text-input` — CanvasPane / text being typed
 - `canvas-pane-error-message` — CanvasPane / invalid file message
@@ -245,6 +279,10 @@
 - `kanban-card-editor` — CardEditor / popover content
 - `kanban-card-editor-title-input` — CardEditor / title
 - `kanban-card-editor-notes-input` — CardEditor / notes
+- `kanban-card-editor-attachments` / `-add-attachment-button` — CardEditor / attached files and file picker trigger
+- `kanban-card-editor-attachment-<fileId>-open-button` / `-remove-button` — CardEditor / open or remove one attachment
+- `kanban-card-editor-attachment-picker-dialog` / `-attachment-picker-search-input` — CardEditor / select any workspace file
+- `kanban-card-editor-attachment-picker-option-<fileId>-button` / `-attachment-picker-empty-message` — CardEditor / choose a file or show no matches
 - `kanban-card-editor-initial-input` — CardDateField / initial date
 - `kanban-card-editor-start-input` — CardDateField / start date
 - `kanban-card-editor-end-input` — CardDateField / end date
@@ -296,6 +334,10 @@
 ## StatusBar
 - `status-bar` — StatusBar / root
 - `status-bar-quick-open-button` — StatusBar / "Go to file" (quick open)
+- `status-bar-folder` — StatusBar / folder of the open file (hidden below `md`)
+- `status-bar-save-state` — StatusBar / Saved · Saving… · Not saved, for the open file
+- `status-bar-workspace-count` — StatusBar / file and folder counts, while nothing is open
+- `status-bar-selected` — StatusBar / item selected in the explorer, while nothing is open
 
 ## PaneToolbar (EditorArea)
 - `pane-download-button` — PaneToolbar / download the active file
@@ -311,6 +353,20 @@
 - `explorer-sort-{key}-item` — Explorer header sort dropdown / sort every folder; `{key}`: `name`, `name-desc`, `modified`, `created`, `type`
 - `node-menu-sort-trigger` — NodeMenu / "Sort contents by" (folder) or "Sort folder by" (file) submenu trigger
 - `node-menu-sort-{key}-item` — NodeMenu sort submenu / sort that folder's direct contents; same `{key}` values
+
+## Explorer header "More" menu (narrow sidebar)
+Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item exists only once its action has left the row.
+- `explorer-more-button` — Explorer header / "More actions" dropdown trigger
+- `explorer-more-new-folder-item` — More menu / new folder (narrowest)
+- `explorer-more-import-item` — More menu / import files from the computer
+- `explorer-more-hub-item` — More menu / open the workspace hub
+- `explorer-more-export-pdf-item` — More menu / export files as one PDF
+- `explorer-more-backup-item` — More menu / export workspace backup
+- `explorer-more-restore-item` — More menu / import workspace backup
+- `explorer-more-expand-item` — More menu / expand all folders
+- `explorer-more-collapse-item` — More menu / collapse all folders
+- `explorer-more-sort-item` — More menu / "Sort all folders by" submenu trigger
+- `explorer-more-sort-{key}-item` — More menu sort submenu / sort every folder; same `{key}` values
 
 ## DiffPane (.diff)
 - `diff-pane-picker` — DiffPane / file picker card (shown until two files are chosen)
@@ -351,6 +407,12 @@
 - `quick-open-content-hint-message` — QuickOpen / `#` mode hint before typing
 - `quick-open-busy-message` — QuickOpen / "Searching…" status
 - `quick-open-help-item-<mode>` — QuickOpen / mode row (`?` mode)
+- `quick-open-create-usage-message` — QuickOpen / `:create` syntax line
+- `quick-open-cmd-usage-message` — QuickOpen / `:cmd` syntax line
+- `quick-open-cmd-run-item` — QuickOpen / `:cmd` "Run N commands" row
+- `quick-open-cmd-step-item-<index>` — QuickOpen / `:cmd` one step and what it will do
+- `quick-open-cmd-step-item-<index>-error-message` — QuickOpen / `:cmd` why that step can't run
+- `quick-open-create-open-item-<id>` — QuickOpen / `:create` name already taken: open that file
 - `quick-open-link-usage-message` — QuickOpen / `:link` syntax line
 - `quick-open-link-source-error-message` — QuickOpen / `:link` source can't be used
 - `quick-open-link-file-item-<id>` — QuickOpen / `:link` existing-file completion (source or target)
@@ -358,8 +420,8 @@
 - `quick-open-link-error-item-<index>` — QuickOpen / `:link` target problem row
 - `quick-open-link-create-item` — QuickOpen / `:link` "Create link" row
 - `quick-open-empty-message` — QuickOpen / animated empty state of the current mode
-- `quick-open-empty-link-button` / `quick-open-empty-math-button` / `quick-open-empty-timer-button` / `quick-open-empty-ask-button` / `quick-open-empty-help-button` — QuickOpen / `:` mode empty state: try `:link`, `:math`, `:timer`, `:ask`, `?`
-- `quick-open-<command>-token` — QuickOpen / command chip at the start of the search field (`math`, `link`, `convert`, `theme`, `timer`, `random`, `ask`)
+- `quick-open-empty-create-button` / `quick-open-empty-link-button` / `quick-open-empty-cmd-button` / `quick-open-empty-math-button` / `quick-open-empty-timer-button` / `quick-open-empty-ask-button` / `quick-open-empty-help-button` — QuickOpen / `:` mode empty state: try `:create`, `:link`, `:cmd`, `:math`, `:timer`, `:ask`, `?`
+- `quick-open-<command>-token` — QuickOpen / command chip at the start of the search field (`cmd`, `create`, `math`, `link`, `convert`, `theme`, `timer`, `random`, `ask`)
 - `quick-open-convert-usage-message` — QuickOpenTools / `:convert` syntax line
 - `quick-open-convert-no-file-message` / `quick-open-convert-no-targets-message` — QuickOpenTools / `:convert` with no active file / a file with no conversions
 - `quick-open-convert-item-<target-id>` — QuickOpenTools / `:convert` target row (`yml`, `csv`, `pdf`, `img-png`, …)
@@ -457,8 +519,12 @@
 - `<prefix>-quick-<slug>-button` / `<prefix>-prompt-<fileId>-<name>-button` / `<prefix>-prompt-<fileId>-<name>-edit-button` / `<prefix>-prompt-new-button` — PromptChips / built-in quick question (only while no `.prompt` entries exist), workspace prompt chip (sends the prompt), its edit pencil, and "+" for a new one (prefix `ask-ai-panel`, `chat-pane`)
 - `chat-setup-temperature-input` — ChatSetup / temperature
 - `chat-pane-clear-button` — ChatPane / file-bar clear action
+- `chat-pane-context` — ChatPane / compact live context chips for `@` file references
+- `chat-pane-context-<fileId>-remove-button` — ChatPane / remove a referenced file from the draft context
 - `chat-pane-message-list` — ChatPane / messages
 - `chat-pane-message-<id>-item` — ChatPane / message
+- `chat-pane-message-<id>-attachments` / `-sources` — ChatPane / file context on a user message and linked sources on the answer
+- `chat-pane-message-<id>-source-<index>-button` — ChatPane / open a source file from an answer
 - `chat-pane-message-<id>-copy-button` / `-regenerate-button` / `-delete-button` — ChatPane / message actions
 - `chat-pane-no-key-message` / `chat-pane-create-key-button` — ChatPane / no API key state
 - `chat-pane-empty-message` / `chat-pane-parse-error-message` — ChatPane / status text
@@ -502,6 +568,8 @@
 - `image-pane-zoom-out-button` / `image-pane-zoom-button` / `image-pane-zoom-in-button` — ImagePane / zoom (file bar; middle toggles Fit ⇄ 100%)
 - `image-pane-replace-button` — ImagePane / import a different image (file bar)
 - `image-pane-copy-button` — ImagePane / copy edited image as PNG (file bar)
+- `image-pane-send-to-board-button` — ImagePane / open the board handoff menu
+- `image-pane-send-canvas-item` / `image-pane-send-moodboard-item` — ImagePane / create a canvas or moodboard with the edited image and a source link
 - `image-pane-save-button` — ImagePane / save edits (file bar)
 - `image-pane-preview-content` — ImagePane / image frame (click copies the pixel colour)
 - `image-pane-status` — ImagePane / status line
@@ -526,7 +594,7 @@
 - `node-menu-convert-{id}` — ConvertMenu / "Convert to" submenu trigger for file `{id}`
 - `node-menu-convert-{target}-item` — ConvertMenu / one target: `json`, `yml`, `yaml`, `toml`, `env`, `csv`, `md`, `txt`, `pdf`, `img-{format}` (e.g. `img-png`)
 - `node-menu-convert-problem-message` — ConvertMenu / why a target is unavailable
-- `explorer-notice-dismiss-button` also shows a failed conversion (Explorer footer)
+Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer footer)
 
 ## BookmarkPane
 - `bookmark-pane` — BookmarkPane / root (paste or drop a link to save it, `/` focuses search)
@@ -663,8 +731,7 @@
 - `logger-pane-watch-search-input` — LoggerPane / picker search
 - `logger-pane-watch-option-<fileId>` — LoggerPane / picker option
 - `logger-pane-<files|tabs|edits|workspace>-switch` — LoggerPane / "What to log" category switch
-- `logger-pane-open-log-button` — LoggerPane / "Open x.log"
-- `logger-pane-recent-list` — LoggerPane / last 15 lines of the log
+- `logger-pane-open-log-button` — LoggerPane file bar / "Open x.log"
 ## MathPane (.math)
 - `math-pane` — MathPane / root
 - `math-pane-source-input` — MathPane / expression textarea
@@ -872,6 +939,7 @@
 - `moodboard-pane-workspace-image-select` — MoodboardPane / add an `.img` from the workspace
 - `moodboard-pane-caption-input` — MoodboardPane / selected picture's caption
 - `moodboard-pane-image-colors-button` — MoodboardPane / pull the selected picture's colours
+- `moodboard-pane-image-source-button` — MoodboardPane / open the source image for a placed image
 - `moodboard-pane-color-*` (ColorField parts) / `moodboard-pane-color-copy-button` / `moodboard-pane-color-name-input` — MoodboardPane / selected swatch
 - `moodboard-pane-style-<word|quote|note>-button` / `moodboard-pane-text-input` — MoodboardPane / selected text tile
 - `moodboard-pane-link-url-input` / `-link-title-input` / `-link-open-button` / `-link-preview-button` — MoodboardPane / selected link
@@ -880,3 +948,359 @@
 - `moodboard-pane-rounded-switch` / `moodboard-pane-captions-switch` / `moodboard-pane-balance-button` — MoodboardPane / layout options
 - `moodboard-pane-palette-list` / `moodboard-pane-palette-<hex>-button` — MoodboardPane / board swatches, copy one
 - `moodboard-pane-pull-colors-button` / `moodboard-pane-save-palette-button` — MoodboardPane / pull colours from pictures, save as `.color`
+
+## DualSearchBar (EditorArea, ⌘F)
+- `dual-search-bar` — DualSearchBar / the floating find & replace bar
+- `dual-search-find-input` / `dual-search-replace-input` — DualSearchBar / find text, replacement text
+- `dual-search-case-button` / `dual-search-word-button` / `dual-search-regex-button` — DualSearchBar / match case, whole word, regular expression toggles
+- `dual-search-count` — DualSearchBar / "2 of 5", "No results" or "Invalid pattern"
+- `dual-search-prev-button` / `dual-search-next-button` / `dual-search-close-button` — DualSearchBar / step through matches, close
+- `dual-search-replace-toggle-button` — DualSearchBar / show or hide the replace row
+- `dual-search-replace-button` / `dual-search-replace-all-button` — DualSearchBar / replace the current match, replace every match in every included pane
+- `dual-search-pane-<index>-button` — DualSearchBar / per-pane match count (0 = first pane on screen); press to leave the pane out of the search
+
+## ExplorerSearch (saved searches, tag filter)
+- `explorer-search-options-tag-list` — ExplorerSearch / "Tagged" checkbox list
+- `explorer-search-options-tag-<tagId>-item` — ExplorerSearch / one tag filter checkbox
+- `explorer-search-options-save-item` — ExplorerSearch / "Save this search" item
+- `explorer-search-options-saved-list` — ExplorerSearch / saved searches list
+- `explorer-search-options-saved-<id>-item` — ExplorerSearch / one saved search (applies it)
+- `explorer-search-options-manage-saved-item` — ExplorerSearch / "Manage saved searches…" (opens hub)
+
+## SavedSearchesSection (Workspace hub)
+- `saved-searches-section-empty-message` — SavedSearchesSection / empty state
+- `saved-searches-section-list` — SavedSearchesSection / list
+- `saved-searches-section-row-<id>` — SavedSearchesSection / one saved search row
+- `saved-searches-section-name-<id>-button` — SavedSearchesSection / name (runs it)
+- `saved-searches-section-rename-<id>-input` — SavedSearchesSection / inline rename field
+- `saved-searches-section-count-<id>-message` — SavedSearchesSection / live match count (name searches)
+- `saved-searches-section-run-<id>-button` — SavedSearchesSection / run button
+- `saved-searches-section-rename-<id>-button` — SavedSearchesSection / rename button
+- `saved-searches-section-delete-<id>-button` — SavedSearchesSection / delete button
+
+## HubFileList (workspace hub shared list; `<base>` = caller's testId)
+- `<base>-list` — HubFileList / list root
+- `<base>-row-<id>` — HubFileList / file row
+- `<base>-open-<id>-button` — HubFileList / open file button
+- `<base>-reveal-<id>-button` — HubFileList / reveal in explorer button
+- `<base>-more-button` — HubFileList / "Show more" button
+- `<base>-empty-message` — HubFileList / empty list message
+
+## HubStat
+- `dashboard-section-stat-files` — HubStat / file count tile
+- `dashboard-section-stat-folders` — HubStat / folder count tile
+- `dashboard-section-stat-size` — HubStat / total stored size tile
+- `dashboard-section-stat-recent` — HubStat / edited-last-7-days tile
+
+## DashboardSection
+- `dashboard-section-filter-input` — DashboardSection / name or path filter
+- `dashboard-section-group-select` — DashboardSection / group-by select
+- `dashboard-section-sort-select` — DashboardSection / sort-by select
+- `dashboard-section-group-<slug>` — DashboardSection / one group
+- `dashboard-section-files-<slug>-*` — DashboardSection / group's HubFileList
+- `dashboard-section-empty-message` — DashboardSection / no files / no match
+
+## SmartFoldersSection
+- `smart-folders-section-item-<id>-button` — SmartFoldersSection / smart folder in the side list
+- `smart-folders-section-new-button` — SmartFoldersSection / "New smart folder"
+- `smart-folders-section-copy-button` — SmartFoldersSection / copy built-in as own
+- `smart-folders-section-edit-button` — SmartFoldersSection / edit custom folder
+- `smart-folders-section-delete-button` — SmartFoldersSection / delete (first click)
+- `smart-folders-section-delete-confirm-button` — SmartFoldersSection / delete confirm
+- `smart-folders-section-description-message` — SmartFoldersSection / rule description
+- `smart-folders-section-files-<id>-*` — SmartFoldersSection / results HubFileList
+
+## RuleEditor
+- `rule-editor` — RuleEditor / form root
+- `rule-editor-name-input` — RuleEditor / name field
+- `rule-editor-kind-<kind>-button` — RuleEditor / file type chip
+- `rule-editor-tag-<id>-button` — RuleEditor / tag chip
+- `rule-editor-untagged-input` — RuleEditor / "Only untagged files" checkbox
+- `rule-editor-edited-select` — RuleEditor / edited within
+- `rule-editor-created-select` — RuleEditor / created within
+- `rule-editor-contains-input` — RuleEditor / name contains
+- `rule-editor-folder-select` — RuleEditor / inside folder
+- `rule-editor-links-select` — RuleEditor / link filter
+- `rule-editor-size-select` — RuleEditor / minimum size
+- `rule-editor-save-button` — RuleEditor / save
+- `rule-editor-cancel-button` — RuleEditor / cancel
+- `rule-editor-error-message` — RuleEditor / validation error
+
+## TagsSection
+- `tags-section-grouped-button` — TagsSection / "All tags, grouped" view
+- `tags-section-item-<id>-button` — TagsSection / tag in the side list
+- `tags-section-untagged-button` — TagsSection / "Untagged" view
+- `tags-section-new-name-input` — TagsSection / new tag name
+- `tags-section-new-color-<color>-button` — TagsSection / new tag color swatch
+- `tags-section-create-button` — TagsSection / create tag
+- `tags-section-error-message` — TagsSection / create error
+- `tags-section-rename-input` — TagsSection / rename field
+- `tags-section-rename-error-message` — TagsSection / rename error
+- `tags-section-color-<color>-button` — TagsSection / recolor swatch
+- `tags-section-delete-button` — TagsSection / delete (first click)
+- `tags-section-delete-confirm-button` — TagsSection / delete confirm
+- `tags-section-files-<id|untagged|untagged-only>-*` — TagsSection / HubFileList
+
+## TemplatesSection
+- `templates-section-save-name-input` — TemplatesSection / "Save as template" name
+- `templates-section-save-button` — TemplatesSection / save template
+- `templates-section-save-cancel-button` — TemplatesSection / dismiss save form
+- `templates-section-saved-message` — TemplatesSection / saved confirmation
+- `templates-section-name-input` — TemplatesSection / new file name
+- `templates-section-folder-select` — TemplatesSection / target folder
+- `templates-section-create-button` — TemplatesSection / create file
+- `templates-section-error-message` — TemplatesSection / name error
+- `templates-section-card-<id>-button` — TemplatesSection / template card
+- `templates-section-delete-<id>-button` — TemplatesSection / delete user template
+
+## Explorer
+- `explorer-workspace-hub-button` — Explorer / header "Workspace" hub button
+
+## HealthRow (workspace-hub/health-parts.tsx)
+- `<row>` — HealthRow / row root (id passed by caller, see sections below)
+- `<row>-main-button` — HealthRow / name button (opens file / reveals folder)
+- `<row>-open-button` — HealthRow / open file button
+- `<row>-reveal-button` — HealthRow / show in explorer button
+
+## LinkMapSection
+- `link-map-section` — LinkMapSection / section root
+- `link-map-unlinked-switch` — LinkMapSection / "Show unlinked files" switch
+- `link-map-canvas-content` — LinkMapSection / graph SVG
+- `link-map-node-<id>-item` — LinkMapSection / graph node (per file)
+- `link-map-selected-list` — LinkMapSection / selected file's links panel
+- `link-map-selected-row` — LinkMapSection / selected file row
+- `link-map-out-<id>-row` — LinkMapSection / outgoing link row
+- `link-map-in-<id>-row` — LinkMapSection / incoming link row
+- `link-map-orphans-list` — LinkMapSection / files with no incoming links
+- `link-map-orphan-<id>-row` — LinkMapSection / orphan file row
+- `link-map-orphans-more-button` — LinkMapSection / show all orphans
+
+## BrokenLinksSection
+- `broken-links-section` — BrokenLinksSection / section root
+- `broken-links-fix-all-button` — BrokenLinksSection / "Fix all with a single match"
+- `broken-links-status-message` — BrokenLinksSection / repair result
+- `broken-links-empty-message` — BrokenLinksSection / no broken links
+- `broken-links-group-<sourceId>` — BrokenLinksSection / group per source file
+- `broken-links-source-<sourceId>-row` — BrokenLinksSection / source file row
+- `broken-links-item-<n>` — BrokenLinksSection / one broken reference
+- `broken-links-candidate-<n>-input` — BrokenLinksSection / target picker
+- `broken-links-repair-<n>-button` — BrokenLinksSection / repair button
+- `broken-links-trash-<n>-button` — BrokenLinksSection / open Trash (target trashed)
+
+## DuplicatesSection
+- `duplicates-section` — DuplicatesSection / section root
+- `duplicates-empty-message` — DuplicatesSection / nothing found
+- `duplicates-filter-all-button` / `-same-button` / `-similar-button` — DuplicatesSection / filters
+- `duplicates-group-<n>` — DuplicatesSection / group
+- `duplicates-keep-newest-<n>-button` — DuplicatesSection / keep newest, trash rest
+- `duplicates-keep-oldest-<n>-button` — DuplicatesSection / keep oldest, trash rest
+- `duplicates-file-<id>-row` — DuplicatesSection / file row
+
+## DiagnosticsSection
+- `diagnostics-section` — DiagnosticsSection / section root
+- `diagnostics-refresh-button` — DiagnosticsSection / "Check again"
+- `diagnostics-<card>-card` — DiagnosticsSection / card (large, unsupported, disabled, empty-files, previews, empty-folders, broken, leftover)
+- `diagnostics-<card>-toggle-button` — DiagnosticsSection / card expand toggle
+- `diagnostics-<card>-<id>-row` — DiagnosticsSection / file row in a card
+- `diagnostics-empty-folders-trash-button` — DiagnosticsSection / trash empty folders
+- `diagnostics-broken-open-button` — DiagnosticsSection / go to Broken links
+- `diagnostics-leftover-remove-button` — DiagnosticsSection / remove leftover data
+- `diagnostics-leftover-confirm-button` — DiagnosticsSection / confirm removal
+- `diagnostics-leftover-cancel-button` — DiagnosticsSection / cancel removal
+
+## NodeMenu (bulk & tags)
+- `node-menu-move-item` — NodeMenu / "Move to…" (single row)
+- `node-menu-save-template-item` — NodeMenu / "Save as template…" (files)
+- `node-menu-move-selection-item` — NodeMenu / multi-selection "Move N items to…"
+- `node-menu-rename-selection-item` — NodeMenu / multi-selection "Rename N items…"
+- `node-menu-zip-selection-item` — NodeMenu / multi-selection "Export as .zip"
+- `node-menu-convert-selection-item` — NodeMenu / multi-selection "Convert N files to…"
+
+## TagsSubmenu (selection-actions.tsx)
+- `node-menu-tags-trigger` — TagsSubmenu / "Tags" submenu trigger
+- `node-menu-tag-<id>-item` — TagsSubmenu / checkbox per tag
+- `node-menu-edit-tags-item` — TagsSubmenu / "Edit tags…" / "Add a tag…"
+
+## SelectionActions (explorer footer)
+- `selection-actions` — SelectionActions / toolbar root
+- `selection-actions-move-button` — SelectionActions / move
+- `selection-actions-rename-button` — SelectionActions / rename
+- `selection-actions-tags-button` — SelectionActions / tags
+- `selection-actions-zip-button` — SelectionActions / export zip
+- `selection-actions-delete-button` — SelectionActions / delete
+
+## TreeRow
+- `tree-row-<id>-tags` — RowTags / tag dots after the row name
+
+## TagDialog
+- `tag-dialog` — TagDialog / dialog root
+- `tag-dialog-search-input` — TagDialog / find-or-create field
+- `tag-dialog-list` — TagDialog / tag list
+- `tag-dialog-tag-<id>-checkbox` — TagDialog / tri-state checkbox per tag
+- `tag-dialog-tag-<id>-color-<color>-button` — TagDialog / color swatch per tag
+- `tag-dialog-create-button` — TagDialog / "Create tag …"
+- `tag-dialog-empty-message` — TagDialog / no tags yet
+- `tag-dialog-manage-button` — TagDialog / "Manage tags" (opens hub)
+
+## BulkRenameDialog
+- `bulk-rename-dialog` — BulkRenameDialog / dialog root
+- `bulk-rename-dialog-mode-replace-trigger` — BulkRenameDialog / Find & replace tab
+- `bulk-rename-dialog-mode-affix-trigger` — BulkRenameDialog / Prefix / suffix tab
+- `bulk-rename-dialog-mode-pattern-trigger` — BulkRenameDialog / Numbered tab
+- `bulk-rename-dialog-find-input` — BulkRenameDialog / find field
+- `bulk-rename-dialog-replace-input` — BulkRenameDialog / replace field
+- `bulk-rename-dialog-regex-switch` — BulkRenameDialog / regex toggle
+- `bulk-rename-dialog-case-switch` — BulkRenameDialog / match-case toggle
+- `bulk-rename-dialog-prefix-input` — BulkRenameDialog / prefix field
+- `bulk-rename-dialog-suffix-input` — BulkRenameDialog / suffix field
+- `bulk-rename-dialog-pattern-input` — BulkRenameDialog / numbered pattern field
+- `bulk-rename-dialog-start-input` — BulkRenameDialog / numbering start
+- `bulk-rename-dialog-keep-ext-switch` — BulkRenameDialog / keep extensions toggle
+- `bulk-rename-dialog-error-message` — BulkRenameDialog / bad regex message
+- `bulk-rename-dialog-preview-list` — BulkRenameDialog / preview list
+- `bulk-rename-dialog-row-<id>` — BulkRenameDialog / preview row
+- `bulk-rename-dialog-summary-message` — BulkRenameDialog / "n of m will be renamed"
+- `bulk-rename-dialog-apply-button` — BulkRenameDialog / Rename
+
+## BulkMoveDialog
+- reuses `move-dialog`, `move-dialog-search-input`, `move-dialog-folder-item-<id|root>` (MoveDialog)
+
+## ConvertDialog
+- `convert-dialog` — ConvertDialog / dialog root
+- `convert-dialog-target-select` — ConvertDialog / "Convert to" target picker
+- `convert-dialog-summary-message` — ConvertDialog / batch status summary
+- `convert-dialog-file-list` — ConvertDialog / batch file list
+- `convert-dialog-file-<id>-button` — ConvertDialog / one file in the batch (selects its preview)
+- `convert-dialog-preview-content` — ConvertDialog / selected file's preview
+- `convert-dialog-caveats-list` — ConvertDialog / "What may change" notes
+- `convert-dialog-error-message` — ConvertDialog / can't-convert or failed reason
+- `convert-dialog-convert-button` — ConvertDialog / Convert (N files) button
+- `convert-dialog-reveal-button` — ConvertDialog / "Show in explorer" after a batch
+- `convert-dialog-close-button` — ConvertDialog / Done after a batch
+
+## ConvertSection (Workspace hub)
+- `convert-section-kind-select` — ConvertSection / source file type picker
+- `convert-section-folder-select` — ConvertSection / folder scope picker
+- `convert-section-target-select` — ConvertSection / target format picker
+- `convert-section-all-input` — ConvertSection / select-all checkbox
+- `convert-section-file-list` — ConvertSection / matching files list
+- `convert-section-file-<id>-input` — ConvertSection / one file's checkbox
+- `convert-section-empty-message` — ConvertSection / nothing to convert
+- `convert-section-start-button` — ConvertSection / "Preview & convert" button
+
+## HistoryDialog (additions)
+- `history-dialog-compare-now-button` — HistoryDialog / compare with the file now
+- `history-dialog-compare-previous-button` — HistoryDialog / compare with the version before
+- `history-dialog-download-button` — HistoryDialog / download the picked version
+- `history-dialog-images-content` — HistoryDialog / side-by-side image versions
+- `history-dialog-audio-content` — HistoryDialog / side-by-side audio versions
+- `history-dialog-before-audio` / `history-dialog-after-audio` — HistoryDialog / audio version players
+- `history-dialog-text-note-message` — HistoryDialog / "text only" note for binary formats
+
+## ImportDialog
+- `import-dialog` — ImportDialog / dialog root
+- `import-upload` — ImportDialog / file picker + dropzone (existing)
+- `import-dialog-folder-button` — ImportDialog / "Choose folder…" button
+- `import-dialog-summary-message` — ImportDialog / review summary (counts, clashes)
+- `import-dialog-all-choice-trigger` — ImportDialog / "For every clash" choice select
+- `import-dialog-list` — ImportDialog / review list
+- `import-dialog-row-<key>` — ImportDialog / one incoming file row
+- `import-dialog-row-<key>-choice-trigger` — ImportDialog / per-row clash choice (Keep both / Replace / Skip)
+- `import-dialog-error-message` — ImportDialog / rejected files message
+- `import-dialog-back-button` — ImportDialog / "Other files" (back to pick step)
+- `import-dialog-import-button` — ImportDialog / Import button
+
+## WorkspaceImportDialog (restore preview)
+- `workspace-import-tree-list` — WorkspaceImportDialog / backup tree
+- `workspace-import-row-<id>` — WorkspaceImportDialog / tree row
+- `workspace-import-row-<id>-checkbox` — WorkspaceImportDialog / row checkbox (folder = whole subtree, mixed state)
+- `workspace-import-row-<id>-toggle-button` — WorkspaceImportDialog / folder fold toggle
+- `workspace-import-select-all-button` — WorkspaceImportDialog / check every row
+- `workspace-import-select-none-button` — WorkspaceImportDialog / clear every row
+- (existing kept: `workspace-import-dialog`, `-upload`, `-summary-message`, `-error-message`, `-merge-button`, `-replace-button`, `-repick-button`)
+
+## RelatedFiles (pane toolbar)
+- `related-files-trigger` — RelatedFiles / toolbar button opening the related-files popover
+- `related-files-count-message` — RelatedFiles / count badge on the trigger
+- `related-files-content` — RelatedFiles / popover panel root
+- `related-files-list` — RelatedFiles / list of suggestions
+- `related-files-item-<id>-button` — RelatedFiles / open a related file
+- `related-files-beside-<id>-button` — RelatedFiles / open a related file beside (split)
+- `related-files-edit-tags-button` — RelatedFiles / "Edit tags" for the current file
+- `related-files-empty-message` — RelatedFiles / nothing related yet
+- `related-files-tag-<tagId>` — RelatedFiles / the current file's tag chip
+
+## HubSelect (Workspace hub dropdowns)
+Each hub dropdown's trigger keeps its id (e.g. `dashboard-section-group-select`, `rule-editor-folder-select`, `templates-section-folder-select`, `broken-links-candidate-<i>-input`); its list is `<id>-content` and each option `<id>-<value>-item` (`empty` for the blank option).
+
+## Workspace hub motion states
+
+| Test id | Element |
+|---|---|
+| `smart-folders-section-loading-message` | Smart folders: pulsing placeholder while the workspace scan runs |
+| `diagnostics-loading-message` | Diagnostics: pulsing placeholder while the scan runs |
+| `duplicates-loading-message` | Duplicates: pulsing placeholder while files are hashed |
+| `broken-links-loading-message` | Broken links: pulsing placeholder while links are resolved |
+| `link-map-selected-list` | Link map: side panel for the selected node or orphan list (animated swap) |
+
+Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspace-hub-nav-<id>-trigger` on each tab and `workspace-hub-<id>-content` on the active panel.
+
+## AudioEditor (`.audio` files — clip list)
+- `audio-editor` — AudioEditor / root (also the drop zone for sound files)
+- `audio-editor-file-input` — AudioEditor / hidden file input behind Add files
+- `audio-editor-error-message` — AudioEditor / a sound in the file won't decode
+- `audio-editor-undo-button` / `audio-editor-redo-button` — AudioEditor / history (file bar)
+- `audio-editor-track` — AudioEditor / sortable track (clips side by side)
+- `audio-editor-select-message` — AudioEditor / hint when no clip is selected
+- `audio-editor-empty-message` — AudioEditor / empty state (no clips yet)
+- `audio-editor-empty-record-button` — AudioEditor / empty state: record a clip
+- `audio-editor-empty-add-button` — AudioEditor / empty state: add audio files
+- `audio-editor-empty-workspace-trigger` — AudioEditor / empty state: add clips from another `.audio` file
+- `audio-editor-play-button` — AudioEditor / dock: play all ⇄ pause
+- `audio-editor-stop-button` — AudioEditor / dock: stop
+- `audio-editor-position-input` — AudioEditor / dock: playhead or cursor position in the joined clips; type a time to move there
+- `audio-editor-clock-message` — AudioEditor / dock: total length · clip count
+- `audio-editor-recording-message` — AudioEditor / stage placeholder while the first clip is recorded
+- `audio-editor-recorder-loading-message` — AudioEditor / bottom bar while the recorder loads
+- `audio-editor-busy-message` — AudioEditor / dock (or empty state): adding or joining in progress
+- `audio-editor-notice-message` — AudioEditor / dock (or empty state): info or error notice
+- `audio-editor-record-button` — AudioEditor / dock: record a new clip
+- `audio-editor-add-button` — AudioEditor / dock: add audio files
+- `audio-editor-workspace-trigger` — AudioEditor / dock: add clips from another `.audio` file
+- `audio-editor-workspace-<nodeId>-item` — AudioEditor / one workspace `.audio` file in that menu
+
+## AudioClipBlock (AudioEditor track, per clip)
+- `audio-clip-block-<clipId>-item` — AudioClipBlock / clip block (click selects + sets the cursor; drag reorders)
+
+## AudioClipPanel (AudioEditor, selected clip)
+- `audio-clip-panel` — AudioClipPanel / panel root
+- `audio-clip-panel-name-message` — AudioClipPanel / clip name
+- `audio-clip-panel-length-message` — AudioClipPanel / clip length
+- `audio-clip-panel-play-button` — AudioClipPanel / play this clip ⇄ pause
+- `audio-clip-panel-split-button` — AudioClipPanel / split at the cursor
+- `audio-clip-panel-duplicate-button` — AudioClipPanel / duplicate
+- `audio-clip-panel-move-left-button` / `audio-clip-panel-move-right-button` — AudioClipPanel / move one place
+- `audio-clip-panel-delete-button` — AudioClipPanel / delete
+- `audio-clip-panel-strip` — AudioClipPanel / trim strip of the whole sound (click sets the cursor)
+- `audio-clip-panel-strip-start-slider` / `audio-clip-panel-strip-end-slider` — AudioStrip (via AudioClipPanel) / trim handles
+- `audio-clip-panel-start-input` / `audio-clip-panel-end-input` — AudioClipPanel / exact trim times
+- `audio-clip-panel-fade-in-input` / `audio-clip-panel-fade-out-input` — AudioClipPanel / fade lengths
+- `audio-clip-panel-volume-slider` — AudioClipPanel / clip volume in dB (thumb: `…-slider-thumb`)
+
+## AudioExportMenu (AudioEditor dock)
+- `audio-export-menu-trigger` — AudioExportMenu / Export button
+- `audio-export-menu-content` — AudioExportMenu / popover
+- `audio-export-menu-format-select` — AudioExportMenu / output format
+- `audio-export-menu-bitrate-select` — AudioExportMenu / bitrate (lossy formats)
+- `audio-export-menu-download-button` — AudioExportMenu / download the joined file
+- `audio-export-menu-save-copy-button` — AudioExportMenu / save the joined file as a new `.audio`
+
+## AudioRecorder (AudioEditor)
+- `audio-recorder` — AudioRecorder / root
+- `audio-recorder-device-select` — AudioRecorder / microphone picker
+- `audio-recorder-start-button` — AudioRecorder / start recording
+- `audio-recorder-pause-button` — AudioRecorder / pause ⇄ resume
+- `audio-recorder-stop-button` — AudioRecorder / stop and add the take as a clip
+- `audio-recorder-cancel-button` — AudioRecorder / drop the take
+- `audio-recorder-time-message` — AudioRecorder / elapsed time
+- `audio-recorder-error-message` — AudioRecorder / mic blocked or failed

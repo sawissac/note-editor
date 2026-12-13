@@ -1,5 +1,5 @@
 /* Links between notes — BEM blocks:
- *   `markdown-pane`     the note's column: editor above, backlinks below
+ *   `markdown-pane`     the note's column: editor above, links below
  *                       (src/features/editors/MarkdownPane.tsx)
  *   `note-backlinks`    "Linked from" strip (NoteBacklinks.tsx)
  *   `note-link-picker`  the `[[` file picker (note-link-plugin.tsx)

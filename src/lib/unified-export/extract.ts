@@ -176,6 +176,9 @@ export async function toBlocks(
         : [emptyNote()];
     case "image":
       return bytes && bytes.byteLength ? imageFileBlocks(bytes) : [emptyNote()];
+    case "audio":
+      // Not offered by the export dialog: sound has no place on a page.
+      return [{ type: "note", text: "Audio is not included in PDF exports." }];
   }
 }
 

@@ -1,0 +1,236 @@
+@reference "../index.css";
+
+/* AudioPane (`.audio` files) — BEM blocks `audio-pane`, `audio-block`,
+ * `audio-panel`, `audio-strip`, `audio-recorder` and `audio-export`.
+ *
+ * Imported by `AudioPane.tsx`, so it ships with the pane's lazy chunk.
+ * Clips sit side by side on a horizontally scrolling track, centred in
+ * the stage. Pinned to the bottom: the selected clip's panel (trim strip,
+ * fields, volume) and the dock for playback, position, recording, adding
+ * and export — or, while recording, the recorder. Waveforms are canvases
+ * with overlays. Form fields reuse `pane-field`. */
+
+@layer components {
+  /* ── Pane ─────────────────────────────────────────────────────────── */
+  .audio-pane {
+    @apply bg-app-bg flex h-full min-h-0 flex-col outline-none;
+  }
+  /* Sounds dragged over the list. */
+  .audio-pane--drop {
+    @apply bg-app-accent-faint;
+  }
+  /* The stage above the controls; the track sits in its middle (my-auto
+   * keeps it reachable by scrolling when it outgrows the space). */
+  .audio-pane__scroll {
+    @apply flex min-h-0 flex-1 flex-col overflow-y-auto;
+  }
+  .audio-pane__body {
+    @apply my-auto flex w-full flex-col gap-3 p-4;
+  }
+  /* Stands in for the track while the first clip is being recorded. */
+  .audio-pane__placeholder {
+    @apply font-description text-app-dim m-0 text-center text-[13px];
+  }
+  /* The notice under the empty state's text, centred like it. */
+  .audio-pane__empty-status {
+    @apply flex justify-center;
+  }
+  /* Pinned to the bottom: the selected clip's panel, then the dock; or the
+   * recorder while recording. */
+  .audio-pane__controls {
+    @apply border-app-border bg-app-panel flex shrink-0 flex-col border-t;
+  }
+  .audio-pane__hint {
+    @apply border-app-border font-description text-app-dim m-0 border-b px-3 py-3 text-center text-[12px];
+  }
+  .audio-pane__message {
+    @apply font-description text-app-dim flex h-full flex-col items-center justify-center gap-3 p-8 text-center text-[12px];
+  }
+
+  /* Bottom bar: playback on the left, adding and export on the right. */
+  .audio-pane__dock {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2;
+  }
+  .audio-pane__dock-group {
+    @apply flex flex-wrap items-center gap-1.5;
+  }
+  /* The position field, in line with the dock's buttons; just wide enough
+   * for `1:00:00.0`. */
+  .audio-pane__position {
+    @apply border-app-border-mid bg-app-bg text-app-bright hover:border-app-border-accent focus:border-app-accent focus:ring-app-accent/30 h-8 w-22 shrink-0 rounded-md border px-2 text-center font-mono text-[12px] tabular-nums transition-colors duration-200 outline-none focus:ring-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .audio-pane__clock {
+    @apply text-app-text font-mono text-[12px] whitespace-nowrap tabular-nums;
+  }
+  .audio-pane__spacer {
+    @apply flex-1;
+  }
+  .audio-pane__notice {
+    @apply font-description text-app-dim flex max-w-[28rem] min-w-0 items-center gap-1.5 truncate text-[11px];
+  }
+  .audio-pane__notice--error {
+    @apply text-app-error;
+  }
+  .audio-pane__menu {
+    @apply max-h-72 overflow-y-auto;
+  }
+
+  /* ── Track: clip blocks side by side, in play order ───────────────── */
+  /* Centred when the blocks don't fill the row; `safe` keeps the first
+   * block reachable once they overflow and scroll. */
+  .audio-pane__track {
+    @apply flex items-stretch justify-center-safe gap-1.5 overflow-x-auto pb-1;
+  }
+  /* Width follows the clip's length (inline flex-grow) above a minimum. */
+  .audio-block {
+    @apply border-app-border bg-app-panel hover:border-app-border-mid focus-visible:ring-app-accent relative flex min-w-28 shrink-0 basis-0 cursor-pointer flex-col gap-1 rounded-lg border p-1.5 transition-colors duration-150 outline-none select-none focus-visible:ring-2;
+  }
+  .audio-block--selected {
+    @apply border-app-border-accent bg-app-accent-faint hover:border-app-border-accent;
+  }
+  /* Its sound is the one playing (or paused) now. */
+  .audio-block--playing {
+    @apply border-app-accent;
+  }
+  /* Lifted while being dragged to a new place. */
+  .audio-block--dragging {
+    @apply ring-app-border-accent z-10 cursor-grabbing shadow-lg ring-1;
+  }
+  .audio-block__head {
+    @apply flex min-w-0 items-center gap-1;
+  }
+  .audio-block__index {
+    @apply bg-app-hover text-app-dim flex size-4 shrink-0 items-center justify-center rounded-full font-mono text-[9px] font-semibold;
+  }
+  .audio-block--selected .audio-block__index {
+    @apply bg-app-accent text-app-on-solid;
+  }
+  .audio-block__name {
+    @apply text-app-bright min-w-0 flex-1 truncate text-[12px] font-medium;
+  }
+  .audio-block__length {
+    @apply text-app-dim shrink-0 font-mono text-[10px] tabular-nums;
+  }
+  .audio-block__wave {
+    @apply bg-app-editor relative h-12 overflow-hidden rounded-md;
+  }
+  .audio-block__canvas {
+    @apply block h-full w-full;
+  }
+  .audio-block__cursor {
+    @apply bg-app-bright pointer-events-none absolute inset-y-0 w-px;
+  }
+  .audio-block__playhead {
+    @apply bg-app-error pointer-events-none absolute inset-y-0 w-0.5;
+  }
+
+  /* ── Panel: the selected clip's tools, under the track ────────────── */
+  /* Capped in height so the stage keeps room; scrolls when taller. */
+  .audio-panel {
+    @apply border-app-border flex max-h-[45vh] flex-col gap-3 overflow-y-auto border-b p-3;
+  }
+  .audio-panel__head {
+    @apply flex min-w-0 flex-wrap items-center gap-2;
+  }
+  .audio-panel__index {
+    @apply bg-app-accent text-app-on-solid flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold;
+  }
+  .audio-panel__name {
+    @apply text-app-bright min-w-0 flex-1 truncate text-[14px] font-medium;
+  }
+  .audio-panel__length {
+    @apply text-app-dim shrink-0 font-mono text-[12px] tabular-nums;
+  }
+  .audio-panel__actions {
+    @apply flex flex-wrap items-center gap-0.5;
+  }
+  .audio-panel__fields {
+    @apply grid grid-cols-2 gap-2 sm:grid-cols-4;
+  }
+
+  /* ── Strip (thin waveform with trim handles) ──────────────────────── */
+  .audio-strip {
+    @apply bg-app-editor relative h-14 touch-none overflow-hidden rounded-md select-none;
+  }
+  .audio-strip--disabled {
+    @apply pointer-events-none opacity-60;
+  }
+  .audio-strip__canvas {
+    @apply block h-full w-full;
+  }
+  /* The parts of the sound the clip leaves out. */
+  .audio-strip__shade {
+    @apply bg-app-bg/75 pointer-events-none absolute inset-y-0;
+  }
+  .audio-strip__shade--before {
+    @apply left-0;
+  }
+  .audio-strip__shade--after {
+    @apply right-0;
+  }
+  /* Both handles sit just inside the kept part. */
+  .audio-strip__handle {
+    @apply bg-app-accent focus-visible:ring-app-bright absolute inset-y-0 z-10 w-1.5 cursor-ew-resize outline-none focus-visible:ring-2 pointer-coarse:w-3;
+  }
+  .audio-strip__handle--start {
+    @apply rounded-r-sm;
+  }
+  .audio-strip__handle--end {
+    @apply -translate-x-full rounded-l-sm;
+  }
+  .audio-strip__cursor {
+    @apply bg-app-bright pointer-events-none absolute inset-y-0 w-px;
+  }
+  .audio-strip__playhead {
+    @apply bg-app-error pointer-events-none absolute inset-y-0 w-0.5;
+  }
+
+  /* ── Recorder (pinned at the bottom, in place of the dock) ─────────── */
+  .audio-recorder {
+    @apply flex flex-col gap-2.5 p-3;
+  }
+  .audio-recorder__wave {
+    @apply bg-app-editor h-10 overflow-hidden rounded-md;
+  }
+  .audio-recorder__row {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .audio-recorder__time {
+    @apply text-app-text font-mono text-[13px] tabular-nums;
+  }
+  .audio-recorder__dot {
+    @apply bg-app-error size-2.5 shrink-0 rounded-full;
+  }
+  .audio-recorder__dot--live {
+    @apply animate-pulse;
+  }
+  .audio-recorder__spacer {
+    @apply flex-1;
+  }
+  .audio-recorder__error {
+    @apply font-description text-app-error m-0 flex items-start gap-1.5 text-[12px] leading-snug;
+  }
+
+  /* ── Export popover ───────────────────────────────────────────────── */
+  .audio-export__fields {
+    @apply mt-3 flex flex-col gap-2.5;
+  }
+  .audio-export__actions {
+    @apply mt-3 flex flex-col gap-2;
+  }
+}
+
+/* ── audio-pane × compacto ────────────────────────────────────────────
+ * Unlayered so these outrank the components' own utilities, without `!`. */
+.audio-pane__bar-icon {
+  @apply w-7 px-0;
+}
+.audio-recorder__device {
+  @apply w-64 max-w-full;
+}
+.audio-export {
+  @apply w-80;
+}
+.audio-export__action {
+  @apply w-full justify-start;
+}

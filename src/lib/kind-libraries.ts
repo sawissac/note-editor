@@ -47,6 +47,16 @@ const LIB = {
   mathjs: { name: "math.js", pkg: "mathjs" },
   katex: { name: "KaTeX", pkg: "katex" },
   mafs: { name: "Mafs", pkg: "mafs" },
+  wavesurfer: { name: "wavesurfer.js", pkg: "wavesurfer.js" },
+  mediabunny: { name: "Mediabunny", pkg: "mediabunny" },
+  mp3Encoder: {
+    name: "Mediabunny MP3 encoder",
+    pkg: "@mediabunny/mp3-encoder",
+  },
+  flacEncoder: {
+    name: "Mediabunny FLAC encoder",
+    pkg: "@mediabunny/flac-encoder",
+  },
 } satisfies Record<string, Library>;
 
 /**
@@ -91,5 +101,12 @@ export const KIND_LIBRARIES: Record<FileKind, Library[]> = {
   appstate: [LIB.d3],
   keymap: [LIB.monaco],
   image: [LIB.imageCrop, LIB.pica, LIB.utif, LIB.gifenc, LIB.heic2any],
+  audio: [
+    LIB.dndKit,
+    LIB.wavesurfer,
+    LIB.mediabunny,
+    LIB.mp3Encoder,
+    LIB.flacEncoder,
+  ],
   text: [LIB.monaco],
 };

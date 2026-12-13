@@ -110,7 +110,7 @@ import {
 } from "@/lib/moodboard-image";
 import { downloadFile, storage } from "@/lib/storage";
 import * as ui from "@/lib/ui-styles";
-import { createSiblingFile, saveContent } from "@/store/actions";
+import { createSiblingFile, openFile, saveContent } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getPath } from "@/store/selectors";
 import { NODE_MIME, TAB_MIME } from "@/features/explorer/dnd";
@@ -1869,6 +1869,7 @@ export default function MoodboardPane({
                       onPullColors={() =>
                         void pullColors([selected], selected.id)
                       }
+                      onOpenSource={(fileId) => dispatch(openFile(fileId))}
                     />
                   ) : selected.type === "color" ? (
                     <ColorEditor
@@ -2357,11 +2358,13 @@ function ImageEditor({
   busy,
   onPatch,
   onPullColors,
+  onOpenSource,
 }: {
   item: MoodImage;
   busy: boolean;
   onPatch: PatchFn;
   onPullColors: () => void;
+  onOpenSource: (fileId: string) => void;
 }) {
   return (
     <>
@@ -2380,6 +2383,19 @@ function ImageEditor({
       <p className="moodboard-pane__meta">
         {item.width} × {item.height} px
       </p>
+      {item.sourceFileId ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="moodboard-pane-image-source-button"
+          title={`Open original image: ${item.sourcePath ?? "workspace image"}`}
+          onClick={() => onOpenSource(item.sourceFileId!)}
+        >
+          <IconExternalLink aria-hidden className="pane-icon" />
+          {item.sourcePath ? `Source: ${item.sourcePath}` : "Open source image"}
+        </Button>
+      ) : null}
       <Button
         type="button"
         variant="outline"

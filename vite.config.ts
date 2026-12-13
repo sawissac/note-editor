@@ -103,6 +103,10 @@ function bentoSeo(siteUrl: string | undefined, indexable: boolean): Plugin {
           `    <loc>${abs("/")}</loc>`,
           ...(lastmod ? [`    <lastmod>${lastmod}</lastmod>`] : []),
           "  </url>",
+          "  <url>",
+          `    <loc>${abs("/welcome")}</loc>`,
+          ...(lastmod ? [`    <lastmod>${lastmod}</lastmod>`] : []),
+          "  </url>",
           "</urlset>",
           "",
         ].join("\n");
@@ -214,6 +218,12 @@ export default defineConfig(({ mode }) => {
         // TypeScript playground (.tsp): console formatting, source maps.
         "object-inspect",
         "@jridgewell/trace-mapping",
+        // Audio editor (.audio): recorder, encoders.
+        "wavesurfer.js",
+        "wavesurfer.js/dist/plugins/record.esm.js",
+        "mediabunny",
+        "@mediabunny/mp3-encoder",
+        "@mediabunny/flac-encoder",
       ],
     },
   };

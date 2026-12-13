@@ -1,4 +1,5 @@
 import {
+  IconWaveSine,
   IconBinaryTree,
   IconBookmarks,
   IconBraces,
@@ -80,6 +81,7 @@ const KIND_ICON: Record<FileKind, Icon> = {
   appstate: IconBinaryTree,
   keymap: IconKeyboard,
   image: IconPhoto,
+  audio: IconWaveSine,
   text: IconFileText,
 };
 
@@ -126,6 +128,7 @@ const KIND_TONE: Record<FileKind, string> = {
   appstate: "text-emerald-700",
   keymap: "text-slate-700",
   image: "text-pink-600",
+  audio: "text-purple-500",
   text: "text-slate-500",
 };
 

@@ -8,24 +8,22 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
-import {
-  convertNode,
-  readConvertInput,
-} from "@/features/workspace/convert-command";
+import { readConvertInput } from "@/features/workspace/convert-command";
 import type { ConvertTarget } from "@/lib/convert-targets";
 import type { ConvertCheck } from "@/lib/data-convert";
 import type { FsNode } from "@/store/fs-slice";
 import { useAppDispatch, useAppStore } from "@/store";
+import { uiActions } from "@/store/ui-slice";
 
 /**
  * "Convert to" submenu for any file with conversions (data files, CSV,
  * Word, Excel, Markdown, images, diagrams, …). Opening it reads the file and
  * checks every target: quick text conversions run right away, so a target
  * that cannot hold the data (TOML from a top-level list, say) shows
- * disabled with the reason listed under the targets. Slow ones (PDF,
- * images, Word / Excel sources) run when chosen; a failure lands in the
- * explorer footer notice. The converted copy is added next to the file and
- * opened; the source is never changed.
+ * disabled with the reason listed under the targets. Picking a target
+ * opens the convert preview (`ConvertDialog`), which shows the output and
+ * what may change before the copy is added next to the file; the source is
+ * never changed.
  *
  * @param node - The file row the menu belongs to.
  * @param targets - What the file converts to (`convertTargetsOf`).
@@ -60,9 +58,13 @@ export function ConvertMenu({
     setChecks(await checkTargets(input, targets));
   };
 
+  // Picking a target opens the preview: what the copy will hold and what
+  // the conversion may drop, before anything is written.
   const run = (target: ConvertTarget, check: ConvertCheck) => {
     if (!check.ok) return;
-    void dispatch(convertNode(node.id, target, check.output));
+    dispatch(
+      uiActions.convertRequested({ ids: [node.id], targetId: target.id }),
+    );
   };
 
   return (
@@ -90,7 +92,7 @@ export function ConvertMenu({
                   if (check) run(target, check);
                 }}
               >
-                {target.label}
+                {target.label}…
               </ContextMenuItem>
             </Fragment>
           );

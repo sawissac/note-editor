@@ -2,8 +2,11 @@ import { IconChevronRight } from "@tabler/icons-react";
 import * as React from "react";
 
 import { SearchArt } from "@/components/empty-art";
+import { FilePreviewCard } from "@/components/file-preview-card";
+import { TagDot } from "@/components/tag-chip";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { hasTags } from "@/features/explorer/tree-filter";
 import { cn } from "@/lib/cn";
 import { FileIcon } from "@/lib/file-icons";
 import { kindOf } from "@/lib/file-types";
@@ -13,8 +16,11 @@ import { getPath } from "@/store/selectors";
 import { uiActions } from "@/store/ui-slice";
 import {
   type ContentHit,
+  openContentHit,
   useContentSearch,
 } from "@/features/workspace/use-content-search";
+
+const NO_TAGS: readonly string[] = [];
 
 /** Items the arrow keys walk: file headers and their line hits. */
 const ITEM = "[data-result-item]";
@@ -22,7 +28,10 @@ const ITEM = "[data-result-item]";
 /**
  * The explorer's "Search inside files" results, in place of the tree:
  * matching lines grouped under their file, the match highlighted. A click
- * (or ↵) opens the file; a file's header folds its lines away.
+ * (or ↵) on a line opens the file and jumps to that match (the dual search
+ * bar opens on it); a file's header folds its lines away, a double-click
+ * opens the file. Hovering a header previews the file; its tags show as
+ * dots.
  *
  * Keys: ↑ / ↓ walk the list (↑ from the top returns to the search field),
  * ← / → fold / unfold a file, Esc goes back to the field.
@@ -31,23 +40,29 @@ const ITEM = "[data-result-item]";
  *
  * @param query - The text to find (2+ characters; case-insensitive).
  * @param kinds - File kinds to keep; empty = all.
+ * @param tags - Tag ids a file must carry; empty = any.
  * @param listRef - The list, so the search field can hand focus to it.
  * @param onExit - ↑ past the top / Esc: back to the search field.
  */
 export function ContentResults({
   query,
   kinds,
+  tags: tagFilter = NO_TAGS,
   listRef,
   onExit,
 }: {
   query: string;
   kinds: readonly string[];
+  /** Tag ids a file must carry (all); empty = any. */
+  tags?: readonly string[];
   listRef: React.RefObject<HTMLDivElement | null>;
   onExit: () => void;
 }) {
   const dispatch = useAppDispatch();
   const nodes = useAppSelector((s) => s.fs.nodes);
   const activeId = useAppSelector((s) => s.tabs.activeId);
+  const tags = useAppSelector((s) => s.meta.tags);
+  const fileTags = useAppSelector((s) => s.meta.fileTags);
   const { hits, busy } = useContentSearch(nodes, query, true);
   const [folded, setFolded] = React.useState<ReadonlySet<string>>(new Set());
 
@@ -57,6 +72,9 @@ export function ContentResults({
     for (const hit of hits) {
       const node = nodes[hit.fileId];
       if (!node || (keep && !keep.has(kindOf(node.name)))) continue;
+      if (tagFilter.length && !hasTags(fileTags[hit.fileId], tagFilter)) {
+        continue;
+      }
       const list = byFile.get(hit.fileId);
       if (list) list.push(hit);
       else byFile.set(hit.fileId, [hit]);
@@ -66,7 +84,7 @@ export function ContentResults({
       path: getPath(nodes, nodes[fileId].parentId).join("/"),
       hits: list,
     }));
-  }, [hits, nodes, kinds]);
+  }, [hits, nodes, kinds, tagFilter, fileTags]);
 
   const toggle = (id: string, fold?: boolean) =>
     setFolded((prev) => {
@@ -177,35 +195,42 @@ export function ContentResults({
                 className="explorer-results__group"
                 data-testid={`explorer-results-group-${node.id}`}
               >
-                <button
-                  type="button"
-                  data-result-item
-                  data-result-file={node.id}
-                  data-result-header={node.id}
-                  aria-expanded={!isFolded}
-                  data-testid={`explorer-results-file-${node.id}-button`}
-                  className={cn(
-                    "explorer-results__file",
-                    activeId === node.id && "explorer-results__file--active",
-                  )}
-                  onClick={() => toggle(node.id)}
-                  onDoubleClick={() => dispatch(openFile(node.id))}
-                  title={`${path ? `${path}/` : ""}${node.name}`}
-                >
-                  <IconChevronRight
-                    aria-hidden
+                <FilePreviewCard id={node.id}>
+                  <button
+                    type="button"
+                    data-result-item
+                    data-result-file={node.id}
+                    data-result-header={node.id}
+                    aria-expanded={!isFolded}
+                    data-testid={`explorer-results-file-${node.id}-button`}
                     className={cn(
-                      "explorer-results__chevron",
-                      !isFolded && "explorer-results__chevron--open",
+                      "explorer-results__file",
+                      activeId === node.id && "explorer-results__file--active",
                     )}
-                  />
-                  <FileIcon name={node.name} />
-                  <span className="explorer-results__name">{node.name}</span>
-                  {path ? (
-                    <span className="explorer-results__path">{path}</span>
-                  ) : null}
-                  <span className="explorer-results__count">{list.length}</span>
-                </button>
+                    onClick={() => toggle(node.id)}
+                    onDoubleClick={() => dispatch(openFile(node.id))}
+                    title={`${path ? `${path}/` : ""}${node.name}`}
+                  >
+                    <IconChevronRight
+                      aria-hidden
+                      className={cn(
+                        "explorer-results__chevron",
+                        !isFolded && "explorer-results__chevron--open",
+                      )}
+                    />
+                    <FileIcon name={node.name} />
+                    <span className="explorer-results__name">{node.name}</span>
+                    {path ? (
+                      <span className="explorer-results__path">{path}</span>
+                    ) : null}
+                    {(fileTags[node.id] ?? []).map((t) =>
+                      tags[t] ? <TagDot key={t} tag={tags[t]} /> : null,
+                    )}
+                    <span className="explorer-results__count">
+                      {list.length}
+                    </span>
+                  </button>
+                </FilePreviewCard>
                 {isFolded
                   ? null
                   : list.map((hit) => (
@@ -216,8 +241,8 @@ export function ContentResults({
                         data-result-file={node.id}
                         data-testid={`explorer-results-hit-${hit.id}-button`}
                         className="explorer-results__hit"
-                        onClick={() => dispatch(openFile(node.id))}
-                        title={`${node.name}, line ${hit.line}`}
+                        onClick={() => dispatch(openContentHit(hit, query))}
+                        title={`${node.name}, line ${hit.line} — open at this match`}
                       >
                         <span className="explorer-results__line">
                           {hit.line}

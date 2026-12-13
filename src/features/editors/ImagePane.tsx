@@ -5,6 +5,8 @@ import {
   IconArrowForwardUp,
   IconBorderCorners,
   IconCheck,
+  IconChalkboard,
+  IconChevronDown,
   IconCopy,
   IconCrop,
   IconDownload,
@@ -12,6 +14,7 @@ import {
   IconFlipHorizontal,
   IconFlipVertical,
   IconPhotoPlus,
+  IconLayoutCollage,
   IconRefresh,
   IconRestore,
   IconRotate2,
@@ -31,6 +34,12 @@ import "react-image-crop/dist/ReactCrop.css";
 import { ImageArt } from "@/components/empty-art";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { FileUpload } from "@/components/ui/file-upload";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
@@ -78,11 +87,16 @@ import {
   toHex,
   writableFormats,
 } from "@/lib/image-tools";
+import { emptyCanvas, newShapeId, serializeCanvas } from "@/lib/canvas-doc";
+import { readCanvasPicture } from "@/lib/canvas-image";
+import { emptyMoodboard, newMoodId, serializeMoodboard } from "@/lib/moodboard-doc";
+import { readMoodPicture } from "@/lib/moodboard-image";
 import { downloadFile, toArrayBuffer } from "@/lib/storage";
 import * as ui from "@/lib/ui-styles";
 import { useCoarsePointer } from "@/lib/use-media-query";
 import { addFileWithContent, saveContent } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
+import { getPath } from "@/store/selectors";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
 import {
   type PaneProps,
@@ -288,6 +302,7 @@ function ImageEditor({
 }) {
   const dispatch = useAppDispatch();
   const parentId = useAppSelector((s) => s.fs.nodes[id]?.parentId ?? null);
+  const sourcePath = useAppSelector((s) => getPath(s.fs.nodes, id).join("/"));
   const [format] = React.useState<ImageFormat>(
     () => sniffImageFormat(originalBytes) ?? "png",
   );
@@ -761,6 +776,69 @@ function ImageEditor({
     }
   };
 
+  /** Sends the current edited pixels to a fresh board and keeps a source link. */
+  const sendToBoard = async (target: "canvas" | "moodboard") => {
+    setBusy("Adding to board…");
+    setNotice(null);
+    try {
+      const pixels = bake();
+      if (!pixels) throw new Error("The image is still loading.");
+      const bytes = toArrayBuffer(
+        await encodeImage(pixels, "png", {}, vectorScale),
+      );
+      if (target === "canvas") {
+        const picture = await readCanvasPicture(
+          new Blob([bytes], { type: "image/png" }),
+        );
+        const doc = emptyCanvas();
+        doc.shapes.push({
+          id: newShapeId(),
+          type: "image",
+          x: 80,
+          y: 80,
+          rotation: 0,
+          scaleX: 1,
+          scaleY: 1,
+          color: "ink",
+          strokeWidth: 0,
+          ...picture,
+          sourceFileId: id,
+          sourcePath,
+        });
+        await dispatch(
+          addFileWithContent(`${baseName}.canvas`, parentId, serializeCanvas(doc)),
+        );
+      } else {
+        const picture = await readMoodPicture(bytes);
+        const doc = emptyMoodboard();
+        doc.items.push({
+          id: newMoodId(),
+          type: "image",
+          col: 0,
+          ...picture,
+          caption: "",
+          sourceFileId: id,
+          sourcePath,
+        });
+        await dispatch(
+          addFileWithContent(
+            `${baseName}.moodboard`,
+            parentId,
+            serializeMoodboard(doc),
+          ),
+        );
+      }
+      setNotice({
+        tone: "info",
+        text: `Added the edited image to a new ${target === "canvas" ? "canvas" : "moodboard"}.`,
+      });
+    } catch (error) {
+      setNotice({ tone: "error", text: `Could not add to board: ${errorText(error)}` });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const copy = async () => {
     setNotice(null);
     try {
@@ -971,34 +1049,55 @@ function ImageEditor({
             <IconZoomIn />
           </BarIconButton>
         </ButtonGroup>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
-          data-testid="image-pane-replace-button"
-          title="Import a different image into this file"
+        <BarIconButton
+          label="Replace image"
+          testId="image-pane-replace-button"
+          disabled={Boolean(busy)}
           onClick={onReplace}
         >
-          <IconPhotoPlus aria-hidden className="pane-icon" />
-          Replace
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
-          data-testid="image-pane-copy-button"
-          title="Copy the edited image as PNG"
+          <IconPhotoPlus aria-hidden />
+        </BarIconButton>
+        <BarIconButton
+          label={copied ? "Copied image" : "Copy edited image as PNG"}
+          testId="image-pane-copy-button"
+          disabled={Boolean(busy) || !current}
           onClick={() => void copy()}
         >
-          {copied ? (
-            <IconCheck aria-hidden className="pane-icon" />
-          ) : (
-            <IconCopy aria-hidden className="pane-icon" />
-          )}
-          {copied ? "Copied" : "Copy"}
-        </Button>
+          {copied ? <IconCheck aria-hidden /> : <IconCopy aria-hidden />}
+        </BarIconButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className={ui.paneToolbarBtn}
+              data-testid="image-pane-send-to-board-button"
+              disabled={Boolean(busy) || !current}
+              title="Add the edited image to a new board"
+            >
+              <IconFilePlus aria-hidden className="pane-icon" />
+              Add to
+              <IconChevronDown aria-hidden className="size-3" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              data-testid="image-pane-send-canvas-item"
+              onSelect={() => void sendToBoard("canvas")}
+            >
+              <IconChalkboard aria-hidden />
+              Canvas
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              data-testid="image-pane-send-moodboard-item"
+              onSelect={() => void sendToBoard("moodboard")}
+            >
+              <IconLayoutCollage aria-hidden />
+              Moodboard
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </FileBarSlot>
 
       <div

@@ -17,6 +17,8 @@ export type ChatRole = "user" | "assistant";
 export type ChatAttachment = {
   /** Workspace path, e.g. `notes/todo.md` — what follows the `@`. */
   path: string;
+  /** Stable workspace id, so a source link survives a rename or move. */
+  fileId?: string;
   content: string;
 };
 
@@ -168,6 +170,9 @@ function attachmentsOf(value: unknown): { attachments?: ChatAttachment[] } {
       ? [
           {
             path: (a as ChatAttachment).path,
+            ...(typeof (a as ChatAttachment).fileId === "string"
+              ? { fileId: (a as ChatAttachment).fileId }
+              : {}),
             content: (a as ChatAttachment).content,
           },
         ]

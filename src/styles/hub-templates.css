@@ -1,0 +1,38 @@
+@reference "../index.css";
+
+/* TemplatesSection — BEM block `hub-templates`
+ * (src/features/workspace-hub/TemplatesSection.tsx). */
+
+@layer components {
+  .hub-templates {
+    @apply grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3;
+  }
+  .hub-templates__card {
+    @apply border-app-border bg-app-bg hover:border-app-border-accent focus-visible:ring-app-accent relative flex w-full min-w-0 flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) outline-none hover:shadow-sm focus-visible:ring-2;
+  }
+  .hub-templates__card--selected {
+    @apply bg-app-accent-faint;
+  }
+  /* Selected outline: a shared-layout element that glides between cards. */
+  .hub-templates__focus {
+    @apply border-app-accent pointer-events-none absolute -inset-px rounded-lg border-2;
+  }
+  .hub-templates__name {
+    @apply text-app-bright flex min-w-0 items-center gap-1.5 text-[12.5px] font-semibold;
+  }
+  .hub-templates__description {
+    @apply text-app-dim text-[11px] leading-snug;
+  }
+  .hub-templates__ext {
+    @apply bg-app-hover text-app-dim rounded px-1.5 font-mono text-[10px];
+  }
+  .hub-templates__item {
+    @apply relative min-w-0;
+  }
+  .hub-templates__delete {
+    @apply text-app-dim hover:text-app-error hover:bg-app-hover absolute top-2 right-2 flex size-6 items-center justify-center rounded-md;
+  }
+  .hub-templates__delete-icon {
+    @apply size-3.5;
+  }
+}

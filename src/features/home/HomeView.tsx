@@ -38,6 +38,7 @@ import { NameInput } from "@/features/explorer/NameInput";
 import { HOME_SORT_OPTIONS, type HomeSortKey } from "@/features/home/home-sort";
 import { HomePreview } from "@/features/home/HomePreview";
 import { MoveDialog } from "@/features/home/MoveDialog";
+import { hasTags } from "@/features/explorer/tree-filter";
 import { HomeToolbar } from "@/features/home/HomeToolbar";
 import { ModeSwitch } from "@/features/home/ModeSwitch";
 import { useContentSearch } from "@/features/workspace/use-content-search";
@@ -179,6 +180,7 @@ export function HomeView({
   );
   // One filter for both modes: what is typed here also filters the tree.
   const search = useAppSelector((s) => s.ui.explorerSearch);
+  const fileTags = useAppSelector((s) => s.meta.fileTags);
   const reduce = useReducedMotion();
 
   // Saved with the workspace (ui.homeView): a reload reopens Home as left.
@@ -283,7 +285,9 @@ export function HomeView({
       walk("");
       compare = (a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0);
     } else compare = COMPARE[sort];
-    const keepKind = (n: FsNode) => !kinds.size || kinds.has(kindOf(n.name));
+    const keepKind = (n: FsNode) =>
+      (!kinds.size || kinds.has(kindOf(n.name))) &&
+      (!search.tags.length || hasTags(fileTags[n.id], search.tags));
     const files = (list: FsNode[]) =>
       list.filter((n) => n.type === "file" && keepKind(n)).sort(compare);
 
@@ -350,7 +354,19 @@ export function HomeView({
       ...folders,
       ...files(here).map<Item>((node) => ({ type: "file", node })),
     ];
-  }, [nodes, children, q, content, hits, search.kinds, sort, mode, folderId]);
+  }, [
+    nodes,
+    children,
+    q,
+    content,
+    hits,
+    search.kinds,
+    search.tags,
+    fileTags,
+    sort,
+    mode,
+    folderId,
+  ]);
 
   const shown = items.slice(0, limit);
   const gridKey = q

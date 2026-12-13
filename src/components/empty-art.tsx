@@ -464,6 +464,43 @@ export function ImageArt() {
   );
 }
 
+/** A card pops in, a waveform draws across it, a play button drops on. */
+export function AudioArt() {
+  return (
+    <Frame>
+      <g className="empty-art__part empty-art__part--pop" style={at(0, 3)}>
+        <rect
+          className="empty-art__card"
+          x={22}
+          y={18}
+          width={116}
+          height={58}
+          rx={8}
+        />
+      </g>
+      <path
+        className="empty-art__ink empty-art__part empty-art__part--draw"
+        style={at(0.4, 2)}
+        pathLength={1}
+        d="M32 47 L40 47 L44 36 L48 58 L52 30 L56 64 L60 40 L64 54 L68 44 L72 50 L76 26 L80 68 L84 38 L88 56 L92 42 L96 52 L100 47 L128 47"
+      />
+      <g className="empty-art__part empty-art__part--drop" style={at(1.1, 1)}>
+        <circle className="empty-art__fill" cx={126} cy={76} r={12} />
+        <path className="empty-art__ink" d="M122 70 L132 76 L122 82 Z" />
+      </g>
+      <rect
+        className="empty-art__soft empty-art__part empty-art__part--pop"
+        style={at(1.5, 0)}
+        x={60}
+        y={22}
+        width={28}
+        height={50}
+        rx={3}
+      />
+    </Frame>
+  );
+}
+
 /**
  * A wall of tiles lands column by column — a picture, a swatch, a word, a
  * second picture, a swatch, a note — like pinning up a mood board.

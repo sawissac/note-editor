@@ -1,0 +1,166 @@
+@reference "../index.css";
+
+/* Workspace hub shared pieces — BEM blocks:
+ *   `hub-files`  file list (src/features/workspace-hub/HubFileList.tsx)
+ *   `hub-stat`   stat tile
+ *   `hub-form`   small forms and toolbars inside hub sections
+ *   `hub-section` a section's heading row and lead text */
+
+@layer components {
+  .hub-section {
+    @apply flex min-w-0 flex-col gap-3;
+  }
+  .hub-section__head {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .hub-section__title {
+    @apply font-title text-app-bright mr-auto text-[13px] font-semibold;
+  }
+  .hub-section__lead {
+    @apply font-description text-app-dim text-[11.5px] leading-snug;
+  }
+  .hub-section__group-title {
+    @apply text-app-dim flex items-center gap-2 pt-2 font-mono text-[10.5px] font-semibold tracking-wide uppercase;
+  }
+  .hub-section__count {
+    @apply bg-app-hover text-app-dim rounded px-1.5 font-mono text-[10px];
+  }
+  /* Animated stack of groups (MotionList) inside a section. */
+  .hub-section__groups {
+    @apply flex flex-col gap-3;
+  }
+  .hub-section__columns {
+    @apply grid min-h-0 grid-cols-[220px_minmax(0,1fr)] gap-4;
+  }
+  .hub-section__side {
+    @apply flex min-w-0 flex-col gap-0.5;
+  }
+
+  .hub-stat {
+    @apply border-app-border bg-app-bg flex min-w-0 flex-col gap-0.5 rounded-lg border px-3 py-2;
+  }
+  .hub-stat__value {
+    @apply font-title text-app-bright text-[18px] font-semibold;
+  }
+  .hub-stat__label {
+    @apply text-app-dim font-mono text-[10.5px];
+  }
+  .hub-stats {
+    @apply grid grid-cols-2 gap-2 md:grid-cols-4;
+  }
+
+  .hub-files {
+    @apply flex min-w-0 flex-col gap-px;
+  }
+  .hub-files__row {
+    @apply hover:bg-app-hover flex min-w-0 items-center gap-2 rounded-md pr-1;
+  }
+  .hub-files__open {
+    @apply focus-visible:ring-app-accent flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-[12px] outline-none focus-visible:ring-2;
+  }
+  .hub-files__name {
+    @apply text-app-bright shrink-0 truncate font-medium;
+  }
+  .hub-files__folder {
+    @apply text-app-dim min-w-0 truncate font-mono text-[10.5px];
+  }
+  .hub-files__meta {
+    @apply text-app-dim ml-auto shrink-0 font-mono text-[10.5px] whitespace-nowrap;
+  }
+  .hub-files__tags {
+    @apply flex shrink-0 items-center gap-0.5;
+  }
+  .hub-files__reveal {
+    @apply text-app-dim hover:text-app-accent hover:bg-app-hover focus-visible:ring-app-accent flex size-6 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2;
+  }
+  .hub-files__reveal-icon {
+    @apply size-3.5;
+  }
+  .hub-files__empty {
+    @apply text-app-dim px-2 py-3 text-[12px];
+  }
+  .hub-files__more {
+    @apply text-app-accent self-start px-2 py-1 text-[11.5px] hover:underline;
+  }
+
+  .hub-form {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .hub-form__label {
+    @apply text-app-dim flex items-center gap-1.5 text-[11.5px];
+  }
+  /* Width and type only: box, border and focus come from the shadcn
+     Select trigger (`HubSelect`). */
+  .hub-form__select {
+    @apply min-w-32 px-2.5 text-[12px];
+  }
+  /* In a form grid cell: fill the cell. */
+  .hub-form__select--block {
+    @apply w-full;
+  }
+  .hub-form__input {
+    @apply border-app-border-mid bg-app-bg text-app-text focus-visible:border-app-accent h-8 min-w-0 rounded-md border px-2 text-[12px] outline-none;
+  }
+  .hub-form__field {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .hub-form__field-label {
+    @apply text-app-dim font-mono text-[10.5px] font-semibold tracking-wide uppercase;
+  }
+  .hub-form__grid {
+    @apply grid grid-cols-1 gap-3 md:grid-cols-2;
+  }
+  .hub-form__chips {
+    @apply flex flex-wrap gap-1;
+  }
+  .hub-form__chip {
+    @apply border-app-border text-app-text hover:border-app-border-accent flex h-6 items-center gap-1 rounded-full border px-2 text-[11px] transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard);
+  }
+  .hub-form__chip--on {
+    @apply border-app-accent bg-app-accent-faint text-app-accent;
+  }
+  .hub-form__swatch {
+    @apply hover:bg-app-hover focus-visible:ring-app-accent relative flex size-6 items-center justify-center rounded-full transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+  }
+  .hub-form__swatch--on {
+    @apply bg-app-accent-faint;
+  }
+  /* The selected swatch's ring, a shared-layout element that glides to the
+     newly picked color. */
+  .hub-form__swatch-ring {
+    @apply ring-app-accent absolute inset-0 rounded-full ring-2;
+  }
+  .hub-form__error {
+    @apply text-app-error text-[11px];
+  }
+  .hub-form__panel {
+    @apply border-app-border bg-app-bg flex flex-col gap-3 rounded-lg border p-3;
+  }
+
+  /* The selected row's fill is `hub-nav__pill`, a shared-layout element
+     that glides from row to row (see `NavPill` in hub-motion.tsx). */
+  .hub-nav {
+    @apply hover:bg-app-hover focus-visible:ring-app-accent relative flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) outline-none focus-visible:ring-2;
+  }
+  .hub-nav--selected {
+    @apply text-app-bright hover:bg-transparent;
+  }
+  .hub-nav__pill {
+    @apply bg-app-selected absolute inset-0 rounded-md;
+  }
+  .hub-nav__label {
+    @apply relative min-w-0 flex-1 truncate;
+  }
+  .hub-nav__count {
+    @apply text-app-dim relative font-mono text-[10.5px];
+  }
+  .hub-nav__dot {
+    @apply relative flex size-3.5 shrink-0 items-center justify-center;
+  }
+  .hub-nav__icon {
+    @apply text-app-dim relative size-3.5 shrink-0 transition-transform duration-(--motion-duration-base) ease-(--motion-ease-spring);
+  }
+  .hub-nav--selected .hub-nav__icon {
+    @apply text-app-accent scale-110;
+  }
+}

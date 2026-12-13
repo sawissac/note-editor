@@ -149,6 +149,7 @@ const SHAPES: Record<Exclude<FileKind, "markdown">, Shape> = {
   color: ImageShape,
   theme: QrShape,
   image: ImageShape,
+  audio: ImageShape,
   pptx: PptxShape,
   chat: ChatShape,
   canvas: CanvasShape,

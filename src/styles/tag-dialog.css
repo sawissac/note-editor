@@ -1,0 +1,56 @@
+@reference "../index.css";
+
+/* TagDialog — BEM block `tag-dialog`
+ * (src/features/explorer/TagDialog.tsx). A filter / create field, then one
+ * row per tag: checkbox state for the targets, name, color swatches. */
+
+@layer components {
+  .tag-dialog__body {
+    @apply flex flex-col gap-2 py-3;
+  }
+  .tag-dialog__lead {
+    @apply text-app-dim truncate text-[11px];
+  }
+  .tag-dialog__list {
+    @apply flex max-h-[min(360px,50vh)] min-h-0 flex-col gap-0.5 overflow-y-auto;
+  }
+  .tag-dialog__row {
+    @apply hover:bg-app-hover flex items-center gap-2 rounded-md px-1.5 py-1;
+  }
+  .tag-dialog__check {
+    @apply border-app-border-mid text-app-on-solid focus-visible:ring-app-accent flex size-4 shrink-0 items-center justify-center rounded border outline-none focus-visible:ring-2;
+  }
+  .tag-dialog__check--on {
+    @apply bg-app-accent border-app-accent;
+  }
+  .tag-dialog__check--mixed {
+    @apply bg-app-accent-dim border-app-accent-dim;
+  }
+  .tag-dialog__check-icon {
+    @apply size-3;
+  }
+  .tag-dialog__name {
+    @apply min-w-0 flex-1 text-left;
+  }
+  .tag-dialog__count {
+    @apply text-app-dim font-mono text-[10.5px] tabular-nums;
+  }
+  .tag-dialog__swatches {
+    @apply flex items-center gap-0.5;
+  }
+  .tag-dialog__swatch {
+    @apply focus-visible:ring-app-accent flex size-4 items-center justify-center rounded-full opacity-60 outline-none hover:opacity-100 focus-visible:ring-2;
+  }
+  .tag-dialog__swatch--current {
+    @apply ring-app-border-mid opacity-100 ring-2;
+  }
+  .tag-dialog__empty {
+    @apply text-app-dim px-1.5 py-2 text-[12px];
+  }
+  .tag-dialog__create {
+    @apply text-app-accent hover:bg-app-hover focus-visible:ring-app-accent flex items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left text-[12px] outline-none focus-visible:ring-2;
+  }
+  .tag-dialog__manage {
+    @apply text-app-dim hover:text-app-accent mr-auto text-[11px] underline-offset-2 hover:underline;
+  }
+}

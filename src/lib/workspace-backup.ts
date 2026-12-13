@@ -14,6 +14,7 @@ import { format } from "date-fns";
 
 import type { FileContent } from "@/lib/storage";
 import type { FsNode } from "@/store/fs-slice";
+import { type MetaState, restoreMeta } from "@/store/meta-slice";
 import type { TabsState } from "@/store/tabs-slice";
 
 export const BACKUP_FORMAT = "bento-workspace";
@@ -38,6 +39,8 @@ export type WorkspaceBackup = {
     };
     tabs: TabsState;
     sidebarOpen: boolean;
+    /** Tags, saved searches and smart folders (absent in older backups). */
+    meta?: MetaState;
   };
   /** File id → content. Files never saved have no entry. */
   files: Record<string, BackupFile>;
@@ -188,6 +191,7 @@ export function parseWorkspaceBackup(text: string): WorkspaceBackup {
       },
       tabs: (isRecord(ws.tabs) ? ws.tabs : {}) as TabsState,
       sidebarOpen: ws.sidebarOpen !== false,
+      ...(isRecord(ws.meta) ? { meta: restoreMeta(ws.meta) } : {}),
     },
     files: files as Record<string, BackupFile>,
     localStorage: isRecord(raw.localStorage)
@@ -200,12 +204,26 @@ export function parseWorkspaceBackup(text: string): WorkspaceBackup {
   };
 }
 
+/** Bytes (binary) or characters (text) a backed-up file holds. */
+export function backupFileSize(file: BackupFile | undefined) {
+  if (!file) return 0;
+  if (file.encoding === "utf8") return file.data.length;
+  const pad = file.data.endsWith("==") ? 2 : file.data.endsWith("=") ? 1 : 0;
+  return Math.max(0, Math.floor((file.data.length * 3) / 4) - pad);
+}
+
 /** What a backup holds, for the import dialog's summary. */
 export function summarizeBackup(backup: WorkspaceBackup) {
   const nodes = Object.values(backup.workspace.fs.nodes);
+  const meta = backup.workspace.meta;
   return {
     files: nodes.filter((n) => n.type === "file").length,
     folders: nodes.filter((n) => n.type === "folder").length,
+    tags: meta ? Object.keys(meta.tags).length : 0,
+    size: Object.values(backup.files).reduce(
+      (sum, f) => sum + backupFileSize(f),
+      0,
+    ),
     exportedAt: backup.exportedAt ? new Date(backup.exportedAt) : null,
   };
 }

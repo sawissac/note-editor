@@ -21,6 +21,9 @@ import {
 import { AnimatePresence } from "motion/react";
 import * as React from "react";
 
+import { askAiReplacePlugin } from "@/features/editors/ask-ai-replace-plugin";
+import { blankLinesPlugin } from "@/features/editors/blank-lines-plugin";
+import { dualSearchPlugin } from "@/features/editors/dual-search/lexical-source";
 import { ImageDialog } from "@/features/editors/ImageDialog";
 import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
 import { MarkdownToolbar } from "@/features/editors/MarkdownToolbar";
@@ -99,6 +102,12 @@ export function MarkdownEditor({
       diffSourcePlugin({ viewMode: "rich-text", diffMarkdown: markdown }),
       markdownShortcutPlugin(),
       noteLinkPlugin(),
+      // Empty lines the user adds are kept in the file (as `&nbsp;`).
+      blankLinesPlugin(),
+      // Ask AI's "Replace selection" inserts the answer as Markdown.
+      askAiReplacePlugin(),
+      // ⌘F dual search finds and replaces in the note's text.
+      dualSearchPlugin(),
       toolbarPlugin({
         toolbarClassName: "md-toolbar",
         // Our own controls, portalled into the pane's file bar.
@@ -163,7 +172,9 @@ export function MarkdownEditor({
  * places the caret), or the link popover's open button. A link whose file
  * is gone says so in the explorer footer.
  */
-function useWorkspaceLinkClicks(rootRef: React.RefObject<HTMLDivElement | null>) {
+function useWorkspaceLinkClicks(
+  rootRef: React.RefObject<HTMLDivElement | null>,
+) {
   const dispatch = useAppDispatch();
   const store = useAppStore();
   React.useEffect(() => {

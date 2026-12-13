@@ -1,0 +1,266 @@
+@reference "../index.css";
+
+/* Workspace hub — link & health sections. BEM blocks:
+ *   `health-section`  section heading, lead line and toolbar (health-parts.tsx)
+ *   `health-row`      one file in a list, with its actions (health-parts.tsx)
+ *   `link-map`        the link graph and its side panel (LinkMapSection.tsx)
+ *   `broken-links`    broken references by source (BrokenLinksSection.tsx)
+ *   `duplicates`      groups of duplicate files (DuplicatesSection.tsx)
+ *   `diagnostics`     cleanup cards (DiagnosticsSection.tsx)
+ * Imported by the components, loaded with the hub chunk. */
+
+@layer components {
+  /* ── section chrome ─────────────────────────────────────────────── */
+  .health-section {
+    @apply flex min-h-full flex-col gap-3;
+  }
+  .health-section__head {
+    @apply flex flex-wrap items-start justify-between gap-2;
+  }
+  .health-section__titles {
+    @apply flex min-w-0 flex-col gap-0.5;
+  }
+  .health-section__title {
+    @apply font-title text-app-bright text-[14px] font-semibold;
+  }
+  .health-section__lead {
+    @apply font-description text-app-dim max-w-[62ch] text-[11.5px] leading-snug;
+  }
+  .health-section__actions {
+    @apply flex flex-wrap items-center gap-1.5;
+  }
+  .health-section__note {
+    @apply text-app-dim text-[12px];
+  }
+  .health-section__count {
+    @apply bg-app-accent-faint text-app-accent rounded px-1.5 font-mono text-[10.5px] font-semibold;
+  }
+
+  /* ── one file row ───────────────────────────────────────────────── */
+  .health-row {
+    @apply hover:bg-app-hover flex min-h-8 min-w-0 items-center gap-2 rounded-md px-2 py-1;
+  }
+  .health-row__main {
+    @apply focus-visible:ring-app-accent flex min-w-0 flex-1 items-center gap-2 rounded text-left outline-none focus-visible:ring-2;
+  }
+  .health-row__name {
+    @apply text-app-bright shrink-0 truncate text-[12px] font-medium;
+  }
+  .health-row__path {
+    @apply text-app-dim min-w-0 truncate font-mono text-[10.5px];
+  }
+  .health-row__meta {
+    @apply text-app-dim ml-auto shrink-0 font-mono text-[10.5px];
+  }
+  .health-row__actions {
+    @apply flex shrink-0 items-center gap-0.5;
+  }
+
+  /* ── link map ───────────────────────────────────────────────────── */
+  .link-map__layout {
+    @apply grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_260px] gap-3;
+  }
+  .link-map__stage {
+    @apply border-app-border bg-app-bg relative h-[min(520px,58vh)] min-w-0 overflow-hidden rounded-lg border;
+  }
+  .link-map__svg {
+    @apply block size-full cursor-grab touch-none select-none;
+  }
+  .link-map__edge {
+    @apply stroke-app-border-mid fill-none transition-[opacity,stroke] duration-(--motion-duration-base) ease-(--motion-ease-standard);
+    stroke-width: 1.2;
+  }
+  .link-map__edge--attachment {
+    stroke-dasharray: 4 3;
+  }
+  .link-map__edge--active {
+    @apply stroke-app-accent;
+    stroke-width: 2;
+  }
+  .link-map__edge--faded {
+    @apply opacity-15;
+  }
+  .link-map__arrow {
+    @apply fill-app-border-mid;
+  }
+  /* No UA focus box: keyboard focus draws `link-map__ring` instead. */
+  .link-map__node {
+    @apply cursor-pointer transition-opacity duration-(--motion-duration-base) ease-(--motion-ease-standard) outline-none;
+  }
+  .link-map__node--faded {
+    @apply opacity-25;
+  }
+  .link-map__dot {
+    @apply stroke-app-panel fill-current transition-[stroke,stroke-width] duration-(--motion-duration-fast);
+    transform-box: fill-box;
+    transform-origin: center;
+    stroke-width: 1.5;
+  }
+  .link-map__dot--orphan {
+    @apply stroke-app-dim;
+    stroke-dasharray: 2 2;
+  }
+  /* A node's dot and ring, scaled in as one when the map appears. */
+  .link-map__mark {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* Thin ring round the selected (or keyboard-focused) file, clear of the
+   * dot's own stroke so an orphan's dashes stay readable. */
+  .link-map__ring {
+    @apply stroke-app-accent pointer-events-none fill-none;
+    stroke-width: 1.5;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .link-map__label {
+    @apply fill-app-text pointer-events-none font-mono text-[9.5px];
+    paint-order: stroke;
+    stroke: var(--app-bg);
+    stroke-width: 3px;
+  }
+  .link-map__hint {
+    @apply bg-app-panel/90 text-app-dim border-app-border pointer-events-none absolute bottom-2 left-2 rounded border px-2 py-1 font-mono text-[10px];
+  }
+  .link-map__warning {
+    @apply text-app-warn text-[11.5px];
+  }
+  .link-map__legend {
+    @apply text-app-dim flex flex-wrap items-center gap-3 font-mono text-[10.5px];
+  }
+  .link-map__legend-line {
+    @apply border-app-border-mid inline-block w-5 border-t-2 align-middle;
+  }
+  .link-map__legend-line--attachment {
+    @apply border-dashed;
+  }
+  .link-map__side {
+    @apply border-app-border flex min-h-0 flex-col gap-2 overflow-y-auto rounded-lg border p-2;
+  }
+  .link-map__side-title {
+    @apply text-app-dim px-2 pt-1 font-mono text-[10.5px] tracking-wide uppercase;
+  }
+  .link-map__empty {
+    @apply text-app-dim px-2 text-[11.5px];
+  }
+
+  /* kind tints for graph dots */
+  .link-map__dot--markdown {
+    @apply text-sky-600;
+  }
+  .link-map__dot--planner {
+    @apply text-amber-600;
+  }
+  .link-map__dot--data {
+    @apply text-emerald-600;
+  }
+  .link-map__dot--document {
+    @apply text-rose-600;
+  }
+  .link-map__dot--image {
+    @apply text-pink-500;
+  }
+  .link-map__dot--other {
+    @apply text-slate-500;
+  }
+
+  /* ── broken links ───────────────────────────────────────────────── */
+  .broken-links__group {
+    @apply border-app-border flex flex-col gap-1 rounded-lg border p-2;
+  }
+  .broken-links__item {
+    @apply bg-app-bg flex flex-col gap-1.5 rounded-md px-2 py-1.5;
+  }
+  .broken-links__line {
+    @apply flex min-w-0 flex-wrap items-center gap-2;
+  }
+  .broken-links__via {
+    @apply bg-app-hover text-app-dim shrink-0 rounded px-1.5 font-mono text-[9.5px] uppercase;
+  }
+  .broken-links__target {
+    @apply text-app-error min-w-0 truncate font-mono text-[11.5px] line-through decoration-1;
+  }
+  .broken-links__trash {
+    @apply text-app-warn flex items-center gap-1 text-[11px];
+  }
+  .broken-links__fix {
+    @apply flex min-w-0 flex-wrap items-center gap-1.5;
+  }
+  .broken-links__none {
+    @apply text-app-dim text-[11px];
+  }
+  /* Width and type only: the box comes from the shadcn Select trigger. */
+  .broken-links__select {
+    @apply max-w-full min-w-0 px-2 font-mono text-[11px];
+  }
+  .broken-links__status {
+    @apply text-app-success text-[11.5px];
+  }
+
+  /* ── duplicates ─────────────────────────────────────────────────── */
+  .duplicates__group {
+    @apply border-app-border flex flex-col gap-1 rounded-lg border p-2;
+  }
+  .duplicates__group-head {
+    @apply flex flex-wrap items-center gap-2 px-2;
+  }
+  .duplicates__group-title {
+    @apply text-app-bright min-w-0 flex-1 truncate text-[12px] font-semibold;
+  }
+  .duplicates__badge {
+    @apply bg-app-hover text-app-dim rounded px-1.5 font-mono text-[9.5px] uppercase;
+  }
+  .duplicates__keep {
+    @apply text-app-success font-mono text-[9.5px] uppercase;
+  }
+
+  /* ── diagnostics ────────────────────────────────────────────────── */
+  .diagnostics__grid {
+    @apply flex flex-col gap-2;
+  }
+  .diagnostics__card {
+    @apply border-app-border bg-app-panel flex flex-col rounded-lg border transition-[border-color,box-shadow] duration-(--motion-duration-base) ease-(--motion-ease-standard);
+  }
+  .diagnostics__card--open {
+    @apply border-app-border-accent shadow-sm;
+  }
+  .duplicates__list {
+    @apply flex flex-col gap-3;
+  }
+  .broken-links__list {
+    @apply flex flex-col gap-3;
+  }
+  .diagnostics__card-head {
+    @apply hover:bg-app-hover focus-visible:ring-app-accent flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-2;
+  }
+  .diagnostics__icon {
+    @apply text-app-dim size-4 shrink-0;
+  }
+  .diagnostics__icon--warn {
+    @apply text-app-warn;
+  }
+  .diagnostics__icon--ok {
+    @apply text-app-success;
+  }
+  .diagnostics__card-title {
+    @apply text-app-bright text-[12.5px] font-semibold;
+  }
+  .diagnostics__card-text {
+    @apply text-app-dim min-w-0 flex-1 truncate text-[11.5px];
+  }
+  .diagnostics__chevron {
+    @apply text-app-dim size-3.5 shrink-0 transition-transform duration-(--motion-duration-base) ease-(--motion-ease-spring);
+  }
+  .diagnostics__chevron--open {
+    @apply rotate-90;
+  }
+  .diagnostics__card-body {
+    @apply border-app-border flex flex-col gap-1 border-t p-2;
+  }
+  .diagnostics__card-actions {
+    @apply flex flex-wrap items-center gap-1.5 px-2 pt-1;
+  }
+  .diagnostics__confirm {
+    @apply text-app-error text-[11.5px];
+  }
+}

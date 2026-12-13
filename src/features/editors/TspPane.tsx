@@ -136,7 +136,7 @@ export default function TspPane({
   markersRef.current = markers;
   const [emitted, setEmitted] = React.useState("");
   const [tab, setTab] = React.useState<Tab>("console");
-  const [showOutput, setShowOutput] = React.useState(true);
+  const [showOutput, setShowOutput] = React.useState(false);
   const [inlayHints, setInlayHints] = React.useState(readInlayPref);
 
   const workerRef = React.useRef<Worker | null>(null);

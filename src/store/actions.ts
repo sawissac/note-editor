@@ -1,18 +1,20 @@
 import {
-  baseNameLength,
   BINARY_KINDS,
   CREATABLE_EXTENSIONS,
-  downloadTarget,
+  downloadPayload,
   extensionOf,
   type FileKind,
   isAppFileName,
   isEnvName,
-  isImportable,
   isVersioned,
   KIND_LABEL,
   kindOf,
 } from "@/lib/file-types";
-import { imageFormatOf } from "@/lib/image-formats";
+import {
+  type ImportChoice,
+  type ImportPlanRow,
+  planImport,
+} from "@/lib/import-entries";
 import {
   downloadFile,
   type FileContent,
@@ -24,9 +26,12 @@ import {
   type AppThunk,
   type PersistedWorkspace,
   suspendPersist,
+  META_KEY,
   TRASH_KEY,
   WORKSPACE_KEY,
 } from "@/store";
+import { initialMetaState, metaActions } from "@/store/meta-slice";
+import { hrefOf, rewriteLinks } from "@/lib/note-links";
 import type { BackupFile, WorkspaceBackup } from "@/lib/workspace-backup";
 import {
   collator,
@@ -417,8 +422,8 @@ export function downloadNode(id: string): AppThunk<Promise<void>> {
     const node = getState().fs.nodes[id];
     if (!node || node.type !== "file") return;
     const content = await storage.getContent(node.id);
-    const target = downloadTarget(node.name, content);
-    downloadFile(target.name, content ?? "", target.mime);
+    const out = await downloadPayload(node.name, content);
+    downloadFile(out.name, out.content, out.mime);
   };
 }
 
@@ -549,6 +554,14 @@ export function purgeTrashEntries(entryIds: string[]): AppThunk<Promise<void>> {
     const fileIds = entries.flatMap((e) =>
       e.nodes.filter((n) => n.type === "file").map((n) => n.id),
     );
+    // Tags of rows that are gone for good go with them.
+    const left = getState();
+    dispatch(
+      metaActions.fileTagsPruned([
+        ...Object.keys(left.fs.nodes),
+        ...left.trash.entries.flatMap((e) => e.nodes.map((n) => n.id)),
+      ]),
+    );
     await Promise.all(fileIds.map((id) => storage.removeContent(id)));
     await removeHistory(fileIds);
   };
@@ -633,9 +646,12 @@ export function duplicateNode(id: string): AppThunk<Promise<void>> {
     if (!source) return;
     const created: FsNode[] = [];
     const copies: Array<[string, string]> = [];
+    const tagged: Array<[string, string[]]> = [];
+    const { fileTags } = getState().meta;
     const copy = (node: FsNode, parentId: string | null, name: string) => {
       const next = makeNode(name, node.type, parentId);
       created.push(next);
+      if (fileTags[node.id]?.length) tagged.push([next.id, fileTags[node.id]]);
       if (node.type === "file") copies.push([node.id, next.id]);
       for (const child of Object.values(nodes)) {
         if (child.parentId === node.id) copy(child, next.id, child.name);
@@ -654,23 +670,27 @@ export function duplicateNode(id: string): AppThunk<Promise<void>> {
       }),
     );
     dispatch(fsActions.nodesAdded(created));
+    for (const [nodeId, tagIds] of tagged) {
+      dispatch(metaActions.nodeTagsSet({ nodeId, tagIds }));
+    }
     dispatch(fsActions.selected(root.id));
   };
 }
 
 /**
  * Stores `content` as a new file next to `sourceId` (name made unique), then
- * selects and opens it. Used by "Convert to" — the source is left untouched.
+ * selects and opens it (unless `open` is false). Resolves to the new node. Used by "Convert to" — the source is left untouched.
  */
 export function createSiblingFile(
   sourceId: string,
   name: string,
   content: FileContent,
-): AppThunk<Promise<void>> {
+  { open = true }: { open?: boolean } = {},
+): AppThunk<Promise<FsNode | null>> {
   return async (dispatch, getState) => {
     const { nodes } = getState().fs;
     const source = nodes[sourceId];
-    if (!source) return;
+    if (!source) return null;
     const node = makeNode(
       uniqueName(nodes, source.parentId, name),
       "file",
@@ -686,7 +706,8 @@ export function createSiblingFile(
       .filter((id) => id !== node.id);
     order.splice(order.indexOf(sourceId) + 1, 0, node.id);
     dispatch(fsActions.childrenOrdered(order));
-    dispatch(openFile(node.id));
+    if (open) dispatch(openFile(node.id));
+    return node;
   };
 }
 
@@ -869,53 +890,148 @@ export function moveNode(
   };
 }
 
-/** Reads dropped / picked files into the workspace. Returns skipped names. */
+/** What {@link applyImport} did. */
+export type ImportResult = {
+  created: FsNode[];
+  replaced: string[];
+  /** Names left out: unsupported types and rows set to Skip. */
+  skipped: string[];
+  unsupported: string[];
+};
+
+/**
+ * Brings planned entries (`planImport` in `@/lib/import-entries`) into
+ * `parentId`, recreating their folders (existing folders of the same name
+ * are reused). Per conflicting row, `choices` says: keep both (a numbered
+ * name, the default), replace the file that is there (its old content
+ * stays in the version history), or skip.
+ */
+export function applyImport(
+  rows: ImportPlanRow[],
+  choices: Readonly<Record<string, ImportChoice>>,
+  parentId: string | null,
+): AppThunk<Promise<ImportResult>> {
+  return async (dispatch, getState) => {
+    const result: ImportResult = {
+      created: [],
+      replaced: [],
+      skipped: [],
+      unsupported: [],
+    };
+    const taken: Record<string, FsNode> = { ...getState().fs.nodes };
+    const newFolders: FsNode[] = [];
+    const folderIdFor = (folders: string[]) => {
+      let id = parentId;
+      for (const part of folders) {
+        const lower = part.toLowerCase();
+        const existing = Object.values(taken).find(
+          (n) =>
+            n.parentId === id &&
+            n.type === "folder" &&
+            n.name.toLowerCase() === lower,
+        );
+        if (existing) {
+          id = existing.id;
+          continue;
+        }
+        const folder = makeNode(uniqueName(taken, id, part), "folder", id);
+        taken[folder.id] = folder;
+        newFolders.push(folder);
+        id = folder.id;
+      }
+      return id;
+    };
+    for (const row of rows) {
+      if (!row.supported) {
+        result.unsupported.push(row.path);
+        continue;
+      }
+      const choice = row.conflict ? (choices[row.key] ?? "keep") : "keep";
+      if (choice === "skip") {
+        result.skipped.push(row.path);
+        continue;
+      }
+      const binary = BINARY_KINDS.has(kindOf(row.name));
+      const read = (): Promise<FileContent> =>
+        binary ? row.entry.file.arrayBuffer() : row.entry.file.text();
+      const target =
+        choice === "replace" && row.existingId
+          ? getState().fs.nodes[row.existingId]
+          : undefined;
+      if (target?.type === "file") {
+        await saveOpenEditors([target.id]);
+        const [old, content] = await Promise.all([
+          storage.getContent(target.id).catch(() => null),
+          read(),
+        ]);
+        if (old != null && isVersioned(target.name)) {
+          await recordSnapshot(target.id, old, { checkpoint: true }).catch(
+            () => undefined,
+          );
+        }
+        await storage.setContent(target.id, content);
+        if (isVersioned(target.name)) {
+          await recordSnapshot(target.id, content, { checkpoint: true }).catch(
+            () => undefined,
+          );
+        }
+        result.replaced.push(target.id);
+        continue;
+      }
+      const folderId = folderIdFor(row.entry.folders);
+      const node = makeNode(
+        uniqueName(taken, folderId, row.name),
+        "file",
+        folderId,
+      );
+      await storage.setContent(node.id, await read());
+      taken[node.id] = node;
+      result.created.push(node);
+    }
+    if (newFolders.length || result.created.length) {
+      dispatch(fsActions.nodesAdded([...newFolders, ...result.created]));
+    }
+    if (parentId) dispatch(fsActions.expandedSet({ id: parentId, open: true }));
+    if (newFolders.length) {
+      dispatch(fsActions.expandedMany(newFolders.map((f) => f.id)));
+    }
+    if (result.replaced.length) {
+      for (const id of result.replaced) dispatch(fsActions.nodeTouched(id));
+      dispatch(uiActions.contentReplaced(result.replaced));
+    }
+    const first = result.created[0]?.id ?? result.replaced[0];
+    if (first) dispatch(openFile(first));
+    return result;
+  };
+}
+
+/**
+ * Reads dropped / picked files into `parentId`, name clashes kept as
+ * numbered copies. Returns the names of unsupported files.
+ */
 export function importFiles(
   files: File[],
   parentId: string | null,
 ): AppThunk<Promise<string[]>> {
   return async (dispatch, getState) => {
-    const skipped: string[] = [];
-    const created: FsNode[] = [];
-    for (const file of files) {
-      if (!isImportable(file.name)) {
-        skipped.push(file.name);
-        continue;
-      }
-      const taken = { ...getState().fs.nodes };
-      for (const n of created) taken[n.id] = n;
-      // Image files (photo.png, scan.tiff, …) arrive as `.img` files.
-      const name = imageFormatOf(file.name)
-        ? `${file.name.slice(0, baseNameLength(file.name))}.img`
-        : file.name;
-      const node = makeNode(
-        uniqueName(taken, parentId, name),
-        "file",
-        parentId,
-      );
-      const content: FileContent = BINARY_KINDS.has(kindOf(name))
-        ? await file.arrayBuffer()
-        : await file.text();
-      await storage.setContent(node.id, content);
-      created.push(node);
-    }
-    if (created.length) {
-      dispatch(fsActions.nodesAdded(created));
-      if (parentId)
-        dispatch(fsActions.expandedSet({ id: parentId, open: true }));
-      dispatch(openFile(created[0].id));
-    }
-    return skipped;
+    const rows = planImport(
+      getState().fs.nodes,
+      files.map((file) => ({ file, folders: [] })),
+      parentId,
+    );
+    const result = await dispatch(applyImport(rows, {}, parentId));
+    return result.unsupported;
   };
 }
 
 /**
- * Downloads the whole workspace — tree, tabs, every file's content and the
- * app's localStorage — as one JSON backup. Resolves to the file count.
+ * Downloads the whole workspace — tree, tabs, tags, saved searches, smart
+ * folders, every file's content and the app's localStorage — as one JSON
+ * backup. Resolves to the file count.
  */
 export function exportWorkspace(): AppThunk<Promise<number>> {
   return async (dispatch, getState) => {
-    const { fs, tabs, ui } = getState();
+    const { fs, tabs, ui, meta } = getState();
     try {
       // Lazy: date-fns and the backup builder stay out of the boot bundle.
       const { backupFileName, buildWorkspaceBackup } =
@@ -929,6 +1045,7 @@ export function exportWorkspace(): AppThunk<Promise<number>> {
           },
           tabs,
           sidebarOpen: ui.sidebarOpen,
+          meta,
         },
         pathOf: (id) => getPath(fs.nodes, id).join("/"),
         readContent: (id) => storage.getContent(id),
@@ -961,13 +1078,59 @@ async function backupContent(file: BackupFile): Promise<FileContent> {
 }
 
 /**
+ * Points planner attachments (`{ fileId, path }` anywhere in a JSON
+ * document) at the files' new ids and paths. Returns the new text, or null
+ * when nothing changed (or the text is not JSON).
+ */
+function rewriteAttachments(
+  text: string,
+  ids: ReadonlyMap<string, string>,
+  pathOf: (id: string) => string,
+) {
+  if (!text.includes('"fileId"')) return null;
+  let doc: unknown;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  let changed = false;
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) {
+      for (const item of v) walk(item);
+      return;
+    }
+    if (!v || typeof v !== "object") return;
+    const o = v as Record<string, unknown>;
+    if (typeof o.fileId === "string" && typeof o.path === "string") {
+      const next = ids.get(o.fileId);
+      if (next) {
+        o.fileId = next;
+        o.path = pathOf(next);
+        changed = true;
+      }
+    }
+    for (const child of Object.values(o)) {
+      if (child && typeof child === "object") walk(child);
+    }
+  };
+  walk(doc);
+  if (!changed) return null;
+  return `${JSON.stringify(doc, null, 2)}${text.endsWith("\n") ? "\n" : ""}`;
+}
+
+/**
  * Brings a workspace backup (from {@link exportWorkspace}) back in.
  *
  * - `merge`: the backup's tree lands in a new root folder named after its
- *   date, with fresh ids, next to everything already here. Tabs, sidebar
- *   and localStorage stay as they are. Resolves to the file count.
- * - `replace`: the backup becomes the workspace — tree, tabs, every file's
- *   content and localStorage — then the page reloads to boot from it.
+ *   date, with fresh ids, next to everything already here. `only` limits it
+ *   to those node ids (files and folders; the folders on the way to a kept
+ *   row come along). Links between the imported files keep working: note
+ *   links are re-pointed at the new paths and planner attachments at the new
+ *   ids. Tags merge by name. Tabs, sidebar and localStorage stay as they
+ *   are. Resolves to the file count.
+ * - `replace`: the backup becomes the workspace — tree, tabs, tags, every
+ *   file's content and localStorage — then the page reloads to boot from it.
  *   Contents are written before the tree is swapped, so a failure part way
  *   leaves the current tree in place.
  *
@@ -976,6 +1139,7 @@ async function backupContent(file: BackupFile): Promise<FileContent> {
 export function importWorkspace(
   backup: WorkspaceBackup,
   mode: WorkspaceImportMode,
+  { only }: { only?: ReadonlySet<string> } = {},
 ): AppThunk<Promise<number>> {
   return async (dispatch, getState) => {
     const source = backup.workspace;
@@ -1017,6 +1181,8 @@ export function importWorkspace(
           sidebarOpen: source.sidebarOpen,
         };
         await storage.setMeta(WORKSPACE_KEY, payload);
+        // Tags and views travel with the tree (older backups have none).
+        await storage.setMeta(META_KEY, source.meta ?? initialMetaState);
         // The trash and the version history belong to the old tree.
         await storage.setMeta(TRASH_KEY, []);
         await clearHistory();
@@ -1047,8 +1213,21 @@ export function importWorkspace(
     }
 
     try {
+      // Rows to bring: everything, or the picked ones plus their folders.
+      let picked = Object.values(source.fs.nodes);
+      if (only) {
+        const keep = new Set<string>();
+        for (const id of only) {
+          let cur: FsNode | undefined = source.fs.nodes[id];
+          while (cur && !keep.has(cur.id)) {
+            keep.add(cur.id);
+            cur = cur.parentId ? source.fs.nodes[cur.parentId] : undefined;
+          }
+        }
+        picked = picked.filter((n) => keep.has(n.id));
+      }
       const ids = new Map<string, string>();
-      for (const id of Object.keys(source.fs.nodes)) ids.set(id, newId());
+      for (const node of picked) ids.set(node.id, newId());
       const stamp = backup.exportedAt
         ? new Date(backup.exportedAt)
         : new Date();
@@ -1063,20 +1242,51 @@ export function importWorkspace(
         null,
       );
       const created: FsNode[] = [folder];
-      for (const node of Object.values(source.fs.nodes)) {
-        const id = ids.get(node.id)!;
-        const file = backup.files[node.id];
-        // Never-saved files have no content in the backup, nor here.
-        if (node.type === "file" && file) {
-          await storage.setContent(id, await backupContent(file));
-        }
+      for (const node of picked) {
         created.push({
           ...node,
-          id,
-          parentId: node.parentId ? ids.get(node.parentId)! : folder.id,
+          id: ids.get(node.id)!,
+          parentId:
+            node.parentId && ids.has(node.parentId)
+              ? ids.get(node.parentId)!
+              : folder.id,
         });
       }
+      // Where each imported row now lives, for re-pointing links.
+      const after: Record<string, FsNode> = { ...getState().fs.nodes };
+      for (const node of created) after[node.id] = node;
+      const moves = new Map<string, string>();
+      for (const node of picked) {
+        moves.set(
+          getPath(source.fs.nodes, node.id).join("/"),
+          hrefOf(after, ids.get(node.id)!),
+        );
+      }
+      const newPath = (id: string) => getPath(after, id).join("/");
+      let fileTotal = 0;
+      for (const node of picked) {
+        const file = backup.files[node.id];
+        // Never-saved files have no content in the backup, nor here.
+        if (node.type !== "file" || !file) continue;
+        fileTotal++;
+        let content = await backupContent(file);
+        if (typeof content === "string") {
+          if (kindOf(node.name) === "markdown" && content.includes("](/")) {
+            content = rewriteLinks(content, moves) ?? content;
+          }
+          content = rewriteAttachments(content, ids, newPath) ?? content;
+        }
+        await storage.setContent(ids.get(node.id)!, content);
+      }
       dispatch(fsActions.nodesAdded(created));
+      if (source.meta) {
+        dispatch(
+          metaActions.metaMerged({
+            meta: source.meta,
+            idMap: Object.fromEntries(ids),
+          }),
+        );
+      }
       dispatch(
         fsActions.expandedMany([
           folder.id,
@@ -1086,7 +1296,7 @@ export function importWorkspace(
         ]),
       );
       dispatch(fsActions.selected(folder.id));
-      return fileCount;
+      return only ? fileTotal : fileCount;
     } catch (error) {
       console.error(error);
       dispatch(
@@ -1235,6 +1445,7 @@ export function askAiAboutSelection(
       uiActions.chatReferenceAdded({
         chatId,
         path: `${path} (${where ?? "selection"})`,
+        fileId: sourceId,
         content: text,
       }),
     );

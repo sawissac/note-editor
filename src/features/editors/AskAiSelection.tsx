@@ -7,6 +7,7 @@ import {
   CODE_SELECTION_EVENT,
   type CodeSelection,
 } from "@/lib/ask-ai";
+import { rangeReplacer, textFieldReplacer } from "@/lib/selection-replace";
 import { useCoarsePointer } from "@/lib/use-media-query";
 
 type Picked = {
@@ -34,6 +35,11 @@ const HANDLE_CLEARANCE = 18;
  * selection (Markdown, Word, PDF text…) or a code editor's selection
  * (reported through {@link CODE_SELECTION_EVENT}). Clicking opens the
  * inline Ask AI panel about that text (`onAsk`).
+ *
+ * Text picked where it can be edited — a code editor, a Markdown note, a
+ * `<textarea>`, any `contenteditable` — comes with a replacer, so the
+ * panel offers "Replace selection" (see `@/lib/selection-replace`).
+ * Read-only text (PDF, document previews) only gets the answer.
  *
  * Works for touch selections too: it follows `selectionchange` (plus
  * `pointerup`, when a drag-select ends), not mouse events. On a touch screen
@@ -82,10 +88,38 @@ export function AskAiSelection({
     if (!el) return;
 
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const fromDom = () => {
+    // Where the last press ended: a textarea can't measure its selection,
+    // so the button goes where the drag-select finished.
+    let lastUp: { x: number; y: number; at: number } | null = null;
+    const fromDom = (e?: Event) => {
+      if (e instanceof PointerEvent && e.type === "pointerup") {
+        lastUp = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+      }
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (holdRef.current) return;
+        const field = pickedField(el);
+        if (field) {
+          const { selectionStart: start, selectionEnd: end } = field;
+          const box = field.getBoundingClientRect();
+          const up =
+            lastUp && performance.now() - lastUp.at < 1500 ? lastUp : null;
+          const rect =
+            up &&
+            up.x >= box.left &&
+            up.x <= box.right &&
+            up.y >= box.top &&
+            up.y <= box.bottom
+              ? new DOMRect(up.x, up.y - 10, 0, 20)
+              : new DOMRect(box.right - 8, box.top + 8, 0, 20);
+          setPicked({
+            text: field.value.slice(start, end),
+            rect,
+            replace: textFieldReplacer(field, start, end),
+            source: "dom",
+          });
+          return;
+        }
         const sel = window.getSelection();
         const range = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
         const text = sel?.toString() ?? "";
@@ -98,7 +132,13 @@ export function AskAiSelection({
           setPicked((p) => (p?.source === "dom" ? null : p));
           return;
         }
-        setPicked({ text, rect: range.getBoundingClientRect(), source: "dom" });
+        setPicked({
+          text,
+          rect: range.getBoundingClientRect(),
+          // Editable text can take the answer back; read-only text can't.
+          replace: rangeReplacer(range, text),
+          source: "dom",
+        });
       }, 150);
     };
 
@@ -125,12 +165,17 @@ export function AskAiSelection({
     document.addEventListener("selectionchange", fromDom);
     // Ending a drag-select (mouse or finger): measure the final range.
     el.addEventListener("pointerup", fromDom);
+    // A textarea's selection (keyboard or mouse); `select` doesn't bubble.
+    el.addEventListener("select", fromDom, true);
+    el.addEventListener("keyup", fromDom);
     el.addEventListener(CODE_SELECTION_EVENT, fromCode);
     el.addEventListener("scroll", onScroll, true);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("selectionchange", fromDom);
       el.removeEventListener("pointerup", fromDom);
+      el.removeEventListener("select", fromDom, true);
+      el.removeEventListener("keyup", fromDom);
       el.removeEventListener(CODE_SELECTION_EVENT, fromCode);
       el.removeEventListener("scroll", onScroll, true);
     };
@@ -190,4 +235,24 @@ export function AskAiSelection({
     </button>,
     document.body,
   );
+}
+
+/**
+ * The focused `<textarea>` inside `root` with text selected in it, if any.
+ * Monaco's hidden input textarea is not one: code editors report their own
+ * selection.
+ */
+function pickedField(root: HTMLElement) {
+  const field = document.activeElement;
+  if (
+    !(field instanceof HTMLTextAreaElement) ||
+    !root.contains(field) ||
+    field.readOnly ||
+    field.disabled ||
+    field.closest(".monaco-editor")
+  ) {
+    return null;
+  }
+  const { selectionStart: start, selectionEnd: end } = field;
+  return end > start && field.value.slice(start, end).trim() ? field : null;
 }

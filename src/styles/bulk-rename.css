@@ -1,0 +1,62 @@
+@reference "../index.css";
+
+/* BulkRenameDialog — BEM block `bulk-rename`
+ * (src/features/explorer/BulkRenameDialog.tsx). Rule fields on top, the
+ * live old → new preview below. */
+
+@layer components {
+  .bulk-rename__body {
+    @apply flex flex-col gap-3 py-3;
+  }
+  .bulk-rename__fields {
+    @apply grid grid-cols-2 gap-2;
+  }
+  .bulk-rename__field {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .bulk-rename__field--wide {
+    @apply col-span-2;
+  }
+  .bulk-rename__label {
+    @apply text-app-dim font-mono text-[10.5px] tracking-wide uppercase;
+  }
+  .bulk-rename__options {
+    @apply flex flex-wrap items-center gap-4;
+  }
+  .bulk-rename__option {
+    @apply text-app-text flex items-center gap-1.5 text-[12px];
+  }
+  .bulk-rename__hint {
+    @apply text-app-dim font-description text-[11px] leading-snug;
+  }
+  .bulk-rename__code {
+    @apply bg-app-hover text-app-bright rounded px-1 font-mono text-[10.5px];
+  }
+  .bulk-rename__error {
+    @apply text-app-error text-[11px];
+  }
+  .bulk-rename__preview {
+    @apply border-app-border max-h-[min(320px,40vh)] min-h-0 overflow-y-auto rounded-md border;
+  }
+  .bulk-rename__row {
+    @apply border-app-border grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b px-2 py-1 text-[12px] last:border-b-0;
+  }
+  .bulk-rename__row--blocked {
+    @apply opacity-60;
+  }
+  .bulk-rename__from {
+    @apply text-app-dim truncate;
+  }
+  .bulk-rename__arrow {
+    @apply text-app-dim size-3;
+  }
+  .bulk-rename__to {
+    @apply text-app-bright flex min-w-0 flex-col truncate font-medium;
+  }
+  .bulk-rename__problem {
+    @apply text-app-warn truncate text-[10.5px] font-normal;
+  }
+  .bulk-rename__summary {
+    @apply text-app-dim mr-auto font-mono text-[11px];
+  }
+}

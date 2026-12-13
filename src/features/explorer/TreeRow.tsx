@@ -41,6 +41,7 @@ import {
   setNodePayload,
 } from "@/features/explorer/dnd";
 import { MatchText } from "@/features/explorer/MatchText";
+import { TagDot } from "@/components/tag-chip";
 import { NameInput } from "@/features/explorer/NameInput";
 import { NodeMenu } from "@/features/explorer/NodeMenu";
 
@@ -355,6 +356,7 @@ export function TreeRow({
                   markClassName="tree-row__match"
                 />
               </span>
+              <RowTags id={node.id} />
               {isFolder && !open && childCount > 0 ? (
                 <span
                   className="tree-row__count"
@@ -495,5 +497,35 @@ function RowAction({
       </TooltipTrigger>
       <TooltipContent side="bottom">{label}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/** Most tag dots a row shows; the rest are counted as "+n". */
+const MAX_ROW_TAGS = 3;
+
+/**
+ * A row's tags as colored dots after its name (up to three, then "+n"),
+ * the tag names in the tooltip. Nothing when the row has no tag.
+ *
+ * CSS: `tree-row__tags`, `tree-row__tags-more` (`src/styles/explorer.css`).
+ */
+function RowTags({ id }: { id: string }) {
+  const tagIds = useAppSelector((s) => s.meta.fileTags[id]);
+  const tags = useAppSelector((s) => s.meta.tags);
+  const present = (tagIds ?? []).flatMap((t) => (tags[t] ? [tags[t]] : []));
+  if (!present.length) return null;
+  const shown = present.slice(0, MAX_ROW_TAGS);
+  const more = present.length - shown.length;
+  return (
+    <span
+      className="tree-row__tags"
+      title={present.map((t) => t.name).join(", ")}
+      data-testid={`tree-row-${id}-tags`}
+    >
+      {shown.map((tag) => (
+        <TagDot key={tag.id} tag={tag} />
+      ))}
+      {more > 0 ? <span className="tree-row__tags-more">+{more}</span> : null}
+    </span>
   );
 }

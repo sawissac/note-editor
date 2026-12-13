@@ -533,6 +533,28 @@ export function CsvViewer({ className, data, search = false }: CsvViewerProps) {
   const [parsed, setParsed] = React.useState(() =>
     data ? parseDelimitedText(data) : { headers: [], rows: [], error: null }
   )
+  // Column sizing is a view preference, so keep it in the browser rather than
+  // changing the CSV itself. Key by the header row to share sizing between
+  // files with the same table shape.
+  const columnWidthsKey = React.useMemo(
+    () => `note-editor:csv-column-widths:${JSON.stringify(parsed.headers)}`,
+    [parsed.headers]
+  )
+  const [columnWidths, setColumnWidths] = React.useState<number[]>(() => {
+    if (typeof window === "undefined") return []
+    try {
+      const stored = window.localStorage.getItem(
+        `note-editor:csv-column-widths:${JSON.stringify(parsed.headers)}`
+      )
+      const widths: unknown = stored ? JSON.parse(stored) : []
+      return Array.isArray(widths)
+        ? widths.filter((width): width is number => typeof width === "number" && Number.isFinite(width))
+        : []
+    } catch {
+      return []
+    }
+  })
+  const columnWidthsRef = React.useRef(columnWidths)
   const [uploadedFileName, setUploadedFileName] = React.useState<string | null>(
     null
   )
@@ -558,6 +580,22 @@ export function CsvViewer({ className, data, search = false }: CsvViewerProps) {
       setDataRevision((revision) => revision + 1)
     }
   }
+  React.useEffect(() => {
+    if (typeof window === "undefined") return
+    try {
+      const stored = window.localStorage.getItem(columnWidthsKey)
+      const widths: unknown = stored ? JSON.parse(stored) : []
+      const nextWidths =
+        Array.isArray(widths)
+          ? widths.filter((width): width is number => typeof width === "number" && Number.isFinite(width))
+          : []
+      columnWidthsRef.current = nextWidths
+      setColumnWidths(nextWidths)
+    } catch {
+      columnWidthsRef.current = []
+      setColumnWidths([])
+    }
+  }, [columnWidthsKey])
   const [selectionSource, setSelectionSource] = React.useState({
     dataRevision,
     search,
@@ -623,9 +661,25 @@ export function CsvViewer({ className, data, search = false }: CsvViewerProps) {
       Array.from({ length: columnCount }, (_, index) => ({
         id: `column-${index}`,
         title: parsed.headers[index] ?? `Column ${index + 1}`,
-        width: scale(index === 0 ? 180 : 160),
+        width: scale(columnWidths[index] ?? (index === 0 ? 180 : 160)),
       })),
-    [columnCount, parsed.headers, scale]
+    [columnCount, columnWidths, parsed.headers, scale]
+  )
+  const handleColumnResize = React.useCallback(
+    (_column: GridColumn, newSize: number, index: number) => {
+      const next = Array.from({ length: columnCount }, (_, col) =>
+        columnWidthsRef.current[col] ?? (col === 0 ? 180 : 160)
+      )
+      next[index] = Math.max(40, Math.round(newSize / zoom))
+      columnWidthsRef.current = next
+      setColumnWidths(next)
+      try {
+        window.localStorage.setItem(columnWidthsKey, JSON.stringify(next))
+      } catch {
+        // Storage can be unavailable in private browsing or quota constrained.
+      }
+    },
+    [columnCount, columnWidthsKey, zoom]
   )
   const getCellContent = React.useCallback(
     ([col, row]: Item): GridCell => {
@@ -817,6 +871,8 @@ export function CsvViewer({ className, data, search = false }: CsvViewerProps) {
             ref={search ? gridRef : undefined}
             key={zoom}
             columns={columns}
+            onColumnResize={handleColumnResize}
+            onColumnResizeEnd={handleColumnResize}
             rows={parsed.rows.length}
             getCellContent={getCellContent}
             rowMarkers="number"

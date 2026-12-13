@@ -43,6 +43,26 @@ export const glide: Transition = {
   mass: 0.8,
 };
 
+/**
+ * Side panels opening: the explorer drawer sliding in, the docked
+ * explorer's content fading up. Matches `--motion-duration-slow` /
+ * `--motion-ease-standard`, which ease the docked panels' widths in
+ * `src/styles/app-shell.css`, so content and edge travel together.
+ */
+export const slideIn: Transition = {
+  duration: DURATION.slow,
+  ease: EASE_STANDARD,
+};
+
+/**
+ * Side panels leaving: long enough to read as a slide rather than a blink,
+ * accelerating away so it never lingers.
+ */
+export const slideOut: Transition = {
+  duration: DURATION.base,
+  ease: EASE_ACCELERATE,
+};
+
 /** Expo-out: fast start, long soft landing — for big, whole-screen moves. */
 export const EASE_SMOOTH = [0.16, 1, 0.3, 1] as const;
 
