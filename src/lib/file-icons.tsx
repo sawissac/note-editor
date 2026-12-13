@@ -136,18 +136,25 @@ export function FileIcon({
   name,
   className,
   unsized = false,
+  plain = false,
 }: {
   name: string;
   className?: string;
   /** Skip the default `size-4`, so the caller's CSS sets the size. */
   unsized?: boolean;
+  /**
+   * Skip the per-kind colour: the glyph draws in `currentColor`, so the
+   * caller's CSS sets it (single-hue surfaces such as the /welcome page).
+   */
+  plain?: boolean;
 }) {
   const kind = kindOf(name);
   const Glyph = KIND_ICON[kind];
+  const tone = plain ? "" : `${KIND_TONE[kind]} `;
   return (
     <Glyph
       aria-hidden
-      className={`${unsized ? "" : "size-4 "}shrink-0 ${KIND_TONE[kind]} ${className ?? ""}`}
+      className={`${unsized ? "" : "size-4 "}shrink-0 ${tone}${className ?? ""}`}
     />
   );
 }

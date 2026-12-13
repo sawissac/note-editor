@@ -144,6 +144,8 @@ const ACTIVE_KEY = "bento:app-theme";
 export type ActiveThemeRecord = { sourceId: string | null; theme: ColorTheme };
 
 let active: ActiveThemeRecord = readActive();
+/** Cleared by {@link keepActiveThemeInSession}. */
+let persistActive = true;
 const listeners = new Set<() => void>();
 
 function readActive(): ActiveThemeRecord {
@@ -206,14 +208,26 @@ export function setActiveTheme(theme: ColorTheme | null, sourceId?: string) {
   active = theme
     ? { sourceId: sourceId ?? null, theme }
     : { sourceId: null, theme: APP_THEME };
-  try {
-    if (theme) localStorage.setItem(ACTIVE_KEY, JSON.stringify(active));
-    else localStorage.removeItem(ACTIVE_KEY);
-  } catch {
-    // Private mode / quota: still applies for this session.
+  // Session only after keepActiveThemeInSession.
+  if (persistActive) {
+    try {
+      if (theme) localStorage.setItem(ACTIVE_KEY, JSON.stringify(active));
+      else localStorage.removeItem(ACTIVE_KEY);
+    } catch {
+      // Private mode / quota: still applies for this session.
+    }
   }
   paint(active.theme);
   listeners.forEach((listener) => listener());
+}
+
+/**
+ * From now on {@link setActiveTheme} paints without storing the choice: it
+ * lasts until reload. For the welcome page, whose live preview runs the
+ * `.theme` editor ("Apply to app") on a sample file.
+ */
+export function keepActiveThemeInSession() {
+  persistActive = false;
 }
 
 function paint(theme: ColorTheme) {

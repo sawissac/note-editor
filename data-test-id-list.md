@@ -1304,3 +1304,41 @@ Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspa
 - `audio-recorder-cancel-button` — AudioRecorder / drop the take
 - `audio-recorder-time-message` — AudioRecorder / elapsed time
 - `audio-recorder-error-message` — AudioRecorder / mic blocked or failed
+
+## WelcomePage
+- `welcome-page` — WelcomePage / root
+- `welcome-page-skip-link` — WelcomePage / "Skip to content" link
+- `welcome-page-brand-link` — WelcomePage / nav logo link (scrolls to top)
+- `welcome-page-nav-link-<section>` — WelcomePage / nav section link (`preview`, `features`, `formats`, `desktop`)
+- `welcome-page-nav-repo-link` — WelcomePage / nav GitHub link
+- `welcome-nav-open-button` — WelcomePage / nav "Open Bento" link
+- `welcome-hero-open-button` — WelcomePage / hero "Open web app" link
+- `welcome-page-hero-download-link` — WelcomePage / hero "Download for macOS" link
+- `welcome-page-desktop-notice-message` — WelcomePage / "Heads up" notice on phones, tablets and narrow windows
+- `welcome-page-pillar-list` — WelcomePage / "Why Bento" card grid
+- `welcome-page-pillar-item-<id>` — WelcomePage / "Why Bento" card
+- `welcome-page-step-list` — WelcomePage / "How it flows" step list
+- `welcome-page-step-item-<num>` — WelcomePage / step card (`01`–`03`)
+- `welcome-cta-open-button` — WelcomePage / closing "Open web app" link
+- `welcome-page-cta-download-link` — WelcomePage / closing "macOS .dmg" link
+- `welcome-page-footer-link-<id>` — WelcomePage / footer link (`workspace`, `github`, `releases`)
+
+## WelcomeDeskPreview
+- `welcome-desk-preview` — WelcomeDeskPreview / root
+- `welcome-desk-preview-tree-item-<file>` — WelcomeDeskPreview / sample explorer row
+- `welcome-desk-preview-tab-list` — WelcomeDeskPreview / tab strip
+- `welcome-desk-preview-tab-trigger-<file>` — WelcomeDeskPreview / tab
+- `welcome-desk-preview-pane-content` — WelcomeDeskPreview / tab panel (hosts the real editor)
+- `welcome-desk-preview-toolbar` — WelcomeDeskPreview / file bar slot for the editor's own controls (ScrollRow; `-scroll-left-button` / `-scroll-right-button`)
+- `welcome-desk-preview-mode-edit-button` — WelcomeDeskPreview / Edit (Raw) mode switch
+- `welcome-desk-preview-mode-view-button` — WelcomeDeskPreview / View (Table) mode switch
+- `welcome-desk-preview-editor-error-message` — WelcomeDeskPreview / sample file could not be read
+- `welcome-desk-preview-editor-error-fallback` — WelcomeDeskPreview / editor crashed (ErrorBoundary)
+- `welcome-desk-preview-editor-retry-button` — WelcomeDeskPreview / retry after an editor crash
+
+## WelcomeFormats
+- `welcome-formats-category-trigger-<category>` — WelcomeFormats / category filter button
+- `welcome-formats-search` — WelcomeFormats / filter input
+- `welcome-formats-grid` — WelcomeFormats / file-kind card list
+- `welcome-formats-item-<kind>` — WelcomeFormats / file-kind card
+- `welcome-formats-empty-message` — WelcomeFormats / "No file kinds match" state

@@ -5,60 +5,102 @@
  *   `welcome-pillars`, `welcome-formats`, `welcome-workflow`,
  *   `welcome-cta`, `welcome-footer`.
  *
- * Follows Bento's flat, tactile surface language: `--app-*` palette tokens,
- * concentric corner radii, hairline borders, and compositor-only hover states.
- * Loaded only on `/welcome` so the workbench bundle stays lean. */
+ * compacto surface language: `--app-*` tokens only, so every shade stays in
+ * the active palette's hue; tone and hairlines over depth; concentric radii
+ * (`--radius-panel`, frame = panel + `--app-gap`); colour-only hover.
+ *
+ * Page-wide rules this file keeps:
+ * - One left edge. The hero, section heads and grids share the container's
+ *   left edge, and every three-column grid uses the same gap, so columns
+ *   line up from section to section.
+ * - Few lines. Nested chips and inner cards are told apart by fill, not by
+ *   another border.
+ * - Focus is never removed: `focus-visible:outline-hidden` (which still
+ *   draws in forced-colors mode) always comes with a `focus-visible` ring.
+ * - Code and numbers set in mono use slashed zeros (`slashed-zero`).
+ * - No text of ours below 11px, and small text is never lighter than 400
+ *   (compacto's Kbd and Badge keep their own 10px medium/semibold caps).
+ * - The one lifted surface (the desk preview) casts a shadow tinted with the
+ *   page accent (`--welcome-shadow`), never grey.
+ * - Gradients used as fades step through eased stops (ease-in-out), not a
+ *   straight two-stop line, so the edge has no visible band.
+ *
+ * Loaded only on `/welcome`, so the workbench bundle stays lean. */
 
 @layer components {
   /* ---- welcome-page --------------------------------------------------- */
   .welcome-page {
-    @apply bg-app-bg text-app-text relative h-full w-full overflow-x-hidden overflow-y-auto scroll-smooth;
+    /* svh, not 100% / vh: a stable height that doesn't jump when the mobile
+       browser's toolbars show or hide. */
+    @apply bg-app-bg text-app-text relative h-svh w-full overflow-x-hidden overflow-y-auto scroll-smooth;
+    /* In-page anchors (#features, …) land below the sticky nav, not under it. */
+    scroll-padding-top: calc(3.5rem + env(safe-area-inset-top));
     scrollbar-gutter: stable;
+    /* Landscape phones: keep content clear of the notch. */
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+    /* Shadow tint, resolved here from the PAGE accent: a custom property is
+       inherited with its var() already substituted, so the desk preview
+       (which re-themes its own --app-* vars) still casts the page's hue. */
+    --welcome-shadow: color-mix(in oklab, var(--app-accent) 28%, transparent);
+  }
+  .welcome-page__skip {
+    @apply border-app-border-mid bg-app-panel font-title text-app-accent focus-visible:border-app-accent focus-visible:ring-app-accent/30 fixed top-2 left-2 z-50 -translate-y-[200%] rounded-md border px-3 py-2 text-[12px] font-semibold whitespace-nowrap no-underline focus-visible:translate-y-0 focus-visible:ring-3 focus-visible:outline-hidden;
+  }
+  .welcome-page__nav {
+    @apply sticky top-0 z-30;
+  }
+  .welcome-page__footer {
+    @apply mt-8;
   }
   .welcome-page__section {
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
   }
   .welcome-page__section-head {
-    @apply mb-8 flex flex-col gap-2 sm:mb-10;
+    @apply mb-8 flex max-w-2xl flex-col items-start gap-2 sm:mb-10;
   }
   .welcome-page__eyebrow {
-    @apply font-title text-app-accent-dim text-[11px] font-semibold tracking-[0.08em] uppercase;
+    @apply font-title text-app-dim text-[11px] font-semibold tracking-[0.14em] uppercase;
   }
   .welcome-page__heading {
-    @apply font-display text-app-bright m-0 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl;
+    @apply font-display text-app-bright m-0 text-2xl font-semibold tracking-[-0.02em] text-balance sm:text-3xl;
   }
   .welcome-page__lead {
-    @apply font-description text-app-dim m-0 max-w-2xl text-sm leading-relaxed sm:text-[15px];
+    @apply font-description text-app-dim m-0 text-[15px] leading-relaxed text-pretty;
   }
 
   /* ---- welcome-nav ---------------------------------------------------- */
+  /* Solid, not frosted: a backdrop blur re-renders on every scrolled frame
+     and is the cheapest way to drop below 24 FPS on a phone. */
   .welcome-nav {
-    @apply border-app-border bg-app-bg/85 sticky top-0 z-30 border-b backdrop-blur-md;
+    @apply border-app-border bg-app-bg border-b;
     padding-top: env(safe-area-inset-top);
   }
   .welcome-nav__inner {
     @apply mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8;
   }
   .welcome-nav__brand {
-    @apply focus-visible:ring-app-accent flex items-center gap-2.5 rounded-lg py-1 pr-2 no-underline outline-none focus-visible:ring-2;
+    @apply focus-visible:ring-app-accent flex shrink-0 items-center gap-2.5 rounded-lg py-1 pr-2 no-underline focus-visible:ring-2 focus-visible:outline-hidden;
   }
   .welcome-nav__logo {
     @apply size-7 shrink-0;
   }
   .welcome-nav__name {
-    @apply font-display text-app-bright text-[16px] font-semibold tracking-[-0.015em];
+    @apply font-display text-app-bright text-base font-semibold tracking-[-0.015em];
   }
   .welcome-nav__links {
     @apply hidden items-center gap-1 md:flex;
   }
   .welcome-nav__link {
-    @apply font-title text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent rounded-md px-3 py-1.5 text-[13px] font-medium no-underline transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+    @apply font-title text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent rounded-md px-3 py-1.5 text-[13px] font-medium whitespace-nowrap no-underline transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-visible:ring-2 focus-visible:outline-hidden;
   }
   .welcome-nav__actions {
-    @apply flex items-center gap-2;
+    @apply flex shrink-0 items-center gap-2;
   }
+  /* Wrapper, not a class on the Button: Button's own `inline-flex` utility
+     would beat a `hidden` from this layer. */
   .welcome-nav__repo {
-    @apply hidden sm:inline-flex;
+    @apply hidden sm:block;
   }
 
   /* ---- welcome-hero --------------------------------------------------- */
@@ -67,54 +109,88 @@
   }
   .welcome-hero__backdrop {
     @apply pointer-events-none absolute inset-0 opacity-65;
-    mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, black 30%, transparent 100%);
+    /* Eased (ease-in-out) fade around the copy instead of a linear ramp. */
+    mask-image: radial-gradient(
+      ellipse 85% 75% at 22% 18%,
+      rgb(0 0 0 / 1) 15%,
+      rgb(0 0 0 / 0.976) 23.5%,
+      rgb(0 0 0 / 0.905) 32%,
+      rgb(0 0 0 / 0.794) 40.5%,
+      rgb(0 0 0 / 0.655) 49%,
+      rgb(0 0 0 / 0.5) 57.5%,
+      rgb(0 0 0 / 0.345) 66%,
+      rgb(0 0 0 / 0.206) 74.5%,
+      rgb(0 0 0 / 0.095) 83%,
+      rgb(0 0 0 / 0.024) 91.5%,
+      rgb(0 0 0 / 0) 100%
+    );
   }
   .welcome-hero__inner {
-    @apply relative mx-auto flex max-w-6xl flex-col items-center px-4 text-center sm:px-6 lg:px-8;
+    @apply relative mx-auto flex max-w-6xl flex-col items-start px-4 sm:px-6 lg:px-8;
+  }
+  .welcome-hero__copy {
+    @apply flex max-w-3xl flex-col items-start;
   }
   .welcome-hero__pill {
-    @apply border-app-border bg-app-panel text-app-accent font-title mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11.5px] font-medium;
+    @apply border-app-border bg-app-panel font-title text-app-accent mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[12px] font-medium;
   }
   .welcome-hero__pill-dot {
-    @apply bg-app-success size-1.5 rounded-full;
+    @apply bg-app-success size-1.5 shrink-0 rounded-full;
   }
   .welcome-hero__title {
-    @apply font-display text-app-bright m-0 max-w-3xl text-3xl leading-[1.12] font-semibold tracking-[-0.025em] sm:text-5xl lg:text-[54px];
+    @apply font-display text-app-bright m-0 text-3xl leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-5xl lg:text-6xl;
   }
-  .welcome-hero__accent {
-    @apply text-app-accent;
+  /* Marker highlight: a band over the lower half of the letters that sticks
+     out past the first and last glyph (padding, cancelled by an equal
+     negative margin so the words don't move). `clone` repeats the overhang
+     on every line the phrase wraps onto. The same-colour gradient is only a
+     way to size a solid fill — there is no colour ramp in it. */
+  .welcome-hero__mark {
+    @apply text-app-accent -mx-[0.12em] box-decoration-clone px-[0.12em];
+    background-image: linear-gradient(var(--app-selected), var(--app-selected));
+    background-repeat: no-repeat;
+    background-position: 0 68%;
+    background-size: 100% 0.36em;
   }
   .welcome-hero__subtitle {
-    @apply font-description text-app-text mt-4 mb-0 max-w-2xl text-[15px] leading-relaxed sm:text-[17px];
+    @apply font-description text-app-text mt-5 mb-0 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg;
   }
   .welcome-hero__actions {
-    @apply mt-7 flex flex-wrap items-center justify-center gap-3;
-  }
-  .welcome-hero__cta {
-    @apply h-10 gap-2 rounded-lg px-5 text-sm font-medium;
+    @apply mt-7 flex flex-wrap items-center gap-3;
   }
   .welcome-hero__meta {
-    @apply font-description text-app-dim mt-3.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px];
+    @apply font-description text-app-dim mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px];
   }
   .welcome-hero__meta-item {
-    @apply inline-flex items-center gap-1.5;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap;
   }
   .welcome-hero__meta-icon {
     @apply text-app-accent-dim size-3.5 shrink-0;
   }
-  .welcome-hero__mobile-note {
-    @apply font-description text-app-dim mt-2 text-[11.5px] lg:hidden;
+  /* Desktop-only notice: the words carry the urgency ("Heads up"), the
+     colour stays in the accent family — no red. */
+  .welcome-hero__notice {
+    @apply bg-app-accent-faint font-description text-app-text mt-5 mb-0 flex max-w-xl items-start gap-2 rounded-lg px-3 py-2.5 text-[12px] leading-snug text-pretty;
+  }
+  .welcome-hero__notice-icon {
+    @apply text-app-accent mt-px size-4 shrink-0;
+  }
+  .welcome-hero__notice-lead {
+    @apply font-title text-app-bright font-semibold;
   }
   .welcome-hero__stage {
-    @apply mt-10 w-full sm:mt-12;
+    @apply mt-10 w-full sm:mt-14;
   }
 
   /* ---- welcome-desk (interactive workspace preview) ------------------- */
   .welcome-desk {
-    @apply border-app-border-mid bg-app-canvas flex flex-col overflow-hidden rounded-2xl border p-1.5 text-left shadow-[0_24px_64px_-28px_rgba(4,13,18,0.22)];
+    /* Frame radius = panel radius + the gap around the panels (concentric). */
+    @apply border-app-border-mid bg-app-canvas flex flex-col overflow-hidden rounded-[calc(var(--radius-panel)+var(--app-gap))] border p-1.5 text-left;
+    box-shadow: 0 24px 64px -28px var(--welcome-shadow);
   }
+  /* A fixed height: the real editors size to their box and scroll inside. */
   .welcome-desk__body {
-    @apply flex min-h-[370px] gap-1.5 sm:min-h-[410px];
+    @apply flex h-[460px] gap-1.5 sm:h-[540px];
   }
   .welcome-desk__sidebar {
     @apply border-app-border bg-app-sidebar rounded-panel hidden w-56 shrink-0 flex-col overflow-hidden border md:flex;
@@ -131,29 +207,26 @@
   .welcome-desk__sidebar-title {
     @apply font-title text-app-bright text-[12px] font-semibold;
   }
-  .welcome-desk__sidebar-badge {
-    @apply font-mono text-[10px];
-  }
   .welcome-desk__tree {
     @apply flex flex-1 flex-col gap-0.5 p-2;
   }
   .welcome-desk__folder {
-    @apply font-title text-app-dim flex items-center gap-1.5 px-2 py-1 text-[11.5px] font-medium;
+    @apply font-title text-app-dim flex items-center gap-1.5 px-2 py-1 text-[12px] font-medium;
   }
   .welcome-desk__folder-icon {
-    @apply text-app-warn size-3.5 shrink-0;
+    @apply text-app-accent-dim size-3.5 shrink-0;
   }
   .welcome-desk__tree-item {
-    @apply text-app-text hover:bg-app-hover focus-visible:ring-app-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+    @apply text-app-text hover:bg-app-hover focus-visible:ring-app-accent flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-visible:ring-2 focus-visible:outline-hidden;
   }
   .welcome-desk__tree-item--nested {
     @apply pl-5;
   }
   .welcome-desk__tree-item--active {
-    @apply bg-app-selected text-app-bright font-medium;
+    @apply bg-app-selected text-app-bright;
   }
   .welcome-desk__tree-icon {
-    @apply size-3.5 shrink-0;
+    @apply text-app-accent-dim size-3.5 shrink-0;
   }
   .welcome-desk__tree-name {
     @apply font-description truncate;
@@ -161,174 +234,90 @@
   .welcome-desk__main {
     @apply border-app-border bg-app-bg rounded-panel flex min-w-0 flex-1 flex-col overflow-hidden border;
   }
+  /* Never scrolls sideways: on phones the inactive tabs drop to their icon
+     (named by aria-label) and only the open tab shows its file name. */
   .welcome-desk__tabs {
-    @apply border-app-border bg-app-sidebar flex items-center gap-1 overflow-x-auto border-b px-2 py-1.5;
-    scrollbar-width: none;
+    @apply border-app-border bg-app-sidebar flex items-center gap-1 overflow-hidden border-b px-2 py-1.5;
   }
   .welcome-desk__tab {
-    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-7 min-w-0 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-visible:ring-2 focus-visible:outline-hidden sm:px-2.5;
   }
   .welcome-desk__tab--active {
-    @apply text-app-bright;
+    @apply text-app-bright shrink;
   }
   .welcome-desk__tab-pill {
     @apply border-app-border bg-app-panel absolute inset-0 rounded-md border;
   }
   .welcome-desk__tab-icon {
-    @apply relative z-10 size-3.5 shrink-0;
+    @apply text-app-accent-dim relative z-10 size-3.5 shrink-0;
   }
   .welcome-desk__tab-label {
-    @apply font-description relative z-10 whitespace-nowrap;
+    @apply font-description relative z-10 min-w-0 truncate max-sm:hidden;
+  }
+  .welcome-desk__tab-label--active {
+    @apply max-sm:block;
   }
   .welcome-desk__pane {
-    @apply bg-app-bg flex min-h-0 flex-1 flex-col overflow-hidden p-4 sm:p-6;
+    @apply bg-app-bg flex min-h-0 flex-1 flex-col overflow-hidden;
   }
   .welcome-desk__status {
-    @apply text-app-dim flex h-7 items-center justify-between gap-3 px-2 pt-1 font-mono text-[11px];
+    @apply text-app-dim flex h-7 min-w-0 items-center justify-between gap-3 px-2 pt-1 font-mono text-[11px] slashed-zero;
   }
   .welcome-desk__status-group {
     @apply flex min-w-0 items-center gap-3;
   }
   .welcome-desk__status-item {
-    @apply flex items-center gap-1.5 truncate;
+    @apply flex min-w-0 items-center gap-1.5;
+  }
+  .welcome-desk__status-text {
+    @apply truncate;
   }
   .welcome-desk__status-icon {
-    @apply text-app-success size-3.5 shrink-0;
+    @apply text-app-accent-dim size-3.5 shrink-0;
+  }
+  .welcome-desk__status-icon--saved {
+    @apply text-app-success;
   }
   .welcome-desk__status-hint {
-    @apply hidden items-center gap-1 sm:flex;
+    @apply hidden shrink-0 items-center gap-1 whitespace-nowrap sm:flex;
   }
 
-  /* ---- welcome-desk pane interiors ------------------------------------ */
-  .welcome-desk__doc {
-    @apply mx-auto flex w-full max-w-xl flex-col gap-3;
+  /* ---- welcome-desk editor (a trimmed FilePane) ---------------------- */
+  .welcome-desk__editor {
+    @apply flex min-h-0 flex-1 flex-col;
   }
-  .welcome-desk__doc-h1 {
-    @apply font-display text-app-bright m-0 text-xl font-semibold tracking-[-0.015em];
+  /* Same geometry as the app's file bar (EditorArea's PaneToolbar). */
+  .welcome-desk__file-bar {
+    @apply border-app-border bg-app-bg flex h-9 shrink-0 items-center gap-2 border-b px-3 pointer-coarse:h-11;
   }
-  .welcome-desk__doc-p {
-    @apply font-description text-app-text m-0 text-[13.5px] leading-relaxed;
+  .welcome-desk__path {
+    @apply flex min-w-0 shrink items-center gap-1 text-[12px];
   }
-  .welcome-desk__wikilink {
-    @apply border-app-border-accent bg-app-accent-faint text-app-accent hover:bg-app-selected inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11.5px] font-medium transition-colors;
+  .welcome-desk__path-sep {
+    @apply text-app-dim;
   }
-  .welcome-desk__checklist {
-    @apply border-app-border bg-app-panel divide-app-border flex flex-col divide-y rounded-xl border;
+  .welcome-desk__path-folder {
+    @apply text-app-dim truncate;
   }
-  .welcome-desk__check-row {
-    @apply hover:bg-app-hover flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] transition-colors;
+  .welcome-desk__path-file {
+    @apply text-app-bright flex min-w-0 items-center gap-1.5 truncate font-semibold;
   }
-  .welcome-desk__check-box {
-    @apply border-app-border-mid flex size-4 shrink-0 items-center justify-center rounded border transition-colors;
+  .welcome-desk__path-icon {
+    @apply text-app-accent-dim size-3.5 shrink-0;
   }
-  .welcome-desk__check-box--checked {
-    @apply border-app-accent bg-app-accent text-app-on-solid;
+  /* The editor's own controls are portalled in here (FileBarSlot). */
+  .welcome-desk__toolbar {
+    @apply min-w-0 flex-1;
   }
-  .welcome-desk__check-text {
-    @apply font-description text-app-text;
+  /* Clip sideways only: Monaco places some hovers above its top edge. */
+  .welcome-desk__editor-body {
+    @apply bg-app-bg relative min-h-0 flex-1 overflow-x-clip;
   }
-  .welcome-desk__check-text--checked {
-    @apply text-app-dim line-through;
-  }
-
-  .welcome-desk__sql {
-    @apply flex h-full flex-col gap-3;
-  }
-  .welcome-desk__sql-editor {
-    @apply border-app-border bg-app-editor rounded-xl border p-3 font-mono text-[12px] leading-relaxed;
-  }
-  .welcome-desk__sql-kw {
-    @apply text-app-accent font-semibold;
-  }
-  .welcome-desk__sql-bar {
-    @apply flex items-center justify-between gap-2;
-  }
-  .welcome-desk__sql-meta {
-    @apply font-description text-app-dim text-[11.5px];
-  }
-  .welcome-desk__sql-table {
-    @apply border-app-border bg-app-panel overflow-hidden rounded-xl border text-[12px];
-  }
-  .welcome-desk__sql-grid {
-    @apply w-full border-collapse text-left;
-  }
-  .welcome-desk__sql-th {
-    @apply border-app-border bg-app-sidebar font-title text-app-bright border-b px-3 py-2 text-[11.5px] font-semibold;
-  }
-  .welcome-desk__sql-td {
-    @apply border-app-border font-description text-app-text border-b px-3 py-2 last:border-b-0;
-  }
-  .welcome-desk__sql-td--mono {
-    @apply font-mono text-[11.5px];
+  .welcome-desk__editor-message {
+    @apply font-description text-app-error m-0 p-4 text-[12px];
   }
 
-  .welcome-desk__kanban {
-    @apply grid h-full grid-cols-1 gap-3 sm:grid-cols-3;
-  }
-  .welcome-desk__kanban-col {
-    @apply border-app-border bg-app-sidebar/70 flex flex-col gap-2 rounded-xl border p-2.5;
-  }
-  .welcome-desk__kanban-head {
-    @apply flex items-center justify-between px-1;
-  }
-  .welcome-desk__kanban-title {
-    @apply font-title text-app-bright text-[12px] font-semibold;
-  }
-  .welcome-desk__kanban-count {
-    @apply font-mono text-app-dim text-[11px];
-  }
-  .welcome-desk__kanban-card {
-    @apply border-app-border bg-app-panel flex flex-col gap-1.5 rounded-lg border p-2.5;
-  }
-  .welcome-desk__kanban-card-title {
-    @apply font-description text-app-bright text-[12.5px] font-medium;
-  }
-
-  .welcome-desk__mermaid {
-    @apply grid h-full grid-cols-1 gap-3 sm:grid-cols-2;
-  }
-  .welcome-desk__mermaid-code {
-    @apply border-app-border bg-app-editor text-app-text rounded-xl border p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap;
-  }
-  .welcome-desk__mermaid-preview {
-    @apply border-app-border bg-app-panel flex flex-col items-center justify-center gap-2.5 rounded-xl border p-4;
-  }
-  .welcome-desk__mermaid-node {
-    @apply border-app-border-mid bg-app-bg font-title text-app-bright rounded-lg border px-3 py-1.5 text-[12px] font-medium;
-  }
-  .welcome-desk__mermaid-node--accent {
-    @apply border-app-border-accent bg-app-accent-faint text-app-accent;
-  }
-  .welcome-desk__mermaid-arrow {
-    @apply text-app-dim size-4;
-  }
-
-  .welcome-desk__theme {
-    @apply flex h-full flex-col justify-between gap-4;
-  }
-  .welcome-desk__theme-grid {
-    @apply grid grid-cols-2 gap-2.5 sm:grid-cols-4;
-  }
-  .welcome-desk__swatch-card {
-    @apply border-app-border bg-app-panel hover:border-app-border-accent focus-visible:ring-app-accent flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors outline-none focus-visible:ring-2;
-  }
-  .welcome-desk__swatch-card--active {
-    @apply border-app-accent ring-app-accent/20 ring-2;
-  }
-  .welcome-desk__swatch-bar {
-    @apply flex h-7 overflow-hidden rounded-md border border-black/10;
-  }
-  .welcome-desk__swatch-chip {
-    @apply flex-1;
-  }
-  .welcome-desk__swatch-name {
-    @apply font-title text-app-bright text-[12px] font-semibold;
-  }
-  .welcome-desk__theme-note {
-    @apply border-app-border bg-app-panel font-description text-app-dim flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[12px];
-  }
-
-  /* ---- welcome-pillars (Bento architecture grid) ---------------------- */
+  /* ---- welcome-pillars ------------------------------------------------ */
   .welcome-pillars {
     @apply py-14 sm:py-20;
   }
@@ -336,7 +325,7 @@
     @apply grid grid-cols-1 gap-4 md:grid-cols-6;
   }
   .welcome-pillars__card {
-    @apply border-app-border bg-app-panel hover:border-app-border-accent relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border p-6 transition-colors duration-(--motion-duration-base) md:col-span-2;
+    @apply border-app-border bg-app-panel rounded-panel flex flex-col justify-between gap-5 border p-5 md:col-span-2;
   }
   .welcome-pillars__card--wide {
     @apply md:col-span-3;
@@ -345,96 +334,103 @@
     @apply bg-app-sidebar/60 md:col-span-3;
   }
   .welcome-pillars__icon-wrap {
-    @apply border-app-border bg-app-bg text-app-accent flex size-10 items-center justify-center rounded-xl border;
+    @apply bg-app-accent-faint text-app-accent flex size-10 items-center justify-center rounded-lg;
   }
   .welcome-pillars__icon {
     @apply size-5;
   }
   .welcome-pillars__title {
-    @apply font-display text-app-bright m-0 text-[16px] font-semibold tracking-[-0.01em];
+    @apply font-display text-app-bright mt-4 mb-0 text-base font-semibold tracking-[-0.01em];
   }
   .welcome-pillars__body {
-    @apply font-description text-app-text mt-1.5 mb-0 text-[13.5px] leading-relaxed;
+    @apply font-description text-app-text mt-1.5 mb-0 text-[13px] leading-relaxed text-pretty;
   }
   .welcome-pillars__detail {
-    @apply border-app-border bg-app-bg font-mono text-app-dim mt-2 inline-flex w-fit items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px];
+    @apply text-app-dim font-mono text-[11px] slashed-zero;
   }
 
-  /* ---- welcome-formats (38 file types showcase) ----------------------- */
+  /* ---- welcome-formats ------------------------------------------------ */
   .welcome-formats {
     @apply py-14 sm:py-20;
   }
   .welcome-formats__controls {
-    @apply mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between;
+    @apply mb-6 flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between;
   }
-  .welcome-formats__tabs {
-    @apply border-app-border bg-app-sidebar flex flex-wrap items-center gap-1 rounded-xl border p-1;
+  /* No border on the group: its 40px matches the search field's height. */
+  .welcome-formats__filters {
+    @apply bg-app-sidebar flex flex-wrap items-center gap-1 rounded-lg p-1;
   }
-  .welcome-formats__tab {
-    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition-colors outline-none focus-visible:ring-2;
+  .welcome-formats__filter {
+    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-8 items-center gap-1.5 rounded-sm px-3 text-[12px] font-medium whitespace-nowrap transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-visible:ring-2 focus-visible:outline-hidden;
   }
-  .welcome-formats__tab--active {
+  .welcome-formats__filter--active {
     @apply text-app-bright;
   }
-  .welcome-formats__tab-pill {
-    @apply border-app-border bg-app-panel absolute inset-0 rounded-lg border;
+  .welcome-formats__filter-pill {
+    @apply border-app-border bg-app-panel absolute inset-0 rounded-sm border;
   }
-  .welcome-formats__tab-label {
+  .welcome-formats__filter-label {
     @apply font-title relative z-10;
   }
-  .welcome-formats__tab-count {
-    @apply font-mono text-app-dim relative z-10 text-[10.5px];
+  .welcome-formats__filter-count {
+    @apply text-app-dim relative z-10 font-mono text-[11px] slashed-zero tabular-nums;
   }
   .welcome-formats__search {
-    @apply border-app-border-mid bg-app-panel focus-within:border-app-accent focus-within:ring-app-accent/25 flex h-9 w-full items-center gap-2 rounded-lg border px-3 transition-colors focus-within:ring-2 sm:w-64;
+    @apply border-app-border-mid bg-app-panel hover:border-app-border-accent focus-within:border-app-accent focus-within:ring-app-accent/30 flex h-10 w-full items-center gap-2 rounded-lg border px-3 transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-within:ring-3 lg:w-64;
   }
   .welcome-formats__search-icon {
     @apply text-app-dim size-4 shrink-0;
   }
+  /* The field's own outline is hidden because the ring moves to the whole
+     search box (focus-within above) — focus stays visible. */
   .welcome-formats__search-input {
-    @apply font-description text-app-bright placeholder:text-app-dim min-w-0 flex-1 bg-transparent text-[13px] outline-none;
+    @apply font-description text-app-bright placeholder:text-app-dim min-w-0 flex-1 bg-transparent text-[13px] focus-visible:outline-hidden;
+  }
+  .welcome-formats__status {
+    @apply sr-only;
   }
   .welcome-formats__grid {
-    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3;
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3;
   }
   .welcome-formats__card {
-    @apply border-app-border bg-app-panel hover:border-app-border-accent flex flex-col gap-3 rounded-xl border p-4 transition-colors duration-(--motion-duration-fast);
+    @apply border-app-border bg-app-panel rounded-panel flex flex-col gap-3 border p-5;
   }
   .welcome-formats__card-top {
     @apply flex items-start gap-3;
   }
   .welcome-formats__icon-tile {
-    @apply bg-app-hover flex size-9 shrink-0 items-center justify-center rounded-xl;
+    @apply bg-app-accent-faint text-app-accent flex size-9 shrink-0 items-center justify-center rounded-lg;
   }
   .welcome-formats__glyph {
     @apply size-5;
   }
   .welcome-formats__card-head {
-    @apply flex min-w-0 flex-1 flex-col gap-0.5;
-  }
-  .welcome-formats__title-row {
-    @apply flex items-center justify-between gap-2;
+    @apply flex min-w-0 flex-1 flex-col gap-1;
   }
   .welcome-formats__name {
-    @apply font-title text-app-bright truncate text-[13.5px] font-semibold;
+    @apply font-title text-app-bright m-0 text-[13px] font-semibold;
   }
   .welcome-formats__exts {
-    @apply font-mono text-app-dim flex flex-wrap gap-1 text-[11px];
+    @apply text-app-dim flex flex-wrap gap-1 font-mono text-[11px] slashed-zero;
   }
   .welcome-formats__ext {
-    @apply border-app-border bg-app-bg rounded border px-1.5 py-0.5 leading-none;
+    @apply bg-app-bg rounded-xs px-1.5 py-0.5 leading-none;
   }
   .welcome-formats__summary {
-    @apply font-description text-app-text m-0 text-[12.5px] leading-snug;
+    @apply font-description text-app-text m-0 text-[12px] leading-snug text-pretty;
   }
   .welcome-formats__libs {
-    @apply flex flex-wrap gap-1.5 pt-0.5;
+    @apply flex flex-wrap gap-1.5;
   }
   .welcome-formats__lib {
-    @apply border-app-border bg-app-bg font-description text-app-dim rounded-full border px-2 py-0.5 text-[10.5px];
+    @apply bg-app-bg font-description text-app-dim rounded-full px-2 py-0.5 text-[11px];
+  }
+  /* Search match: overhangs the matched letters by its own padding. */
+  .welcome-formats__mark {
+    @apply bg-app-selected text-app-bright -mx-[0.12em] rounded-xs box-decoration-clone px-[0.12em];
   }
   .welcome-formats__empty {
-    @apply border-app-border bg-app-panel font-description text-app-dim rounded-2xl border py-12 text-center text-sm;
+    @apply border-app-border bg-app-panel font-description text-app-dim rounded-panel m-0 border py-12 text-center text-[13px];
   }
 
   /* ---- welcome-workflow ----------------------------------------------- */
@@ -445,19 +441,19 @@
     @apply grid grid-cols-1 gap-4 md:grid-cols-3;
   }
   .welcome-workflow__step {
-    @apply border-app-border bg-app-panel flex flex-col gap-3 rounded-2xl border p-6;
+    @apply border-app-border bg-app-panel rounded-panel flex flex-col items-start gap-3 border p-5;
   }
   .welcome-workflow__num {
-    @apply bg-app-accent-faint text-app-accent font-mono flex size-7 items-center justify-center rounded-lg text-[12px] font-semibold;
+    @apply bg-app-accent-faint text-app-accent flex size-7 items-center justify-center rounded-md font-mono text-[12px] font-semibold slashed-zero tabular-nums;
   }
   .welcome-workflow__title {
-    @apply font-display text-app-bright m-0 text-[15px] font-semibold;
+    @apply font-display text-app-bright m-0 text-base font-semibold;
   }
   .welcome-workflow__desc {
-    @apply font-description text-app-text m-0 text-[13px] leading-relaxed;
+    @apply font-description text-app-text m-0 text-[13px] leading-relaxed text-pretty;
   }
   .welcome-workflow__hint {
-    @apply border-app-border bg-app-bg text-app-dim mt-auto flex items-center justify-between rounded-lg border px-3 py-2 font-mono text-[11.5px];
+    @apply bg-app-bg font-description text-app-dim mt-auto flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-[12px];
   }
 
   /* ---- welcome-cta ---------------------------------------------------- */
@@ -465,31 +461,47 @@
     @apply py-10 sm:py-16;
   }
   .welcome-cta__box {
-    @apply border-app-border-mid bg-app-sidebar relative overflow-hidden rounded-3xl border p-7 sm:p-10 lg:p-12;
+    @apply border-app-border-mid bg-app-sidebar relative overflow-hidden rounded-[calc(var(--radius-panel)+var(--app-gap))] border p-6 sm:p-10 lg:p-12;
   }
   .welcome-cta__texture {
     @apply pointer-events-none absolute inset-0 opacity-60;
+    /* Grid shows behind the platform cards and eases out (ease-in-out
+       stops) before it reaches the copy. */
+    mask-image: linear-gradient(
+      to left,
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.976) 7%,
+      rgb(0 0 0 / 0.905) 14%,
+      rgb(0 0 0 / 0.794) 21%,
+      rgb(0 0 0 / 0.655) 28%,
+      rgb(0 0 0 / 0.5) 35%,
+      rgb(0 0 0 / 0.345) 42%,
+      rgb(0 0 0 / 0.206) 49%,
+      rgb(0 0 0 / 0.095) 56%,
+      rgb(0 0 0 / 0.024) 63%,
+      rgb(0 0 0 / 0) 70%
+    );
   }
   .welcome-cta__content {
-    @apply relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12;
+    @apply relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12;
   }
   .welcome-cta__copy {
-    @apply flex flex-col gap-3 lg:col-span-7;
+    @apply flex flex-col items-start gap-3 lg:col-span-7;
   }
   .welcome-cta__title {
-    @apply font-display text-app-bright m-0 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl;
+    @apply font-display text-app-bright m-0 text-2xl font-semibold tracking-[-0.02em] text-balance sm:text-3xl;
   }
   .welcome-cta__desc {
-    @apply font-description text-app-text m-0 max-w-xl text-[14.5px] leading-relaxed;
+    @apply font-description text-app-text m-0 max-w-xl text-[15px] leading-relaxed text-pretty;
   }
   .welcome-cta__actions {
     @apply mt-2 flex flex-wrap items-center gap-3;
   }
   .welcome-cta__platforms {
-    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-5;
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1;
   }
   .welcome-cta__platform {
-    @apply border-app-border bg-app-panel flex flex-col gap-1.5 rounded-2xl border p-4;
+    @apply bg-app-panel flex flex-col gap-1.5 rounded-lg p-5;
   }
   .welcome-cta__platform-head {
     @apply flex items-center gap-2;
@@ -498,15 +510,17 @@
     @apply text-app-accent size-4 shrink-0;
   }
   .welcome-cta__platform-name {
-    @apply font-title text-app-bright text-[13.5px] font-semibold;
+    @apply font-title text-app-bright text-[13px] font-semibold;
   }
   .welcome-cta__platform-detail {
-    @apply font-description text-app-dim m-0 text-[12px] leading-snug;
+    @apply font-description text-app-dim m-0 text-[12px] leading-snug text-pretty;
   }
 
   /* ---- welcome-footer ------------------------------------------------- */
   .welcome-footer {
-    @apply border-app-border mt-8 border-t py-8;
+    @apply border-app-border border-t py-8;
+    /* Clear of the home indicator on phones. */
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
   }
   .welcome-footer__inner {
     @apply mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8;
@@ -518,12 +532,12 @@
     @apply size-6 shrink-0;
   }
   .welcome-footer__copy {
-    @apply font-description text-app-dim text-[12.5px];
+    @apply font-description text-app-dim text-[12px];
   }
   .welcome-footer__links {
-    @apply flex flex-wrap items-center gap-4;
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
   }
   .welcome-footer__link {
-    @apply font-title text-app-dim hover:text-app-bright focus-visible:ring-app-accent rounded text-[12.5px] font-medium no-underline transition-colors outline-none focus-visible:ring-2;
+    @apply font-title text-app-dim hover:text-app-bright focus-visible:ring-app-accent focus-visible:ring-offset-app-bg rounded-xs text-[12px] font-medium whitespace-nowrap no-underline transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden;
   }
 }

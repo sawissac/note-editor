@@ -159,6 +159,16 @@ export async function createAppStore() {
   return { store, isFirstRun: !saved };
 }
 
+/**
+ * A store that never touches IndexedDB itself: no saved workspace is read
+ * and nothing is written back. Editors inside it still save file contents
+ * through `storage`, so pair it with `keepStorageInMemory()`. For the
+ * welcome page's live preview, which runs the real editors on sample files.
+ */
+export function createMemoryStore(preloadedState: Partial<RootState>) {
+  return configureStore({ reducer: rootReducer, preloadedState });
+}
+
 /** Writes the workspace back to IndexedDB, debounced, whenever it changes. */
 function persist(store: {
   getState(): RootState;

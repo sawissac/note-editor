@@ -18,6 +18,7 @@ import {
 import {
   downloadFile,
   type FileContent,
+  isStorageInMemory,
   storage,
   toArrayBuffer,
 } from "@/lib/storage";
@@ -1321,7 +1322,9 @@ export function saveContent(
     try {
       const content = typeof value === "string" ? value : toArrayBuffer(value);
       const node = getState().fs.nodes[id];
-      const versioned = !!node && isVersioned(node.name);
+      // Version history lives in IndexedDB: none while storage is in memory.
+      const versioned =
+        !!node && isVersioned(node.name) && !isStorageInMemory();
       // The first save of a file this session hands the history what was
       // stored before, so a file with no history yet keeps its old version.
       let previous: FileContent | null | undefined;

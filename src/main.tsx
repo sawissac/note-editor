@@ -11,13 +11,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppCrash } from "@/features/workspace/AppCrash";
 import { DesktopGate } from "@/features/workspace/DesktopGate";
 import { NotAvailable } from "@/features/workspace/NotAvailable";
-import { applyAppTheme } from "@/lib/color-themes";
+import { applyAppTheme, keepActiveThemeInSession } from "@/lib/color-themes";
 import { isDesktopDevice, NOT_DESKTOP_QUERY } from "@/lib/desktop-only";
 import { installLinkSync } from "@/lib/link-sync";
 import { installKeymapSync } from "@/lib/keymap-sync";
 import { installLogger } from "@/lib/logger-runtime";
 import { installNoteLinkSync } from "@/lib/note-link-sync";
 import { installTouchDrag } from "@/lib/touch-drag";
+import { keepStorageInMemory } from "@/lib/storage";
 import { installViewportReset } from "@/lib/viewport-reset";
 import { createAppStore } from "@/store";
 import { purgeExpiredTrash, seedWorkspace } from "@/store/actions";
@@ -71,6 +72,10 @@ async function boot() {
   // Dedicated landing page route: renders on all viewports immediately
   // without initializing the IndexedDB workspace store or 2s boot splash.
   if (/^\/welcome\/?$/.test(window.location.pathname)) {
+    // The page's live preview runs the real editors on sample files: their
+    // saves, and a `.theme` applied there, stay in this page load only.
+    keepStorageInMemory();
+    keepActiveThemeInSession();
     applyAppTheme();
     const [{ WelcomePage }] = await Promise.all([
       import("@/features/welcome/WelcomePage"),

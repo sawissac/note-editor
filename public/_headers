@@ -9,3 +9,9 @@
 
 /index.html
   Cache-Control: no-cache
+
+/welcome
+  Cache-Control: no-cache
+
+/welcome.html
+  Cache-Control: no-cache

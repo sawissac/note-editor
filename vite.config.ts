@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -8,6 +9,49 @@ import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from "vite
 const APP_NAME = "Bento";
 const APP_DESCRIPTION =
   "Write Markdown notes and edit Word, Excel, PDF and CSV files right in your browser. Kanban, calendar, SQL and more. Free, local-first, no account.";
+
+/**
+ * Head of the `/welcome` landing page. Crawlers and link-preview bots don't
+ * run JS, so the page ships as its own `welcome.html` (written from the built
+ * index.html by `bento-seo`) with these tags; Cloudflare's assets serve it at
+ * `/welcome`. Keep `title` in step with PAGE_TITLE in
+ * src/features/welcome/WelcomePage.tsx. Description ≤ 160 chars.
+ */
+const WELCOME_PAGE = {
+  file: "welcome.html",
+  path: "/welcome",
+  title: "Bento — Your whole desk in one tab",
+  description:
+    "Markdown notes, Word, Excel, PDFs, slides, diagrams and SQL in one local-first workspace. 30+ editors that save to your browser. Free, no account.",
+  socialTitle: "Bento — Your whole desk, packed in one tab",
+  socialDescription:
+    "A local-first workspace with 30+ editors — Markdown, Word, Excel, PDF, slides, diagrams and SQL — that save to your browser. Free, no account.",
+  /** 1200 × 630 PNG, like og-image.png (index.html declares the size/type). */
+  image: "/og-welcome.png",
+  imageAlt:
+    "Bento: “Your whole desk, packed in one tab” beside a sample workspace with a file tree, tabs and a Markdown note",
+} as const;
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** `<meta name|property="key" content="…">`, single- or multi-line, self-closed or not. */
+const metaPattern = (attr: "name" | "property", key: string) =>
+  new RegExp(`<meta\\s+${attr}="${escapeRegExp(key)}"\\s+content="[^"]*"\\s*/?>`);
+
+/**
+ * Replaces the one tag `pattern` matches. Throws when it is missing or
+ * repeated, so an edited index.html fails the build instead of shipping
+ * welcome.html with the home page's link preview.
+ */
+function replaceOnce(html: string, pattern: RegExp, replacement: string, what: string): string {
+  const found = html.match(new RegExp(pattern.source, "g"))?.length ?? 0;
+  if (found !== 1) {
+    throw new Error(`bento-seo: expected one ${what} in index.html, found ${found}`);
+  }
+  return html.replace(pattern, () => replacement);
+}
 
 /** Date the site content last changed (last commit), never "now" — a build
  * date would mark the sitemap as changed on every deploy. */
@@ -25,6 +69,8 @@ function lastModified(): string | undefined {
 /**
  * SEO for the SPA shell: absolute canonical / og:url / og:image, JSON-LD,
  * noindex on non-production deploys, and robots.txt + sitemap.xml at build.
+ * After the bundle is written it also writes `welcome.html`: the final
+ * index.html (same scripts, CSS and splash) with the /welcome head swapped in.
  *
  * Production domain comes from SITE_URL (env or .env file), falling back to
  * Vercel's VERCEL_PROJECT_PRODUCTION_URL. Without one, absolute-URL tags and
@@ -37,6 +83,46 @@ function bentoSeo(siteUrl: string | undefined, indexable: boolean): Plugin {
     attrs,
     injectTo: "head",
   });
+
+  const tag = (attr: "name" | "property", key: string, value: string) =>
+    `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
+
+  /** The built index.html with the /welcome page's head. */
+  function welcomeHtml(html: string): string {
+    const page = WELCOME_PAGE;
+    const image = abs(page.image);
+    let out = replaceOnce(
+      html,
+      /<title>[^<]*<\/title>/,
+      `<title>${escapeHtml(page.title)}</title>`,
+      "<title>",
+    );
+    const metas: Array<[attr: "name" | "property", key: string, value: string, extra?: string]> = [
+      ["name", "description", page.description],
+      ["property", "og:title", page.socialTitle],
+      ["property", "og:description", page.socialDescription],
+      ["property", "og:image", image],
+      ["property", "og:image:alt", page.imageAlt],
+      ["name", "twitter:title", page.socialTitle],
+      ["name", "twitter:description", page.socialDescription],
+      // X reads its own alt text; index.html has none to replace, so it rides along.
+      ["name", "twitter:image", image, tag("name", "twitter:image:alt", page.imageAlt)],
+    ];
+    for (const [attr, key, value, extra] of metas) {
+      const replacement = tag(attr, key, value) + (extra ? `\n    ${extra}` : "");
+      out = replaceOnce(out, metaPattern(attr, key), replacement, `${key} meta`);
+    }
+    if (siteUrl) {
+      out = replaceOnce(
+        out,
+        /<link rel="canonical" href="[^"]*"\s*\/?>/,
+        `<link rel="canonical" href="${abs(page.path)}" />`,
+        "canonical link",
+      );
+      out = replaceOnce(out, metaPattern("property", "og:url"), tag("property", "og:url", abs(page.path)), "og:url meta");
+    }
+    return out;
+  }
 
   return {
     name: "bento-seo",
@@ -86,6 +172,14 @@ function bentoSeo(siteUrl: string | undefined, indexable: boolean): Plugin {
         injectTo: "head",
       });
       return tags;
+    },
+    writeBundle(options, bundle) {
+      const index = bundle["index.html"];
+      if (!index || index.type !== "asset") return;
+      const html =
+        typeof index.source === "string" ? index.source : new TextDecoder().decode(index.source);
+      const dir = options.dir ?? path.dirname(options.file ?? "dist/index.html");
+      writeFileSync(path.join(dir, WELCOME_PAGE.file), welcomeHtml(html));
     },
     generateBundle() {
       // Never Disallow here: a noindex page must stay crawlable for the

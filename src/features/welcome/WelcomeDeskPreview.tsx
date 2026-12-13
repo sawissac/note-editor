@@ -1,207 +1,349 @@
 import {
-  IconArrowDown,
-  IconCheck,
-  IconCircleCheck,
+  IconCode,
+  IconEdit,
+  IconEye,
+  IconFlask,
   IconFolderOpen,
-  IconSparkles,
+  IconTable,
 } from "@tabler/icons-react";
-import { AnimatePresence, m } from "motion/react";
+import { m } from "motion/react";
 import * as React from "react";
+import { Provider } from "react-redux";
 
 import { BentoLogo } from "@/components/bento-logo";
+import { ScrollRow } from "@/components/scroll-row";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { FileBarSlotProvider } from "@/features/editors/file-bar-slot";
+import type { PaneProps } from "@/features/editors/pane-context";
+import { renderPane } from "@/features/editors/pane-registry";
+import { PaneSkeleton } from "@/features/editors/PaneSkeleton";
+import { useFileContent } from "@/features/editors/use-file-content";
 import { cn } from "@/lib/cn";
-import {
-  APP_THEME,
-  appThemeCssVars,
-  type ColorTheme,
-} from "@/lib/color-themes";
+import { APP_THEME } from "@/lib/color-themes";
 import { FileIcon } from "@/lib/file-icons";
 import { KIND_LABEL, kindOf } from "@/lib/file-types";
+import { serializeKanban } from "@/lib/kanban";
+import { kindDef } from "@/lib/kind-registry";
 import { glide, quick } from "@/lib/motion";
+import { isStorageInMemory, storage } from "@/lib/storage";
+import { serializeTheme } from "@/lib/theme-doc";
+import * as ui from "@/lib/ui-styles";
+import { useActiveTheme } from "@/lib/use-active-theme";
+import { createMemoryStore, useAppDispatch, useAppSelector } from "@/store";
+import { openFile } from "@/store/actions";
+import { type FsNode, initialFsState } from "@/store/fs-slice";
+import { getPath } from "@/store/selectors";
+import {
+  initialTabsState,
+  tabsActions,
+  type TabMode,
+} from "@/store/tabs-slice";
 
-type PreviewTabId = "welcome" | "sql" | "kanban" | "mermaid" | "theme";
+/* ---- sample workspace --------------------------------------------------- */
 
-type PreviewFile = {
-  id: PreviewTabId;
-  name: string;
-  folder: string;
-};
+const FOLDERS = [
+  { id: "folder-data", name: "Data" },
+  { id: "folder-plan", name: "Plan" },
+  { id: "folder-design", name: "Design" },
+] as const;
 
-const PREVIEW_FILES: readonly PreviewFile[] = [
-  { id: "welcome", name: "Welcome.md", folder: "" },
-  { id: "sql", name: "q4-metrics.sql", folder: "Data" },
-  { id: "kanban", name: "roadmap.kanban", folder: "Plan" },
-  { id: "mermaid", name: "architecture.mmd", folder: "Plan" },
-  { id: "theme", name: "sage.theme", folder: "Design" },
-];
+type FolderId = (typeof FOLDERS)[number]["id"];
 
-type SamplePalette = {
+type DeskFile = {
   id: string;
+  /** Short on purpose: on a phone the open tab's name must fit unwrapped. */
   name: string;
-  swatches: [string, string, string, string];
-  theme: ColorTheme;
+  folder: FolderId | null;
+  content: string;
 };
 
-const SAMPLE_PALETTES: readonly SamplePalette[] = [
+const WELCOME_MD = `# Welcome to Bento
+
+Everything you write stays in this browser’s IndexedDB. Type \`[[\` to link another file, like [metrics.sql](/Data/metrics.sql) (⌘/Ctrl-click to open it).
+
+> The palest ink is better than the best memory. — Chinese proverb
+
+* [x] Notes and sheets saved locally
+* [x] Editors load when opened
+* [ ] Open another file
+`;
+
+const METRICS_SQL = `-- Revenue by region, read straight from Data/sales.csv.
+-- Press Run (or Cmd/Ctrl+Enter): it runs in an in-memory SQLite database.
+-- @csv Data/sales.csv
+CREATE TABLE sales (region TEXT, month TEXT, revenue INTEGER);
+
+SELECT region, SUM(revenue) AS total
+FROM sales
+GROUP BY region
+ORDER BY total DESC;
+`;
+
+const SALES_CSV = `region,month,revenue
+North,2026-01,23100
+North,2026-02,25100
+West,2026-01,20450
+West,2026-02,21500
+South,2026-01,14800
+South,2026-02,15300
+East,2026-01,13900
+East,2026-02,13500
+`;
+
+const PLAN_KANBAN = serializeKanban({
+  version: 1,
+  columns: [
+    {
+      id: "backlog",
+      title: "Backlog",
+      cards: [
+        { id: "c1", title: "Import workspace JSON", notes: "Portable" },
+        { id: "c2", title: "Rebind shortcuts in app.keymap", notes: "Power" },
+      ],
+    },
+    {
+      id: "doing",
+      title: "In progress",
+      cards: [
+        { id: "c3", title: "Link notes to each other", notes: "Linking" },
+        { id: "c4", title: "Query CSV tables with SQL", notes: "Data" },
+      ],
+    },
+    {
+      id: "done",
+      title: "Done",
+      done: true,
+      cards: [
+        { id: "c5", title: "Local-first IndexedDB storage", notes: "Private" },
+        {
+          id: "c6",
+          title: "30-day Trash and Version History",
+          notes: "Safety",
+        },
+      ],
+    },
+  ],
+});
+
+const STACK_MMD = `flowchart TD
+  Tab["Browser tab"] --> Lazy["Lazy editor"]
+  Lazy --> Store["IndexedDB"]
+  Store --> Backup["bento-backup.json"]
+`;
+
+const SAGE_THEME = serializeTheme({
+  version: 1,
+  name: "Sage",
+  theme: { ...APP_THEME },
+  palette: ["#040d12", "#183d3d", "#5c8374", "#93b1a6"],
+  paletteFrom: null,
+});
+
+const FILES: readonly DeskFile[] = [
+  { id: "welcome", name: "Welcome.md", folder: null, content: WELCOME_MD },
   {
-    id: "sage",
-    name: "Bento Sage",
-    swatches: ["#eef3f1", "#e3ebe8", "#5c8374", "#183d3d"],
-    theme: APP_THEME,
+    id: "sql",
+    name: "metrics.sql",
+    folder: "folder-data",
+    content: METRICS_SQL,
   },
   {
-    id: "paper",
-    name: "Warm Paper",
-    swatches: ["#f7f4ee", "#ede7dc", "#b56a3b", "#4a2c18"],
-    theme: {
-      ...APP_THEME,
-      bg: "#f7f4ee",
-      bgPanel: "#fffdf9",
-      bgSidebar: "#ede7dc",
-      bgHover: "rgba(74,44,24,0.06)",
-      bgSelected: "rgba(181,106,59,0.16)",
-      border: "rgba(74,44,24,0.12)",
-      borderMid: "rgba(74,44,24,0.22)",
-      borderAccent: "rgba(181,106,59,0.5)",
-      accent: "#4a2c18",
-      accentDim: "#b56a3b",
-      accentFaint: "rgba(181,106,59,0.12)",
-      text: "#45372d",
-      textBright: "#1f1610",
-      textDim: "#78685c",
-      editorBg: "#fffdf9",
-      gutterBg: "#f7f4ee",
-    },
+    id: "csv",
+    name: "sales.csv",
+    folder: "folder-data",
+    content: SALES_CSV,
   },
   {
-    id: "slate",
-    name: "Slate Blue",
-    swatches: ["#eef2f7", "#e2e8f0", "#3b6e9c", "#17324d"],
-    theme: {
-      ...APP_THEME,
-      bg: "#eef2f7",
-      bgPanel: "#ffffff",
-      bgSidebar: "#e2e8f0",
-      bgHover: "rgba(23,50,77,0.06)",
-      bgSelected: "rgba(59,110,156,0.16)",
-      border: "rgba(23,50,77,0.12)",
-      borderMid: "rgba(23,50,77,0.22)",
-      borderAccent: "rgba(59,110,156,0.5)",
-      accent: "#17324d",
-      accentDim: "#3b6e9c",
-      accentFaint: "rgba(59,110,156,0.12)",
-      text: "#2c3d4f",
-      textBright: "#0f172a",
-      textDim: "#5b6d80",
-      editorBg: "#ffffff",
-      gutterBg: "#eef2f7",
-    },
+    id: "kanban",
+    name: "plan.kanban",
+    folder: "folder-plan",
+    content: PLAN_KANBAN,
   },
   {
-    id: "night",
-    name: "Deep Spruce",
-    swatches: ["#0b1718", "#112224", "#5c8374", "#93b1a6"],
-    theme: {
-      ...APP_THEME,
-      isLight: false,
-      bg: "#0b1718",
-      bgPanel: "#132628",
-      bgSidebar: "#0e1d1f",
-      bgHover: "rgba(147,177,166,0.08)",
-      bgSelected: "rgba(92,131,116,0.24)",
-      border: "rgba(147,177,166,0.14)",
-      borderMid: "rgba(147,177,166,0.24)",
-      borderAccent: "rgba(147,177,166,0.5)",
-      accent: "#93b1a6",
-      accentDim: "#5c8374",
-      accentFaint: "rgba(92,131,116,0.18)",
-      text: "#cddcd6",
-      textBright: "#f1f7f5",
-      textDim: "#89a399",
-      editorBg: "#132628",
-      gutterBg: "#0b1718",
-      success: "#5cc994",
-    },
+    id: "mermaid",
+    name: "stack.mmd",
+    folder: "folder-plan",
+    content: STACK_MMD,
+  },
+  {
+    id: "theme",
+    name: "sage.theme",
+    folder: "folder-design",
+    content: SAGE_THEME,
   },
 ];
 
-const INITIAL_TASKS = [
-  { id: "t1", label: "Notes, docs & spreadsheets in IndexedDB", done: true },
-  { id: "t2", label: "Heavy editors lazy-load on first open", done: true },
-  { id: "t3", label: "Try clicking another file in the explorer", done: false },
-];
+const FIRST_ID = FILES[0].id;
 
-const SQL_ROWS = [
-  { kind: "Markdown (.md)", engine: "MDXEditor + KaTeX", boot: "Autosave" },
-  { kind: "SQLite (.sql)", engine: "sql.js (in-browser)", boot: "0.4 ms" },
-  { kind: "PDF (.pdf)", engine: "EmbedPDF + pdf-lib", boot: "Lazy" },
-  { kind: "Word & Excel", engine: "Extend DOCX / XLSX", boot: "Lazy" },
-];
-
-const KANBAN_COLS = [
-  {
-    title: "Backlog",
-    cards: [
-      { title: "Import workspace JSON", tag: "Portable" },
-      { title: "Rebind shortcuts in app.keymap", tag: "Power" },
-    ],
-  },
-  {
-    title: "In Progress",
-    cards: [
-      { title: "Link notes with [[wikilinks]]", tag: "Sync" },
-      { title: "Query CSV tables via SQLite", tag: "Data" },
-    ],
-  },
-  {
-    title: "Done",
-    cards: [
-      { title: "Local-first IndexedDB storage", tag: "Private" },
-      { title: "30-day Trash & Version History", tag: "Safety" },
-    ],
-  },
-];
+/** Tabs open at first; `sales.csv` opens from the tree. */
+const OPEN_AT_START = ["welcome", "sql", "kanban", "mermaid", "theme"];
 
 /**
- * Interactive mini-Bento workbench inside the hero. Mirrors Bento's actual
- * app-shell geometry (rounded explorer + main panel + tab bar + status bar)
- * and lets visitors click tabs, toggle markdown tasks, follow a wikilink,
- * and live-preview `.theme` palettes scoped to the desk frame.
+ * The sample workspace in a store of its own, its files in memory storage.
+ * Throws unless storage was switched to memory first (main.tsx does it for
+ * /welcome): the editors save through `storage`, and their saves must never
+ * reach the visitor's real workspace.
+ */
+function createDeskStore() {
+  if (!isStorageInMemory()) {
+    throw new Error(
+      "WelcomeDeskPreview needs keepStorageInMemory() before it renders.",
+    );
+  }
+  const now = Date.now();
+  const node = (
+    id: string,
+    name: string,
+    type: FsNode["type"],
+    parentId: string | null,
+    order: number,
+  ): FsNode => ({
+    id,
+    name,
+    type,
+    parentId,
+    createdAt: now,
+    updatedAt: now,
+    order,
+  });
+  const nodes: Record<string, FsNode> = {};
+  FOLDERS.forEach((folder, i) => {
+    nodes[folder.id] = node(folder.id, folder.name, "folder", null, i + 1);
+  });
+  FILES.forEach((file, i) => {
+    nodes[file.id] = node(file.id, file.name, "file", file.folder, i);
+    void storage.setContent(file.id, file.content);
+  });
+  return createMemoryStore({
+    fs: {
+      ...initialFsState,
+      nodes,
+      expanded: Object.fromEntries(FOLDERS.map((f) => [f.id, true])),
+      selectedId: FIRST_ID,
+      selectedIds: [FIRST_ID],
+      anchorId: FIRST_ID,
+    },
+    tabs: {
+      ...initialTabsState,
+      openIds: OPEN_AT_START,
+      activeId: FIRST_ID,
+      // Source and diagram side by side, rather than the diagram alone.
+      modes: { mermaid: "edit" },
+    },
+  });
+}
+
+/* ---- the desk ----------------------------------------------------------- */
+
+/**
+ * Live mini-Bento inside the hero: the app's real editors — the Markdown
+ * editor, the SQL scratchpad (Monaco + SQLite), the Kanban board, the
+ * Mermaid editor, the CSV table and the `.theme` editor — running on a
+ * sample workspace, framed by an explorer, a tab strip and a status bar in
+ * the app shell's geometry.
+ *
+ * Everything is a sandbox: the files live in a store of their own and in
+ * memory storage, so edits, runs and an applied theme last until reload and
+ * never touch the visitor's workspace. Each editor's chunk loads the first
+ * time its tab opens. Tabs follow the WAI-ARIA tabs pattern (←/→/Home/End
+ * once a tab has focus); a workspace link in Welcome.md opens its file.
+ *
+ * Phones get icon-only inactive tabs, so the tab strip never scrolls
+ * sideways; the explorer is hidden below `md`.
+ *
+ * Test ids: `welcome-desk-preview` (root),
+ * `welcome-desk-preview-tree-item-<file>`,
+ * `welcome-desk-preview-tab-list`, `welcome-desk-preview-tab-trigger-<file>`,
+ * `welcome-desk-preview-pane-content`, `welcome-desk-preview-toolbar` (the
+ * editor's own controls, via ScrollRow),
+ * `welcome-desk-preview-mode-<edit|view>-button`,
+ * `welcome-desk-preview-editor-error-message` (file unreadable),
+ * `welcome-desk-preview-editor-error-fallback` and
+ * `welcome-desk-preview-editor-retry-button` (editor crashed). Inside, each
+ * editor keeps its own ids (`sql-pane-run-button`, …).
+ *
+ * CSS: `welcome-desk` block in `src/styles/welcome-page.css`.
  */
 export function WelcomeDeskPreview() {
-  const [activeId, setActiveId] = React.useState<PreviewTabId>("welcome");
-  const [tasks, setTasks] = React.useState(INITIAL_TASKS);
-  const [paletteId, setPaletteId] = React.useState<string>("sage");
-
-  const activeFile =
-    PREVIEW_FILES.find((file) => file.id === activeId) ?? PREVIEW_FILES[0];
-  const activePalette =
-    SAMPLE_PALETTES.find((item) => item.id === paletteId) ?? SAMPLE_PALETTES[0];
-
-  const deskStyle = React.useMemo(
-    () =>
-      paletteId === "sage"
-        ? undefined
-        : (appThemeCssVars(activePalette.theme) as React.CSSProperties),
-    [paletteId, activePalette],
+  const [store] = React.useState(createDeskStore);
+  return (
+    <Provider store={store}>
+      <Desk />
+    </Provider>
   );
+}
 
-  const toggleTask = (id: string) => {
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task,
-      ),
-    );
+function Desk() {
+  const uid = React.useId();
+  const dispatch = useAppDispatch();
+  const activeId = useAppSelector((s) => s.tabs.activeId) ?? FIRST_ID;
+  const openIds = useAppSelector((s) => s.tabs.openIds);
+  const nodes = useAppSelector((s) => s.fs.nodes);
+  const saveState = useAppSelector((s) => s.ui.saveState[activeId]);
+  const tabRefs = React.useRef(new Map<string, HTMLButtonElement>());
+
+  const activeName = nodes[activeId]?.name ?? "";
+  const activeFolder = nodes[activeId]?.parentId;
+  const tabId = (id: string) => `${uid}-tab-${id}`;
+  const panelId = `${uid}-panel`;
+  const open = (id: string) => dispatch(openFile(id));
+
+  /** WAI-ARIA tabs: arrows / Home / End move focus and selection together. */
+  const onTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const count = openIds.length;
+    const index = openIds.indexOf(activeId);
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+        next = (index + 1) % count;
+        break;
+      case "ArrowLeft":
+        next = (index - 1 + count) % count;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = count - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const id = openIds[next];
+    dispatch(tabsActions.activated(id));
+    tabRefs.current.get(id)?.focus();
   };
 
-  return (
-    <div
-      className="welcome-desk"
-      style={deskStyle}
-      data-testid="welcome-desk-preview"
+  const treeItem = (file: DeskFile) => (
+    <button
+      key={file.id}
+      type="button"
+      onClick={() => open(file.id)}
+      aria-current={activeId === file.id ? "true" : undefined}
+      className={cn(
+        "welcome-desk__tree-item",
+        file.folder && "welcome-desk__tree-item--nested",
+        activeId === file.id && "welcome-desk__tree-item--active",
+      )}
+      data-testid={`welcome-desk-preview-tree-item-${file.id}`}
     >
+      <FileIcon
+        name={file.name}
+        unsized
+        plain
+        className="welcome-desk__tree-icon"
+      />
+      <span className="welcome-desk__tree-name">{file.name}</span>
+    </button>
+  );
+
+  return (
+    <div className="welcome-desk" data-testid="welcome-desk-preview">
       <div className="welcome-desk__body">
         <aside className="welcome-desk__sidebar" aria-label="Sample explorer">
           <div className="welcome-desk__sidebar-head">
@@ -209,61 +351,21 @@ export function WelcomeDeskPreview() {
               <BentoLogo className="welcome-desk__sidebar-logo" />
               <span className="welcome-desk__sidebar-title">Workspace</span>
             </span>
-            <Badge variant="secondary" className="welcome-desk__sidebar-badge">
-              local
-            </Badge>
+            <Badge variant="secondary">sandbox</Badge>
           </div>
           <nav className="welcome-desk__tree" aria-label="Sample files">
-            {PREVIEW_FILES.filter((file) => !file.folder).map((file) => (
-              <button
-                key={file.id}
-                type="button"
-                onClick={() => setActiveId(file.id)}
-                className={cn(
-                  "welcome-desk__tree-item",
-                  activeId === file.id && "welcome-desk__tree-item--active",
-                )}
-              >
-                <FileIcon
-                  name={file.name}
-                  unsized
-                  className="welcome-desk__tree-icon"
-                />
-                <span className="welcome-desk__tree-name">{file.name}</span>
-              </button>
-            ))}
-
-            {(["Data", "Plan", "Design"] as const).map((folder) => (
-              <React.Fragment key={folder}>
+            {FILES.filter((file) => !file.folder).map(treeItem)}
+            {FOLDERS.map((folder) => (
+              <React.Fragment key={folder.id}>
                 <div className="welcome-desk__folder">
                   <IconFolderOpen
                     aria-hidden
                     className="welcome-desk__folder-icon"
                   />
-                  <span>{folder}</span>
+                  <span>{folder.name}</span>
                 </div>
-                {PREVIEW_FILES.filter((file) => file.folder === folder).map(
-                  (file) => (
-                    <button
-                      key={file.id}
-                      type="button"
-                      onClick={() => setActiveId(file.id)}
-                      className={cn(
-                        "welcome-desk__tree-item welcome-desk__tree-item--nested",
-                        activeId === file.id &&
-                          "welcome-desk__tree-item--active",
-                      )}
-                    >
-                      <FileIcon
-                        name={file.name}
-                        unsized
-                        className="welcome-desk__tree-icon"
-                      />
-                      <span className="welcome-desk__tree-name">
-                        {file.name}
-                      </span>
-                    </button>
-                  ),
+                {FILES.filter((file) => file.folder === folder.id).map(
+                  treeItem,
                 )}
               </React.Fragment>
             ))}
@@ -274,21 +376,33 @@ export function WelcomeDeskPreview() {
           <div
             className="welcome-desk__tabs"
             role="tablist"
-            aria-label="Open editor previews"
+            aria-label="Open files"
+            data-testid="welcome-desk-preview-tab-list"
           >
-            {PREVIEW_FILES.map((file) => {
-              const selected = activeId === file.id;
+            {openIds.map((id) => {
+              const name = nodes[id]?.name ?? "";
+              const selected = activeId === id;
               return (
                 <button
-                  key={file.id}
+                  key={id}
+                  ref={(el) => {
+                    if (el) tabRefs.current.set(id, el);
+                    else tabRefs.current.delete(id);
+                  }}
+                  id={tabId(id)}
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  onClick={() => setActiveId(file.id)}
+                  aria-controls={panelId}
+                  aria-label={name}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => dispatch(tabsActions.activated(id))}
+                  onKeyDown={onTabKeyDown}
                   className={cn(
                     "welcome-desk__tab",
                     selected && "welcome-desk__tab--active",
                   )}
+                  data-testid={`welcome-desk-preview-tab-trigger-${id}`}
                 >
                   {selected ? (
                     <m.span
@@ -298,214 +412,32 @@ export function WelcomeDeskPreview() {
                     />
                   ) : null}
                   <FileIcon
-                    name={file.name}
+                    name={name}
                     unsized
+                    plain
                     className="welcome-desk__tab-icon"
                   />
-                  <span className="welcome-desk__tab-label">{file.name}</span>
+                  <span
+                    className={cn(
+                      "welcome-desk__tab-label",
+                      selected && "welcome-desk__tab-label--active",
+                    )}
+                  >
+                    {name}
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          <div className="welcome-desk__pane" role="tabpanel">
-            <AnimatePresence mode="wait" initial={false}>
-              <m.div
-                key={activeId}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0, transition: quick }}
-                exit={{ opacity: 0, y: -4, transition: quick }}
-                className="h-full"
-              >
-                {activeId === "welcome" ? (
-                  <div className="welcome-desk__doc">
-                    <h2 className="welcome-desk__doc-h1">Welcome to Bento</h2>
-                    <p className="welcome-desk__doc-p">
-                      Everything you create stays in this browser&apos;s
-                      IndexedDB automatically. Type{" "}
-                      <Kbd className="text-[11px]">[[</Kbd> in any note to link
-                      another file — for example{" "}
-                      <button
-                        type="button"
-                        className="welcome-desk__wikilink"
-                        onClick={() => setActiveId("sql")}
-                      >
-                        [[q4-metrics.sql]]
-                      </button>
-                      .
-                    </p>
-                    <div className="welcome-desk__checklist">
-                      {tasks.map((task) => (
-                        <button
-                          key={task.id}
-                          type="button"
-                          onClick={() => toggleTask(task.id)}
-                          className="welcome-desk__check-row"
-                        >
-                          <span
-                            className={cn(
-                              "welcome-desk__check-box",
-                              task.done && "welcome-desk__check-box--checked",
-                            )}
-                          >
-                            {task.done ? <IconCheck size={12} /> : null}
-                          </span>
-                          <span
-                            className={cn(
-                              "welcome-desk__check-text",
-                              task.done && "welcome-desk__check-text--checked",
-                            )}
-                          >
-                            {task.label}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                {activeId === "sql" ? (
-                  <div className="welcome-desk__sql">
-                    <div className="welcome-desk__sql-editor">
-                      <span className="welcome-desk__sql-kw">SELECT</span> kind,
-                      engine, boot{" "}
-                      <span className="welcome-desk__sql-kw">FROM</span>{" "}
-                      editors{" "}
-                      <span className="welcome-desk__sql-kw">ORDER BY</span>{" "}
-                      boot;
-                    </div>
-                    <div className="welcome-desk__sql-bar">
-                      <span className="welcome-desk__sql-meta">
-                        4 rows · executed in browser SQLite
-                      </span>
-                      <Badge>0.4 ms</Badge>
-                    </div>
-                    <div className="welcome-desk__sql-table">
-                      <table className="welcome-desk__sql-grid">
-                        <thead>
-                          <tr>
-                            <th className="welcome-desk__sql-th">Format</th>
-                            <th className="welcome-desk__sql-th">Engine</th>
-                            <th className="welcome-desk__sql-th">Mode</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {SQL_ROWS.map((row) => (
-                            <tr key={row.kind}>
-                              <td className="welcome-desk__sql-td">
-                                {row.kind}
-                              </td>
-                              <td className="welcome-desk__sql-td">
-                                {row.engine}
-                              </td>
-                              <td className="welcome-desk__sql-td welcome-desk__sql-td--mono">
-                                {row.boot}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ) : null}
-
-                {activeId === "kanban" ? (
-                  <div className="welcome-desk__kanban">
-                    {KANBAN_COLS.map((col) => (
-                      <div key={col.title} className="welcome-desk__kanban-col">
-                        <div className="welcome-desk__kanban-head">
-                          <span className="welcome-desk__kanban-title">
-                            {col.title}
-                          </span>
-                          <span className="welcome-desk__kanban-count">
-                            {col.cards.length}
-                          </span>
-                        </div>
-                        {col.cards.map((card) => (
-                          <div
-                            key={card.title}
-                            className="welcome-desk__kanban-card"
-                          >
-                            <span className="welcome-desk__kanban-card-title">
-                              {card.title}
-                            </span>
-                            <Badge variant="outline">{card.tag}</Badge>
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                {activeId === "mermaid" ? (
-                  <div className="welcome-desk__mermaid">
-                    <pre className="welcome-desk__mermaid-code">
-                      {`flowchart TD\n  Tab["Browser Tab"] --> Lazy["Lazy Editor"]\n  Lazy --> Store["IndexedDB (Local)"]\n  Store --> Backup["bento-backup.json"]`}
-                    </pre>
-                    <div className="welcome-desk__mermaid-preview">
-                      <div className="welcome-desk__mermaid-node">
-                        Browser Tab
-                      </div>
-                      <IconArrowDown
-                        aria-hidden
-                        className="welcome-desk__mermaid-arrow"
-                      />
-                      <div className="welcome-desk__mermaid-node welcome-desk__mermaid-node--accent">
-                        Lazy Editor Chunk
-                      </div>
-                      <IconArrowDown
-                        aria-hidden
-                        className="welcome-desk__mermaid-arrow"
-                      />
-                      <div className="welcome-desk__mermaid-node">
-                        IndexedDB · Offline Ready
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {activeId === "theme" ? (
-                  <div className="welcome-desk__theme">
-                    <div className="welcome-desk__theme-grid">
-                      {SAMPLE_PALETTES.map((palette) => {
-                        const selected = palette.id === paletteId;
-                        return (
-                          <button
-                            key={palette.id}
-                            type="button"
-                            onClick={() => setPaletteId(palette.id)}
-                            className={cn(
-                              "welcome-desk__swatch-card",
-                              selected && "welcome-desk__swatch-card--active",
-                            )}
-                          >
-                            <div className="welcome-desk__swatch-bar">
-                              {palette.swatches.map((hex) => (
-                                <span
-                                  key={hex}
-                                  className="welcome-desk__swatch-chip"
-                                  style={{ backgroundColor: hex }}
-                                />
-                              ))}
-                            </div>
-                            <span className="welcome-desk__swatch-name">
-                              {palette.name}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="welcome-desk__theme-note">
-                      <span className="inline-flex items-center gap-1.5">
-                        <IconSparkles size={14} aria-hidden />
-                        Click a palette to live-theme this workspace preview.
-                      </span>
-                      <Badge variant="secondary">{activePalette.name}</Badge>
-                    </div>
-                  </div>
-                ) : null}
-              </m.div>
-            </AnimatePresence>
+          <div
+            id={panelId}
+            className="welcome-desk__pane"
+            role="tabpanel"
+            aria-labelledby={tabId(activeId)}
+            data-testid="welcome-desk-preview-pane-content"
+          >
+            <DeskEditor key={activeId} id={activeId} />
           </div>
         </div>
       </div>
@@ -513,18 +445,28 @@ export function WelcomeDeskPreview() {
       <div className="welcome-desk__status">
         <div className="welcome-desk__status-group">
           <span className="welcome-desk__status-item">
-            <FileIcon name={activeFile.name} />
-            {KIND_LABEL[kindOf(activeFile.name)]}
-          </span>
-          <span className="welcome-desk__status-item">
-            /{activeFile.folder || "root"}
-          </span>
-          <span className="welcome-desk__status-item">
-            <IconCircleCheck
-              aria-hidden
+            <FileIcon
+              name={activeName}
+              unsized
+              plain
               className="welcome-desk__status-icon"
             />
-            Saved locally
+            <span className="welcome-desk__status-text">
+              {KIND_LABEL[kindOf(activeName)]}
+            </span>
+          </span>
+          <span className="welcome-desk__status-item">
+            <span className="welcome-desk__status-text">
+              /{(activeFolder && nodes[activeFolder]?.name) || "root"}
+            </span>
+          </span>
+          <span className="welcome-desk__status-item">
+            <IconFlask aria-hidden className="welcome-desk__status-icon" />
+            <span className="welcome-desk__status-text">
+              {saveState === "saving"
+                ? "Saving…"
+                : "Sandbox · resets on reload"}
+            </span>
           </span>
         </div>
         <span className="welcome-desk__status-hint">
@@ -536,5 +478,156 @@ export function WelcomeDeskPreview() {
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * One file in its real editor, under a file bar: the path, the editor's own
+ * controls (portalled in through FileBarSlot, as in the app) and, for kinds
+ * with a viewer, the Edit / View switch. A trimmed `FilePane` from
+ * EditorArea: no Ask AI, download, history or Home snapshot.
+ */
+function DeskEditor({ id }: { id: string }) {
+  const dispatch = useAppDispatch();
+  const nodes = useAppSelector((s) => s.fs.nodes);
+  const savedMode = useAppSelector((s) => s.tabs.modes[id]);
+  const name = nodes[id]?.name ?? "";
+  const kind = kindOf(name);
+  const viewer = kindDef(kind).modes;
+  const mode: TabMode = viewer ? (savedMode ?? viewer) : "edit";
+  const state = useFileContent(id);
+  const isDark = !useActiveTheme().isLight;
+  const [barSlot, setBarSlot] = React.useState<HTMLDivElement | null>(null);
+  // Every editor autosaves; there is no Save button to wire up here.
+  const registerSave = React.useCallback<
+    PaneProps["registerSave"]
+  >(() => {}, []);
+  const path = getPath(nodes, id);
+  const raw = kind === "csv" || kind === "schema";
+
+  let body: React.ReactNode;
+  if (state.status === "ready") {
+    body = renderPane(kind, {
+      id,
+      name,
+      content: state.content,
+      isDark,
+      autoFocus: false,
+      registerSave,
+      mode,
+    });
+  } else if (state.status === "error") {
+    body = (
+      <p
+        className="welcome-desk__editor-message"
+        data-testid="welcome-desk-preview-editor-error-message"
+      >
+        Could not read this file: {state.error}
+      </p>
+    );
+  } else {
+    body = <PaneSkeleton kind={kind} mode={mode} />;
+  }
+
+  return (
+    <m.section
+      aria-label={name}
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0, transition: quick }}
+      className="welcome-desk__editor"
+    >
+      <div className="welcome-desk__file-bar">
+        <nav aria-label="Path" className="welcome-desk__path">
+          {path.map((part, i) => (
+            <React.Fragment key={i}>
+              {i > 0 ? (
+                <span aria-hidden className="welcome-desk__path-sep">
+                  /
+                </span>
+              ) : null}
+              {i === path.length - 1 ? (
+                <span className="welcome-desk__path-file">
+                  <FileIcon
+                    name={name}
+                    unsized
+                    plain
+                    className="welcome-desk__path-icon"
+                  />
+                  {part}
+                </span>
+              ) : (
+                <span className="welcome-desk__path-folder">{part}</span>
+              )}
+            </React.Fragment>
+          ))}
+        </nav>
+        <ScrollRow
+          className="welcome-desk__toolbar"
+          align="end"
+          label="toolbar"
+          contentRef={setBarSlot}
+          testId="welcome-desk-preview-toolbar"
+        />
+        {viewer ? (
+          <ButtonGroup role="radiogroup" aria-label="Mode">
+            {(["edit", "view"] as const).map((value) => (
+              <Button
+                key={value}
+                variant="outline"
+                size="sm"
+                role="radio"
+                aria-checked={mode === value}
+                data-active={mode === value || undefined}
+                title={
+                  value === "edit"
+                    ? raw
+                      ? "Edit the raw text source"
+                      : "Edit this file"
+                    : kind === "csv"
+                      ? "Show as a sortable table"
+                      : "Read-only preview"
+                }
+                onClick={() =>
+                  dispatch(tabsActions.modeSet({ id, mode: value }))
+                }
+                // The app's pane-toolbar button style (as in EditorArea): a
+                // BEM rule would lose to the Button's own size utilities.
+                className={ui.paneToolbarBtn}
+                data-testid={`welcome-desk-preview-mode-${value}-button`}
+              >
+                {value === "edit" ? (
+                  <>
+                    {raw ? <IconCode aria-hidden /> : <IconEdit aria-hidden />}
+                    {raw ? "Raw" : "Edit"}
+                  </>
+                ) : (
+                  <>
+                    {kind === "csv" ? (
+                      <IconTable aria-hidden />
+                    ) : (
+                      <IconEye aria-hidden />
+                    )}
+                    {kind === "csv" ? "Table" : "View"}
+                  </>
+                )}
+              </Button>
+            ))}
+          </ButtonGroup>
+        ) : null}
+      </div>
+      <div className="welcome-desk__editor-body">
+        <ErrorBoundary
+          data-testid="welcome-desk-preview-editor"
+          message="This editor could not load."
+          retryLabel="Try again"
+        >
+          <FileBarSlotProvider slot={barSlot}>
+            <React.Suspense fallback={<PaneSkeleton kind={kind} mode={mode} />}>
+              {body}
+            </React.Suspense>
+          </FileBarSlotProvider>
+        </ErrorBoundary>
+      </div>
+    </m.section>
   );
 }

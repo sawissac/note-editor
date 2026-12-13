@@ -5,12 +5,11 @@ import {
   IconBrandApple,
   IconBrandGithub,
   IconCommand,
-  IconDatabase,
   IconDeviceDesktop,
   IconDownload,
   IconFileExport,
   IconHistory,
-  IconLayoutGrid,
+  IconInfoCircle,
   IconLock,
   IconWorld,
 } from "@tabler/icons-react";
@@ -22,11 +21,29 @@ import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { WelcomeDeskPreview } from "@/features/welcome/WelcomeDeskPreview";
 import { WelcomeFormats } from "@/features/welcome/WelcomeFormats";
+import { cn } from "@/lib/cn";
+import { useIsDesktop } from "@/lib/desktop-only";
 import { KIND_IDS } from "@/lib/kind-registry";
-import { enter } from "@/lib/motion";
+import { DURATION, EASE_STANDARD, enter } from "@/lib/motion";
 
 const REPO_URL = "https://github.com/sawissac/note-editor";
 const RELEASES_URL = "https://github.com/sawissac/note-editor/releases/latest";
+
+/** Kept in step with the `welcome.html` <title> written by `bento-seo` (vite.config.ts). */
+const PAGE_TITLE = "Bento — Your whole desk in one tab";
+
+const NAV_LINKS = [
+  { id: "preview", label: "Preview" },
+  { id: "features", label: "Why Bento" },
+  { id: "formats", label: "Formats" },
+  { id: "desktop", label: "Desktop" },
+] as const;
+
+const FOOTER_LINKS = [
+  { id: "workspace", label: "Workspace", href: "/", external: false },
+  { id: "github", label: "GitHub", href: REPO_URL, external: true },
+  { id: "releases", label: "Releases", href: RELEASES_URL, external: true },
+] as const;
 
 type Pillar = {
   id: string;
@@ -41,69 +58,94 @@ const PILLARS: readonly Pillar[] = [
   {
     id: "local-first",
     title: "Local-first by default",
-    body: "Your entire workspace — tree, tabs, text and binary files — lives in IndexedDB on your own machine. No account, no sync server, no lock-in.",
-    detail: "IndexedDB · meta + contents stores",
+    body: "Your whole workspace — the tree, tabs, text and binary files — lives in IndexedDB on your own machine. No account, no sync server.",
+    detail: "Stored in IndexedDB",
     variant: "featured",
     icon: IconLock,
   },
   {
     id: "lazy",
     title: "Lazy by design",
-    body: "Heavy editors like Monaco, EmbedPDF, DOCX, XLSX, SQLite, Konva and Wavesurfer stay out of the boot bundle and download only when opened.",
-    detail: "Code-split per file kind",
+    body: "Heavy editors such as Monaco, EmbedPDF, DOCX, XLSX, SQLite, Konva and Wavesurfer stay out of the first download and load only when you open a file of that kind.",
+    detail: "One code-split chunk per file kind",
     variant: "wide",
     icon: IconBolt,
   },
   {
     id: "safety",
-    title: "Built-in safety net",
-    body: "Deleted files rest in a 30-day Trash with instant Undo. Every save writes Version History so you can diff and restore earlier revisions anytime.",
+    title: "A safety net built in",
+    body: "Deletes wait in the Trash for 30 days, with Undo right on the toast. Version History compares a file with earlier versions and restores one.",
     detail: "⌘⇧H History · 30-day Trash",
     icon: IconHistory,
   },
   {
     id: "commands",
     title: "Command-first speed",
-    body: "Press ⌘/Ctrl + P to jump to any file, create paths inline (notes/todo), run > commands, or # search inside every document.",
+    body: "⌘/Ctrl + P opens any file, creates one from a typed path (notes/todo), runs > commands, or # searches inside every file.",
     detail: "⌘P Quick Open · app.keymap",
     icon: IconCommand,
   },
   {
     id: "backup",
-    title: "One-file portable backups",
-    body: "Export the whole workspace — files, folders, binaries, timers and themes — to a single bento-backup.json file and restore it anywhere.",
+    title: "One-file backups",
+    body: "Export the tree, tabs, every file (binaries included) and app data to a single JSON file, then import it on any machine.",
     detail: "bento-backup-<date>.json",
     icon: IconFileExport,
   },
 ];
+
+const PILLAR_CLASS: Record<NonNullable<Pillar["variant"]>, string> = {
+  wide: "welcome-pillars__card--wide",
+  featured: "welcome-pillars__card--featured",
+};
 
 const WORKFLOW_STEPS = [
   {
     num: "01",
     title: "Type a name, get an editor",
     description:
-      "Create any file from the Explorer or Quick Open. Leave off an extension for Markdown, or pick .sql, .kanban, .pdf, .xlsx, .canvas, or .chat.",
-    hintLabel: "Quick create",
+      "Create a file from the Explorer or Quick Open. Leave off the extension for Markdown, or end the name with .sql, .kanban, .pdf, .xlsx, .canvas or .chat.",
+    hintLabel: "Quick open",
     hintKeys: ["⌘", "P"],
   },
   {
     num: "02",
-    title: "Connect notes & data live",
+    title: "Link notes and data",
     description:
-      "Type [[ to link files with automatic rename tracking, attach workspace files to Kanban cards or calendar events, or sync outputs with .link.",
-    hintLabel: "Wikilinks",
+      "Type [[ to link any file — links follow it through renames and moves. Attach files to Kanban cards and calendar events, or keep generated files in sync with .link.",
+    hintLabel: "Link a file",
     hintKeys: ["[", "["],
   },
   {
     num: "03",
     title: "Keep everything yours",
     description:
-      "Export a unified multi-file PDF, download individual documents, or back up your entire IndexedDB workspace to JSON whenever you want.",
-    hintLabel: "Version diff",
+      "Compare and restore earlier versions, export several files as one PDF, or back up the whole workspace to a single JSON file.",
+    hintLabel: "Version history",
     hintKeys: ["⌘", "⇧", "H"],
   },
 ] as const;
 
+/** Hero copy and preview rise in once, as two groups (never piece by piece). */
+const heroRise = {
+  initial: { opacity: 0, y: 12 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: DURATION.slow, ease: EASE_STANDARD },
+  },
+} as const;
+
+const stageRise = {
+  initial: { opacity: 0, y: 18 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: DURATION.slow, ease: EASE_STANDARD, delay: 0.08 },
+  },
+} as const;
+
+/** Cards fade in as whole cards — children never fade on their own. */
 const reveal = {
   initial: { opacity: 0, y: 14 },
   whileInView: { opacity: 1, y: 0, transition: enter },
@@ -113,13 +155,32 @@ const reveal = {
 /**
  * Public landing page mounted at `/welcome`.
  *
- * Uses Bento's `--app-*` token system and BEM styles (`src/styles/welcome-page.css`)
- * without booting the IndexedDB workspace store or blocking mobile visitors.
+ * Renders on every viewport without booting the IndexedDB workspace store.
+ * Phones, tablets and narrow windows — where the editor itself won't open —
+ * get a written "Heads up" notice in the hero (same query as the app's
+ * desktop gate). Built from compacto tokens and primitives with BEM styles in
+ * `src/styles/welcome-page.css`; link previews come from the `welcome.html`
+ * head that `bento-seo` (vite.config.ts) writes at build time.
+ *
+ * Test ids: `welcome-page` (root), `welcome-page-skip-link`,
+ * `welcome-page-brand-link`, `welcome-page-nav-link-<section>`,
+ * `welcome-page-nav-repo-link`, `welcome-nav-open-button`,
+ * `welcome-hero-open-button`, `welcome-page-hero-download-link`,
+ * `welcome-page-desktop-notice-message`, `welcome-page-pillar-list`,
+ * `welcome-page-pillar-item-<id>`, `welcome-page-step-list`,
+ * `welcome-page-step-item-<num>`, `welcome-cta-open-button`,
+ * `welcome-page-cta-download-link`, `welcome-page-footer-link-<id>`.
+ *
+ * CSS classes: `welcome-page`, `welcome-nav`, `welcome-hero`,
+ * `welcome-pillars`, `welcome-workflow`, `welcome-cta`, `welcome-footer`
+ * blocks (plus `welcome-desk` and `welcome-formats` in the child components).
  */
 export function WelcomePage() {
+  const isDesktop = useIsDesktop();
+
   React.useEffect(() => {
     const previous = document.title;
-    document.title = "Bento — Your whole desk in one tab";
+    document.title = PAGE_TITLE;
     return () => {
       document.title = previous;
     };
@@ -127,40 +188,55 @@ export function WelcomePage() {
 
   return (
     <div className="welcome-page" data-testid="welcome-page">
-      <header className="welcome-nav">
+      <a
+        href="#top"
+        className="welcome-page__skip"
+        data-testid="welcome-page-skip-link"
+      >
+        Skip to content
+      </a>
+
+      <header className="welcome-page__nav welcome-nav">
         <div className="welcome-nav__inner">
-          <a href="#top" className="welcome-nav__brand">
+          <a
+            href="#top"
+            className="welcome-nav__brand"
+            data-testid="welcome-page-brand-link"
+          >
             <BentoLogo className="welcome-nav__logo" />
             <span className="welcome-nav__name">Bento</span>
           </a>
 
-          <nav className="welcome-nav__links" aria-label="Landing page sections">
-            <a href="#preview" className="welcome-nav__link">
-              Preview
-            </a>
-            <a href="#features" className="welcome-nav__link">
-              Why Bento
-            </a>
-            <a href="#formats" className="welcome-nav__link">
-              Formats
-            </a>
-            <a href="#desktop" className="welcome-nav__link">
-              Desktop
-            </a>
+          <nav
+            className="welcome-nav__links"
+            aria-label="Landing page sections"
+          >
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                className="welcome-nav__link"
+                data-testid={`welcome-page-nav-link-${link.id}`}
+              >
+                {link.label}
+              </a>
+            ))}
           </nav>
 
           <div className="welcome-nav__actions">
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="welcome-nav__repo"
-            >
-              <a href={REPO_URL} target="_blank" rel="noreferrer">
-                <IconBrandGithub aria-hidden />
-                GitHub
-              </a>
-            </Button>
+            <span className="welcome-nav__repo">
+              <Button asChild variant="ghost" size="sm">
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="welcome-page-nav-repo-link"
+                >
+                  <IconBrandGithub aria-hidden />
+                  GitHub
+                </a>
+              </Button>
+            </span>
             <Button asChild size="sm">
               <a href="/" data-testid="welcome-nav-open-button">
                 Open Bento
@@ -172,99 +248,92 @@ export function WelcomePage() {
       </header>
 
       <main id="top">
-        <section className="welcome-hero">
+        <section
+          className="welcome-hero"
+          aria-labelledby="welcome-hero-heading"
+        >
           <div
             className="welcome-hero__backdrop compacto-texture--dots"
             aria-hidden
           />
           <div className="welcome-hero__inner">
-            <m.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0, transition: enter }}
-              className="welcome-hero__pill"
-            >
-              <span className="welcome-hero__pill-dot" aria-hidden />
-              Local-first · Saved in your browser · No account
+            <m.div {...heroRise} className="welcome-hero__copy">
+              <p className="welcome-hero__pill">
+                <span className="welcome-hero__pill-dot" aria-hidden />
+                Local-first · In your browser
+              </p>
+
+              <h1 id="welcome-hero-heading" className="welcome-hero__title">
+                Your whole desk,{" "}
+                <span className="welcome-hero__mark">packed in one tab.</span>
+              </h1>
+
+              <p className="welcome-hero__subtitle">
+                Markdown notes, Word, Excel, PDFs, slides, diagrams and SQL in
+                one workspace — {KIND_IDS.length} file kinds, each with its own
+                editor, saved in your browser.
+              </p>
+
+              <div className="welcome-hero__actions">
+                <Button asChild size="lg">
+                  <a href="/" data-testid="welcome-hero-open-button">
+                    Open web app
+                    <IconArrowRight aria-hidden />
+                  </a>
+                </Button>
+                <Button asChild variant="outline" size="lg">
+                  <a
+                    href={RELEASES_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-testid="welcome-page-hero-download-link"
+                  >
+                    <IconBrandApple aria-hidden />
+                    Download for macOS
+                  </a>
+                </Button>
+              </div>
+
+              <ul className="welcome-hero__meta" aria-label="At a glance">
+                <li className="welcome-hero__meta-item">
+                  <IconLock aria-hidden className="welcome-hero__meta-icon" />
+                  No account or sync server
+                </li>
+                <li className="welcome-hero__meta-item">
+                  <IconWorld aria-hidden className="welcome-hero__meta-icon" />
+                  Nothing to install
+                </li>
+                <li className="welcome-hero__meta-item">
+                  <IconBrandGithub
+                    aria-hidden
+                    className="welcome-hero__meta-icon"
+                  />
+                  Free, source on GitHub
+                </li>
+              </ul>
+
+              {isDesktop ? null : (
+                <p
+                  className="welcome-hero__notice"
+                  role="note"
+                  data-testid="welcome-page-desktop-notice-message"
+                >
+                  <IconInfoCircle
+                    aria-hidden
+                    className="welcome-hero__notice-icon"
+                  />
+                  <span>
+                    <span className="welcome-hero__notice-lead">
+                      Heads up: the editor won’t open on this device.
+                    </span>{" "}
+                    It needs a desktop browser at least 1024&nbsp;px wide, or
+                    the macOS app. You can still look around here.
+                  </span>
+                </p>
+              )}
             </m.div>
 
-            <m.h1
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0, transition: enter }}
-              className="welcome-hero__title"
-            >
-              Your whole desk,{" "}
-              <span className="welcome-hero__accent">packed in one tab.</span>
-            </m.h1>
-
-            <m.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0, transition: enter }}
-              className="welcome-hero__subtitle"
-            >
-              A local-first workspace for Markdown notes, Word, Excel, PDFs,
-              slides, diagrams, SQLite queries, and {KIND_IDS.length} built-in
-              file surfaces — saved privately in IndexedDB.
-            </m.p>
-
-            <m.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0, transition: enter }}
-              className="welcome-hero__actions"
-            >
-              <Button asChild size="lg" className="welcome-hero__cta">
-                <a href="/" data-testid="welcome-hero-open-button">
-                  Open web app
-                  <IconArrowRight aria-hidden />
-                </a>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="welcome-hero__cta"
-              >
-                <a href={RELEASES_URL} target="_blank" rel="noreferrer">
-                  <IconBrandApple aria-hidden />
-                  Download for macOS
-                </a>
-              </Button>
-            </m.div>
-
-            <div className="welcome-hero__meta">
-              <span className="welcome-hero__meta-item">
-                <IconDatabase
-                  aria-hidden
-                  className="welcome-hero__meta-icon"
-                />
-                Zero servers or sign-up
-              </span>
-              <span className="welcome-hero__meta-item">
-                <IconLayoutGrid
-                  aria-hidden
-                  className="welcome-hero__meta-icon"
-                />
-                {KIND_IDS.length} dedicated editors
-              </span>
-              <span className="welcome-hero__meta-item">
-                <IconDownload
-                  aria-hidden
-                  className="welcome-hero__meta-icon"
-                />
-                Free &amp; open source
-              </span>
-            </div>
-
-            <p className="welcome-hero__mobile-note">
-              Note: the workspace editor runs on desktop browsers (&ge;1024px)
-              or the macOS app.
-            </p>
-
-            <m.div
-              id="preview"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0, transition: enter }}
-              className="welcome-hero__stage"
-            >
+            <m.div {...stageRise} id="preview" className="welcome-hero__stage">
               <WelcomeDeskPreview />
             </m.div>
           </div>
@@ -278,37 +347,39 @@ export function WelcomePage() {
           <div className="welcome-page__section">
             <div className="welcome-page__section-head">
               <span className="welcome-page__eyebrow">Why Bento</span>
-              <h2 id="welcome-pillars-heading" className="welcome-page__heading">
+              <h2
+                id="welcome-pillars-heading"
+                className="welcome-page__heading"
+              >
                 One workspace, built for focus and ownership
               </h2>
               <p className="welcome-page__lead">
-                Designed like a native desktop workbench with concentric
-                panels, lazy-loaded editors, and local storage you control.
+                It works like a desktop app: an explorer, tabs and split panes,
+                editors that load on demand, and storage you control.
               </p>
             </div>
 
-            <div className="welcome-pillars__grid">
+            <div
+              className="welcome-pillars__grid"
+              data-testid="welcome-page-pillar-list"
+            >
               {PILLARS.map((pillar) => {
                 const Icon = pillar.icon;
                 return (
                   <m.article
                     key={pillar.id}
                     {...reveal}
-                    className={
-                      pillar.variant === "featured"
-                        ? "welcome-pillars__card welcome-pillars__card--featured"
-                        : pillar.variant === "wide"
-                          ? "welcome-pillars__card welcome-pillars__card--wide"
-                          : "welcome-pillars__card"
-                    }
+                    className={cn(
+                      "welcome-pillars__card",
+                      pillar.variant && PILLAR_CLASS[pillar.variant],
+                    )}
+                    data-testid={`welcome-page-pillar-item-${pillar.id}`}
                   >
                     <div>
                       <div className="welcome-pillars__icon-wrap">
                         <Icon aria-hidden className="welcome-pillars__icon" />
                       </div>
-                      <h3 className="welcome-pillars__title mt-4">
-                        {pillar.title}
-                      </h3>
+                      <h3 className="welcome-pillars__title">{pillar.title}</h3>
                       <p className="welcome-pillars__body">{pillar.body}</p>
                     </div>
                     <span className="welcome-pillars__detail">
@@ -338,27 +409,34 @@ export function WelcomePage() {
               </h2>
             </div>
 
-            <div className="welcome-workflow__grid">
+            <ol
+              className="welcome-workflow__grid"
+              data-testid="welcome-page-step-list"
+            >
               {WORKFLOW_STEPS.map((step) => (
-                <m.article
+                <m.li
                   key={step.num}
                   {...reveal}
                   className="welcome-workflow__step"
+                  data-testid={`welcome-page-step-item-${step.num}`}
                 >
-                  <span className="welcome-workflow__num">{step.num}</span>
+                  <span className="welcome-workflow__num" aria-hidden>
+                    {step.num}
+                  </span>
                   <h3 className="welcome-workflow__title">{step.title}</h3>
                   <p className="welcome-workflow__desc">{step.description}</p>
                   <div className="welcome-workflow__hint">
                     <span>{step.hintLabel}</span>
                     <KbdGroup>
-                      {step.hintKeys.map((key) => (
-                        <Kbd key={key}>{key}</Kbd>
+                      {step.hintKeys.map((key, index) => (
+                        // Keys repeat ("[" "["): position is the identity.
+                        <Kbd key={`${step.num}-${index}`}>{key}</Kbd>
                       ))}
                     </KbdGroup>
                   </div>
-                </m.article>
+                </m.li>
               ))}
-            </div>
+            </ol>
           </div>
         </section>
 
@@ -380,24 +458,23 @@ export function WelcomePage() {
                     Open your desk in the browser or on macOS
                   </h2>
                   <p className="welcome-cta__desc">
-                    Jump straight into the web workspace with zero setup, or
-                    install the Apple Silicon Electron shell for a dedicated
-                    desktop window.
+                    Start in the web app with nothing to set up, or install the
+                    Apple Silicon desktop app for a window of its own.
                   </p>
                   <div className="welcome-cta__actions">
-                    <Button asChild size="lg" className="welcome-hero__cta">
+                    <Button asChild size="lg">
                       <a href="/" data-testid="welcome-cta-open-button">
-                        Launch Bento now
+                        Open web app
                         <IconArrowRight aria-hidden />
                       </a>
                     </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="lg"
-                      className="welcome-hero__cta"
-                    >
-                      <a href={RELEASES_URL} target="_blank" rel="noreferrer">
+                    <Button asChild variant="outline" size="lg">
+                      <a
+                        href={RELEASES_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-testid="welcome-page-cta-download-link"
+                      >
                         <IconDownload aria-hidden />
                         macOS .dmg
                       </a>
@@ -412,11 +489,11 @@ export function WelcomePage() {
                         aria-hidden
                         className="welcome-cta__platform-icon"
                       />
-                      <span className="welcome-cta__platform-name">Web App</span>
+                      <h3 className="welcome-cta__platform-name">Web app</h3>
                     </div>
                     <p className="welcome-cta__platform-detail">
-                      Runs in any desktop browser at least 1024px wide. Saves
-                      automatically to IndexedDB.
+                      Any desktop browser with a window at least 1024&nbsp;px
+                      wide. Your files stay in the browser’s IndexedDB.
                     </p>
                   </div>
 
@@ -426,13 +503,14 @@ export function WelcomePage() {
                         aria-hidden
                         className="welcome-cta__platform-icon"
                       />
-                      <span className="welcome-cta__platform-name">
-                        Desktop Shell
-                      </span>
+                      <h3 className="welcome-cta__platform-name">
+                        Desktop app
+                      </h3>
                     </div>
                     <p className="welcome-cta__platform-detail">
-                      Signed-free Apple Silicon .dmg via Electron, or build
-                      locally for macOS, Windows, and Linux.
+                      Electron app for Apple Silicon. Not notarized yet, so the
+                      first launch needs right-click → Open. Build Windows or
+                      Linux from source.
                     </p>
                   </div>
                 </div>
@@ -442,36 +520,30 @@ export function WelcomePage() {
         </section>
       </main>
 
-      <footer className="welcome-footer">
+      <footer className="welcome-page__footer welcome-footer">
         <div className="welcome-footer__inner">
           <div className="welcome-footer__brand">
             <BentoLogo className="welcome-footer__logo" />
             <span className="welcome-footer__copy">
-              Bento — Local-first notes, docs &amp; sheets in your browser.
+              Bento — local-first notes, docs &amp; sheets in your browser.
             </span>
           </div>
 
-          <div className="welcome-footer__links">
-            <a href="/" className="welcome-footer__link">
-              Workspace
-            </a>
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="welcome-footer__link"
-            >
-              GitHub
-            </a>
-            <a
-              href={RELEASES_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="welcome-footer__link"
-            >
-              Releases
-            </a>
-          </div>
+          <nav className="welcome-footer__links" aria-label="Bento links">
+            {FOOTER_LINKS.map((link) => (
+              <a
+                key={link.id}
+                href={link.href}
+                className="welcome-footer__link"
+                data-testid={`welcome-page-footer-link-${link.id}`}
+                {...(link.external
+                  ? { target: "_blank", rel: "noreferrer" }
+                  : {})}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
         </div>
       </footer>
     </div>
