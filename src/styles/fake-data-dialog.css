@@ -1,0 +1,111 @@
+@reference "../index.css";
+/* FakeDataDialog (CSV / JSON "Mock data") — BEM block `fake-data-dialog`. */
+@layer components {
+  .fake-data-dialog__section {
+    @apply flex flex-col gap-1.5 py-2;
+  }
+  .fake-data-dialog__label {
+    @apply font-title text-app-dim m-0 text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .fake-data-dialog__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .fake-data-dialog__hint {
+    @apply font-description text-app-dim m-0 text-[11px];
+  }
+
+  /* Columns: name, kind and remove on one line; settings under it. */
+  .fake-data-dialog__columns {
+    @apply m-0 flex list-none flex-col gap-1.5 p-0;
+  }
+  .fake-data-dialog__column {
+    @apply border-app-border bg-app-bg flex flex-col gap-1.5 rounded-md border p-1.5;
+  }
+  .fake-data-dialog__column-main {
+    @apply flex items-center gap-1.5;
+  }
+  .fake-data-dialog__input {
+    @apply border-app-border-mid bg-app-bg font-description text-app-text placeholder:text-app-dim hover:border-app-border-accent focus-visible:border-app-accent focus-visible:ring-app-accent/30 h-8 min-w-0 rounded-md border px-2 text-[12px] outline-none focus-visible:ring-2;
+  }
+  .fake-data-dialog__input--name {
+    @apply flex-1 font-mono;
+  }
+  .fake-data-dialog__input--number {
+    @apply w-24 tabular-nums;
+  }
+  .fake-data-dialog__example {
+    @apply text-app-dim ml-auto pl-3 text-[11px];
+  }
+  .fake-data-dialog__options {
+    @apply flex flex-wrap items-end gap-2 pl-0.5;
+  }
+  .fake-data-dialog__option {
+    @apply flex min-w-0 flex-col gap-0.5;
+  }
+  .fake-data-dialog__option--grow {
+    @apply flex-1;
+  }
+  .fake-data-dialog__option-label {
+    @apply font-description text-app-dim text-[10px];
+  }
+  .fake-data-dialog__check {
+    @apply font-description text-app-text flex h-8 cursor-pointer items-center gap-1.5 text-[12px];
+  }
+  .fake-data-dialog__checkbox {
+    @apply accent-app-accent size-3.5 cursor-pointer;
+  }
+  .fake-data-dialog__add {
+    @apply border-app-border-mid font-description text-app-dim hover:border-app-accent hover:text-app-accent focus-visible:border-app-accent focus-visible:text-app-accent flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-dashed bg-transparent px-3 text-left text-[12px] transition-colors duration-150 outline-none motion-reduce:transition-none pointer-coarse:min-h-11;
+  }
+
+  /* Rows: a number plus quick picks. */
+  .fake-data-dialog__rows {
+    @apply flex flex-wrap items-center gap-1.5;
+  }
+  .fake-data-dialog__chip {
+    @apply border-app-border-mid font-description text-app-text hover:border-app-border-accent hover:text-app-bright focus-visible:ring-app-accent h-8 cursor-pointer rounded-md border bg-transparent px-2.5 text-[12px] tabular-nums outline-none focus-visible:ring-2;
+  }
+  .fake-data-dialog__chip--on {
+    @apply border-app-accent bg-app-accent-faint text-app-accent;
+  }
+
+  /* Preview: the first few generated rows. */
+  .fake-data-dialog__preview {
+    @apply border-app-border max-w-full overflow-x-auto rounded-md border;
+  }
+  .fake-data-dialog__table {
+    @apply w-full border-collapse font-mono text-[11px];
+  }
+  .fake-data-dialog__th {
+    @apply border-app-border bg-app-hover text-app-bright border-b px-2 py-1 text-left font-semibold whitespace-nowrap;
+  }
+  .fake-data-dialog__td {
+    @apply border-app-border text-app-text max-w-48 truncate border-b px-2 py-1 whitespace-nowrap;
+  }
+
+  /* JSON preview: the first items, as they will be written. */
+  .fake-data-dialog__code {
+    @apply border-app-border bg-app-bg text-app-text m-0 max-h-56 overflow-auto rounded-md border px-2.5 py-2 font-mono text-[11px] leading-[1.5] whitespace-pre;
+  }
+
+  .fake-data-dialog__problem {
+    @apply font-description text-app-error m-0 mr-auto text-[11px];
+  }
+  .fake-data-dialog__warn {
+    @apply font-description text-app-warn m-0 mr-auto text-[11px];
+  }
+}
+
+/* Unlayered so they outrank the SelectTrigger's and Button's own utilities. */
+.fake-data-dialog__body {
+  @apply max-h-[min(70dvh,640px)];
+}
+.fake-data-dialog__kind {
+  @apply w-44 text-[12px];
+}
+.fake-data-dialog__kind-list {
+  @apply max-h-80;
+}
+.fake-data-dialog__remove {
+  @apply text-app-dim hover:text-app-error shrink-0;
+}

@@ -41,6 +41,7 @@ const KIND_CATEGORY: Record<FileKind, Exclude<FormatCategory, "all">> = {
   logger: "data",
   canvas: "visual",
   moodboard: "visual",
+  chart: "visual",
   mermaid: "visual",
   math: "visual",
   image: "visual",

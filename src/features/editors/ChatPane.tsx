@@ -8,7 +8,11 @@ import {
   IconFileText,
   IconKey,
   IconPlayerStopFilled,
+  IconArrowBackUp,
+  IconFold,
+  IconPencil,
   IconRefresh,
+  IconSparkles,
   IconTrash,
   IconX,
 } from "@tabler/icons-react";
@@ -26,7 +30,17 @@ import {
   parseChat,
   providerInfo,
   serializeChat,
+  unfoldedMessages,
 } from "@/lib/chat-doc";
+import { formatTokens } from "@/lib/ai-run";
+import {
+  COMPACT_SUGGEST_TOKENS,
+  foldableMessages,
+  isGenericChatName,
+  replyTokens,
+  suggestChatTitle,
+  summarizeMessages,
+} from "@/lib/chat-ai";
 import { listModels, streamChat } from "@/lib/chat-providers";
 import { ChatArt } from "@/components/empty-art";
 import { EmptyState } from "@/components/empty-state";
@@ -37,8 +51,14 @@ import { extensionOf, kindOf } from "@/lib/file-types";
 import { kindDef } from "@/lib/kind-registry";
 import { storage } from "@/lib/storage";
 import { useCoarsePointer } from "@/lib/use-media-query";
-import { createAtPath, openFile, saveContent } from "@/store/actions";
+import {
+  createAtPath,
+  openFile,
+  renameNode,
+  saveContent,
+} from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
+import { chatSystemPrompt } from "@/system-prompts";
 import { uiActions } from "@/store/ui-slice";
 import { getPath } from "@/store/selectors";
 import {
@@ -97,13 +117,9 @@ function useMentionFiles(): MentionFile[] {
           (n) =>
             n.type === "file" &&
             !kindDef(kindOf(n.name)).binary &&
-            ![
-              "appinfo",
-              "appstate",
-              "keymap",
-              "apikeys",
-              "env",
-            ].includes(kindOf(n.name)),
+            !["appinfo", "appstate", "keymap", "apikeys", "env"].includes(
+              kindOf(n.name),
+            ),
         )
         .map((n) => ({ id: n.id, path: getPath(nodes, n.id).join("/") }))
         .sort((a, b) => a.path.localeCompare(b.path)),
@@ -161,6 +177,7 @@ function readKeys(text: string) {
  */
 export default function ChatPane({
   id,
+  name,
   content,
   isDark,
   autoFocus,
@@ -321,14 +338,25 @@ export default function ChatPane({
       }, IDLE_TIMEOUT_MS);
     };
     arm();
+    // Messages folded into the summary are sent as the summary only.
+    const memory = docRef.current.memory;
+    const sent = unfoldedMessages({ messages: history, memory });
     try {
+      const system = await chatSystemPrompt(
+        promptRef.current?.text,
+        sent.flatMap((m) => m.attachments ?? []),
+        sent,
+      );
       await streamChat({
         provider: docRef.current.provider,
         apiKey: selected.key,
         model: docRef.current.model.trim(),
-        system: promptRef.current?.text ?? "",
+        system:
+          memory && sent !== history
+            ? `${system}\n\n# Earlier in this conversation\nA summary of the older messages, which you no longer see in full:\n\n${memory.text}`
+            : system,
         temperature: docRef.current.temperature,
-        messages: history,
+        messages: sent,
         signal: controller.signal,
         onDelta: (text) => {
           arm();
@@ -343,6 +371,8 @@ export default function ChatPane({
           content:
             "The model finished without sending any text. Try again or pick another model.",
         }));
+      } else if (done) {
+        void offerTitle();
       }
     } catch (error) {
       if (timedOut) {
@@ -379,6 +409,104 @@ export default function ChatPane({
   };
 
   const canSend = Boolean(selected && doc.model.trim() && !streamingId);
+  const aiKey = selected
+    ? { provider: doc.provider, key: selected.key, name: selected.name }
+    : null;
+
+  // ── Name suggestion: a generic file name gets a proposal after the
+  //    first reply; nothing is renamed until the user says so.
+  const [title, setTitle] = React.useState<{
+    name: string;
+    error?: string;
+  } | null>(null);
+  const titleAsked = React.useRef(false);
+  const nameRef = React.useRef(name);
+  nameRef.current = name;
+  const offerTitle = async () => {
+    const answered = docRef.current.messages.filter((m) => !m.error);
+    if (
+      titleAsked.current ||
+      !aiKey ||
+      answered.length !== 2 ||
+      !isGenericChatName(nameRef.current)
+    )
+      return;
+    titleAsked.current = true;
+    try {
+      const suggestion = await suggestChatTitle({
+        key: aiKey,
+        question: answered[0].content,
+        answer: answered[1].content,
+      });
+      if (suggestion) setTitle({ name: suggestion });
+    } catch {
+      // Only a suggestion: say nothing when it fails.
+    }
+  };
+  const acceptTitle = () => {
+    if (!title) return;
+    const problem = dispatch(renameNode(id, `${title.name}.chat`));
+    if (problem) setTitle({ ...title, error: problem });
+    else setTitle(null);
+  };
+
+  // ── Compact: fold older messages into a summary the model gets instead.
+  const [compacting, setCompacting] = React.useState(false);
+  const [compactError, setCompactError] = React.useState<string | null>(null);
+  const [showMemory, setShowMemory] = React.useState(false);
+  const compactAbort = React.useRef<AbortController | null>(null);
+  React.useEffect(() => () => compactAbort.current?.abort(), []);
+  const foldable = foldableMessages(doc);
+  const sendTokens = React.useMemo(
+    () => replyTokens(doc, promptRef.current?.text ?? ""),
+    // The prompt text only nudges the estimate; messages drive it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [doc.messages, doc.memory],
+  );
+  const compact = async () => {
+    if (!aiKey || compacting || streamingId || !foldable.length) return;
+    const controller = new AbortController();
+    compactAbort.current = controller;
+    setCompacting(true);
+    setCompactError(null);
+    try {
+      const before = replyTokens(docRef.current);
+      const text = await summarizeMessages({
+        key: aiKey,
+        previous: docRef.current.memory?.text,
+        fold: foldable,
+        signal: controller.signal,
+      });
+      const through = foldable[foldable.length - 1].id;
+      update((d) => {
+        const next = {
+          ...d,
+          memory: { text, through, foldedTokens: 0, at: Date.now() },
+        };
+        const after = replyTokens(next);
+        return {
+          ...next,
+          memory: { ...next.memory, foldedTokens: Math.max(0, before - after) },
+        };
+      });
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setCompactError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setCompacting(false);
+      compactAbort.current = null;
+    }
+  };
+  const undoCompact = () => {
+    setShowMemory(false);
+    update((d) => {
+      const { memory: _memory, ...rest } = d;
+      return rest;
+    });
+  };
+  const memoryIndex = doc.memory
+    ? doc.messages.findIndex((m) => m.id === doc.memory!.through)
+    : -1;
   const coarse = useCoarsePointer();
 
   /** Sends `raw` as the next user message, with any pending references. */
@@ -398,11 +526,11 @@ export default function ChatPane({
     ].filter(
       (attachment, index, all) =>
         !attachment.fileId ||
-          all.findIndex(
-            (candidate) =>
-              candidate.fileId === attachment.fileId &&
-              candidate.path === attachment.path,
-          ) === index,
+        all.findIndex(
+          (candidate) =>
+            candidate.fileId === attachment.fileId &&
+            candidate.path === attachment.path,
+        ) === index,
     );
     if (references.length) dispatch(uiActions.chatReferencesCleared(id));
     setDraftContextIds([]);
@@ -538,7 +666,12 @@ export default function ChatPane({
           aria-label="Clear conversation"
           data-testid="chat-pane-clear-button"
           disabled={!doc.messages.length || Boolean(streamingId)}
-          onClick={() => update((d) => ({ ...d, messages: [] }))}
+          onClick={() =>
+            update((d) => {
+              const { memory: _memory, ...rest } = d;
+              return { ...rest, messages: [] };
+            })
+          }
         >
           <IconTrash aria-hidden className="pane-icon" />
         </Button>
@@ -596,40 +729,92 @@ export default function ChatPane({
             ) : null}
 
             {doc.messages.map((message, index) => (
-              <MessageRow
-                key={message.id}
-                message={message}
-                sources={
-                  message.role === "assistant"
-                    ? [...doc.messages.slice(0, index)]
-                        .reverse()
-                        .find((m) => m.role === "user")?.attachments ?? []
-                    : []
-                }
-                onOpenSource={(attachment) => {
-                  const sourceId =
-                    attachment.fileId ??
-                    mentionFiles.find((f) => f.path === attachment.path)?.id;
-                  if (sourceId) dispatch(openFile(sourceId));
-                }}
-                streaming={message.id === streamingId}
-                onDelete={
-                  streamingId
-                    ? undefined
-                    : () =>
-                        update((d) => ({
-                          ...d,
-                          messages: d.messages.filter(
-                            (m) => m.id !== message.id,
-                          ),
-                        }))
-                }
-                onRegenerate={
-                  message === last && !streamingId && selected
-                    ? regenerate
-                    : undefined
-                }
-              />
+              <React.Fragment key={message.id}>
+                <MessageRow
+                  folded={index <= memoryIndex}
+                  message={message}
+                  sources={
+                    message.role === "assistant"
+                      ? ([...doc.messages.slice(0, index)]
+                          .reverse()
+                          .find((m) => m.role === "user")?.attachments ?? [])
+                      : []
+                  }
+                  onOpenSource={(attachment) => {
+                    const sourceId =
+                      attachment.fileId ??
+                      mentionFiles.find((f) => f.path === attachment.path)?.id;
+                    if (sourceId) dispatch(openFile(sourceId));
+                  }}
+                  streaming={message.id === streamingId}
+                  onDelete={
+                    streamingId
+                      ? undefined
+                      : () =>
+                          update((d) => {
+                            const messages = d.messages.filter(
+                              (m) => m.id !== message.id,
+                            );
+                            if (d.memory?.through !== message.id)
+                              return { ...d, messages };
+                            const { memory: _memory, ...rest } = d;
+                            return { ...rest, messages };
+                          })
+                  }
+                  onRegenerate={
+                    message === last && !streamingId && selected
+                      ? regenerate
+                      : undefined
+                  }
+                />
+                {index === memoryIndex && doc.memory ? (
+                  <div
+                    className="chat-pane__memory"
+                    role="note"
+                    data-testid="chat-pane-memory-message"
+                  >
+                    <div className="chat-pane__memory-bar">
+                      <IconFold
+                        aria-hidden
+                        className="chat-pane__memory-icon"
+                      />
+                      <span className="chat-pane__memory-text">
+                        Earlier messages are summarized
+                        {doc.memory.foldedTokens
+                          ? ` · ~${formatTokens(doc.memory.foldedTokens)} tokens less per reply`
+                          : ""}
+                      </span>
+                      <button
+                        type="button"
+                        className="chat-pane__memory-button"
+                        aria-expanded={showMemory}
+                        data-testid="chat-pane-memory-toggle-button"
+                        onClick={() => setShowMemory((v) => !v)}
+                      >
+                        {showMemory ? "Hide summary" : "View summary"}
+                      </button>
+                      <button
+                        type="button"
+                        className="chat-pane__memory-button"
+                        disabled={Boolean(streamingId)}
+                        data-testid="chat-pane-memory-undo-button"
+                        onClick={undoCompact}
+                      >
+                        <IconArrowBackUp
+                          aria-hidden
+                          className="chat-pane__memory-icon"
+                        />
+                        Undo
+                      </button>
+                    </div>
+                    {showMemory ? (
+                      <div className="chat-pane__memory-summary">
+                        <ChatMarkdown text={doc.memory.text} />
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </React.Fragment>
             ))}
           </div>
         </div>
@@ -654,6 +839,42 @@ export default function ChatPane({
               {keyFiles.length
                 ? `Open ${keyFiles[0].name}`
                 : `Create ${keyFileName}`}
+            </Button>
+          </div>
+        ) : null}
+
+        {title ? (
+          <div
+            className="chat-pane__banner chat-pane__banner--title"
+            role="status"
+            data-testid="chat-pane-title-message"
+          >
+            <span className="chat-pane__banner-text">
+              <IconPencil aria-hidden className="chat-pane__banner-icon" />
+              {title.error ? (
+                <span className="chat-pane__banner-error">{title.error}</span>
+              ) : (
+                <>Name this chat “{title.name}”?</>
+              )}
+            </span>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              data-testid="chat-pane-title-rename-button"
+              onClick={acceptTitle}
+            >
+              Rename
+            </Button>
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              aria-label="Keep the current name"
+              data-testid="chat-pane-title-dismiss-button"
+              onClick={() => setTitle(null)}
+            >
+              <IconX aria-hidden className="pane-icon" />
             </Button>
           </div>
         ) : null}
@@ -823,6 +1044,55 @@ export default function ChatPane({
                 />
               ) : null}
             </div>
+            {doc.messages.length ? (
+              <button
+                type="button"
+                className={cn(
+                  "chat-pane__meter",
+                  sendTokens >= COMPACT_SUGGEST_TOKENS &&
+                    foldable.length > 0 &&
+                    "chat-pane__meter--heavy",
+                )}
+                disabled={
+                  !foldable.length ||
+                  !aiKey ||
+                  compacting ||
+                  Boolean(streamingId)
+                }
+                title={
+                  compactError
+                    ? `Compact failed: ${compactError}`
+                    : foldable.length
+                      ? `Each reply sends about ${sendTokens.toLocaleString()} tokens. Compact: fold ${foldable.length} older messages into a short summary.`
+                      : `Each reply sends about ${sendTokens.toLocaleString()} tokens.`
+                }
+                data-testid="chat-pane-compact-button"
+                onClick={() => void compact()}
+              >
+                {compacting ? (
+                  <IconSparkles
+                    aria-hidden
+                    className="chat-pane__meter-icon chat-pane__meter-icon--busy"
+                  />
+                ) : (
+                  <IconFold aria-hidden className="chat-pane__meter-icon" />
+                )}
+                <span className="chat-pane__meter-count">
+                  {compacting ? "Compacting…" : `~${formatTokens(sendTokens)}`}
+                </span>
+                {!compacting &&
+                foldable.length &&
+                sendTokens >= COMPACT_SUGGEST_TOKENS ? (
+                  <span className="chat-pane__meter-action">Compact</span>
+                ) : null}
+                {compactError ? (
+                  <IconAlertTriangle
+                    aria-hidden
+                    className="chat-pane__meter-icon chat-pane__meter-icon--error"
+                  />
+                ) : null}
+              </button>
+            ) : null}
             {streamingId ? (
               <Button
                 type="button"
@@ -858,6 +1128,7 @@ export default function ChatPane({
 }
 
 function MessageRow({
+  folded = false,
   message,
   sources,
   onOpenSource,
@@ -865,9 +1136,13 @@ function MessageRow({
   onDelete,
   onRegenerate,
 }: {
+  /** Folded into the chat's summary: shown dimmed, no longer sent. */
+  folded?: boolean;
   message: ChatMessage;
   sources: NonNullable<ChatMessage["attachments"]>;
-  onOpenSource: (attachment: NonNullable<ChatMessage["attachments"]>[number]) => void;
+  onOpenSource: (
+    attachment: NonNullable<ChatMessage["attachments"]>[number],
+  ) => void;
   streaming: boolean;
   onDelete?: () => void;
   onRegenerate?: () => void;
@@ -881,6 +1156,7 @@ function MessageRow({
         "chat-pane__message",
         isUser ? "chat-pane__message--user" : "chat-pane__message--assistant",
         message.error && "chat-pane__message--error",
+        folded && "chat-pane__message--folded",
       )}
       aria-label={isUser ? "You" : "Assistant"}
       data-testid={`${testBase}-item`}
@@ -933,7 +1209,10 @@ function MessageRow({
                 key={`${source.fileId ?? ""}:${source.path}`}
                 className="chat-pane__attachment"
               >
-                <IconFileText aria-hidden className="chat-pane__attachment-icon" />
+                <IconFileText
+                  aria-hidden
+                  className="chat-pane__attachment-icon"
+                />
                 <button
                   type="button"
                   className="chat-pane__attachment-path"

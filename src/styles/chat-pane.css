@@ -93,7 +93,7 @@
     @apply min-h-0 flex-1 overflow-y-auto;
   }
   .chat-pane__messages {
-    @apply mx-auto flex min-h-full max-w-3xl flex-col gap-3 px-3 py-4;
+    @apply mx-auto flex min-h-full w-full flex-col gap-3 px-3 py-4 md:max-w-[80%];
   }
   .chat-pane__notice {
     @apply font-description text-app-dim m-0 flex items-start gap-1.5 text-[12px] leading-snug;
@@ -165,7 +165,7 @@
   /* The message box, the prompt form while one is edited, then a footer
      of prompt chips (block `prompt-chips`) and the send button. */
   .chat-pane__composer {
-    @apply border-app-border bg-app-panel mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-2 border-t px-2 py-2 md:rounded-t-lg md:border-x;
+    @apply border-app-border bg-app-panel mx-auto flex w-full shrink-0 flex-col gap-2 border-t px-2 py-2 md:max-w-[80%] md:rounded-t-lg md:border-x;
   }
   /* Under the message box: the prompt chips scroll sideways in the space
      the round send button leaves. */
@@ -176,7 +176,7 @@
     @apply min-w-0 flex-1;
   }
   .chat-pane__prompt-editor {
-    @apply border-app-border flex h-64 min-h-0 flex-col rounded-md border;
+    @apply border-app-border flex h-72 max-h-[50svh] min-h-0 flex-col overflow-hidden rounded-md border;
   }
   /* A banner sits on top: square the top corners so the two read as one. */
   .chat-pane__composer--attached {
@@ -185,7 +185,7 @@
 
   /* ── chat-pane: status banner docked above the composer ───────────── */
   .chat-pane__banner {
-    @apply border-app-border-accent bg-app-accent-faint mx-auto flex w-full max-w-3xl shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5 md:rounded-t-lg md:border-x;
+    @apply border-app-border-accent bg-app-accent-faint mx-auto flex w-full shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5 md:max-w-[80%] md:rounded-t-lg md:border-x;
   }
   .chat-pane__banner-text {
     @apply font-description text-app-bright flex min-w-0 items-center gap-1.5 truncate text-[12px] font-medium;
@@ -402,7 +402,7 @@
     @apply size-3 shrink-0;
   }
   .chat-pane__attachment-path {
-    @apply text-app-dim max-w-full truncate border-0 bg-transparent p-0 text-left hover:text-app-bright hover:underline;
+    @apply text-app-dim hover:text-app-bright max-w-full truncate border-0 bg-transparent p-0 text-left hover:underline;
   }
 
   /* ── chat-mention: `@` file autocomplete above the caret (portalled) ── */
@@ -443,7 +443,7 @@
 
   /* ── Selections sent here with "Ask AI", waiting on the next message ── */
   .chat-pane__references {
-    @apply m-0 mx-auto flex w-full max-w-3xl list-none flex-wrap gap-1 px-2 pt-1.5 pb-1;
+    @apply m-0 mx-auto flex w-full list-none flex-wrap gap-1 px-2 pt-1.5 pb-1 md:max-w-[80%];
   }
   .chat-pane__reference {
     @apply border-app-border-accent bg-app-accent-faint text-app-text flex max-w-80 items-center gap-1 rounded border py-0.5 pr-0.5 pl-1.5 font-mono text-[10px] pointer-coarse:text-[11px];
@@ -491,4 +491,70 @@
 /* Shows / hides the composer's formatting toolbar; lit while it shows. */
 .chat-pane__tools-toggle {
   @apply text-app-dim hover:text-app-bright data-active:text-app-accent shrink-0 rounded-full;
+}
+
+/* ── AI helpers: name suggestion, compact meter, summary divider ──────── */
+@keyframes chat-pane-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@layer components {
+  /* "Name this chat …?" — text first, then Rename and ×. */
+  .chat-pane__banner--title {
+    @apply justify-start;
+  }
+  .chat-pane__banner--title .chat-pane__banner-text {
+    @apply flex-1;
+  }
+  .chat-pane__banner-error {
+    @apply text-app-error truncate font-normal;
+  }
+
+  /* Token meter beside Send; becomes "Compact" when replies get heavy. */
+  .chat-pane__meter {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-accent focus-visible:ring-app-accent/30 disabled:hover:text-app-dim flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-transparent bg-transparent px-2 font-mono text-[10px] tabular-nums outline-none focus-visible:ring-2 disabled:cursor-default disabled:hover:bg-transparent pointer-coarse:h-9;
+  }
+  .chat-pane__meter--heavy {
+    @apply border-app-warn/40 text-app-warn bg-app-warn/10;
+  }
+  .chat-pane__meter-icon {
+    @apply size-3.5 shrink-0;
+  }
+  .chat-pane__meter-icon--busy {
+    @apply text-app-accent animate-[chat-pane-spin_1.6s_linear_infinite] motion-reduce:animate-none;
+  }
+  .chat-pane__meter-icon--error {
+    @apply text-app-error;
+  }
+  .chat-pane__meter-count {
+    @apply whitespace-nowrap;
+  }
+  .chat-pane__meter-action {
+    @apply font-description text-[11px] font-semibold;
+  }
+
+  /* Messages folded into the summary: still readable, visibly "past". */
+  .chat-pane__message--folded {
+    @apply opacity-55 transition-opacity duration-150 hover:opacity-100;
+  }
+  .chat-pane__memory {
+    @apply border-app-border-accent bg-app-accent-faint flex flex-col gap-1 rounded-lg border border-dashed px-3 py-1.5;
+  }
+  .chat-pane__memory-bar {
+    @apply flex min-w-0 flex-wrap items-center gap-2;
+  }
+  .chat-pane__memory-icon {
+    @apply text-app-accent size-3.5 shrink-0;
+  }
+  .chat-pane__memory-text {
+    @apply font-description text-app-text min-w-0 flex-1 text-[12px];
+  }
+  .chat-pane__memory-button {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-accent focus-visible:ring-app-accent/30 flex h-6 cursor-pointer items-center gap-1 rounded border-0 bg-transparent px-1.5 text-[11px] outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-9;
+  }
+  .chat-pane__memory-summary {
+    @apply border-app-border border-t pt-1.5;
+  }
 }

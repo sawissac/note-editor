@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconWand } from "@tabler/icons-react";
+import { IconAlertTriangle, IconSparkles, IconWand } from "@tabler/icons-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,14 @@ import {
   parseData,
   type ParseResult,
 } from "@/lib/data-formats";
+import { jsonShape } from "@/lib/fake-data";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import type {
   CodeEditorApi,
   EditorMarker,
 } from "@/features/editors/CodeEditor";
+import { FakeDataDialog } from "@/features/editors/FakeDataDialog";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import {
@@ -31,9 +33,18 @@ const PARSE_DELAY = 150;
  * JSON, YAML and TOML files: Monaco with the first parse error underlined
  * and a Format button. Source only — there is no preview mode.
  *
+ * Plain `.json` files also get "Mock data" in the file bar
+ * ({@link FakeDataDialog}): a JSON array of generated items replaces the
+ * text, as one undoable edit.
+ *
  * @param props.showStatus - Show the syntax-error badge in the file
  *   bar. Default `true`; API-key and `.prompt` files turn it off (Monaco
  *   still underlines JSON errors).
+ * @param props.mockData - Offer "Mock data" (JSON only). Default `false`;
+ *   config-like JSON (keys, prompts, keymaps) leaves it off.
+ *
+ * Test ids: `data-pane-source-input`, `data-pane-status-message`,
+ * `data-pane-format-button`, `data-pane-mock-data-button`.
  */
 export default function DataPane({
   id,
@@ -42,7 +53,8 @@ export default function DataPane({
   registerSave,
   kind,
   showStatus = true,
-}: PaneProps & { kind: DataKind; showStatus?: boolean }) {
+  mockData = false,
+}: PaneProps & { kind: DataKind; showStatus?: boolean; mockData?: boolean }) {
   const dispatch = useAppDispatch();
   const [text, setText] = React.useState(
     typeof content === "string" ? content : "",
@@ -59,6 +71,17 @@ export default function DataPane({
   const markers = React.useMemo<EditorMarker[] | undefined>(
     () => (kind !== "json" && !parsed.ok ? [{ ...parsed.problem }] : undefined),
     [kind, parsed],
+  );
+
+  const [mockOpen, setMockOpen] = React.useState(false);
+  const shape = React.useMemo(
+    () =>
+      mockOpen
+        ? jsonShape(text)
+        : { header: [], samples: {}, rows: 0, hasContent: false },
+    // Read once per opening, not on every keystroke behind the dialog.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mockOpen],
   );
 
   const bar = (
@@ -81,12 +104,39 @@ export default function DataPane({
         <IconWand className="size-3.5" />
         Format
       </Button>
+      {mockData && kind === "json" ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 text-xs"
+          title="Generate mock data: a JSON array of realistic sample items"
+          data-testid="data-pane-mock-data-button"
+          onClick={() => setMockOpen(true)}
+        >
+          <IconSparkles className="size-3.5" />
+          Mock data
+        </Button>
+      ) : null}
     </FileBarSlot>
   );
 
   return (
     <>
       {bar}
+      {mockData && kind === "json" ? (
+        <FakeDataDialog
+          open={mockOpen}
+          onOpenChange={setMockOpen}
+          fileId={id}
+          format="json"
+          header={shape.header}
+          samples={shape.samples}
+          rowCount={shape.rows}
+          hasContent={shape.hasContent}
+          // One undoable edit; the editor's change saves it.
+          onGenerate={(json) => apiRef.current?.replaceAll(json)}
+        />
+      ) : null}
       <LazyCodeEditor
         path={`${id}.${kind}`}
         language={LANGUAGE[kind]}

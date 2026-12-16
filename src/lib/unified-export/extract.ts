@@ -13,7 +13,12 @@ import {
   bookmarkRows,
   parseBookmarks,
 } from "@/lib/bookmark-doc";
-import { formatTime, parseCalendar, parseLocal } from "@/lib/calendar";
+import {
+  eventLabel,
+  formatTime,
+  parseCalendar,
+  parseLocal,
+} from "@/lib/calendar";
 import { maskApiKeys } from "@/lib/api-keys";
 import { maskEnv } from "@/lib/data-formats";
 import { comparisonPatch, parseDiffFile } from "@/lib/diff-doc";
@@ -161,6 +166,7 @@ export async function toBlocks(
     case "keymap":
     case "canvas":
     case "moodboard":
+    case "chart":
     case "color":
     case "theme":
     case "logger":
@@ -856,7 +862,7 @@ function calendarBlocks(text: string): Block[] {
       ? day(v.slice(0, 10))
       : `${day(v.slice(0, 10))} ${formatTime(parseLocal(v))}`;
   const rows = doc.events.map((e) => [
-    e.title || "New Event",
+    eventLabel(e),
     moment(e.start, e.allDay),
     moment(e.end, e.allDay),
     e.allDay ? "Yes" : "No",

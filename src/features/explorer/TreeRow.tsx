@@ -125,15 +125,13 @@ export function rowPadding(depth: number) {
  *   `src/styles/explorer.css`); a folder's middle still means "move inside".
  * - Resting a drag on a closed folder opens it, so a drop can reach deep
  *   folders without letting go first.
- * - A closed folder shows how many items it holds; a filter match has the
- *   matched characters of its name highlighted.
+ * - A filter match has the matched characters of its name highlighted.
  */
 export function TreeRow({
   node,
   depth,
   open,
   onSetOpen,
-  childCount,
   match,
   dropTargetId,
   onDropTarget,
@@ -149,8 +147,6 @@ export function TreeRow({
   open: boolean;
   /** Opens / closes this folder. */
   onSetOpen: (open: boolean) => void;
-  /** A folder's direct children. */
-  childCount: number;
   /** Name characters to highlight (a search match). */
   match?: number[];
   dropTargetId: string | null | undefined;
@@ -357,15 +353,6 @@ export function TreeRow({
                 />
               </span>
               <RowTags id={node.id} />
-              {isFolder && !open && childCount > 0 ? (
-                <span
-                  className="tree-row__count"
-                  data-testid={`tree-row-${node.id}-count`}
-                  aria-label={`${childCount} item${childCount === 1 ? "" : "s"}`}
-                >
-                  {childCount}
-                </span>
-              ) : null}
               <ButtonGroup
                 aria-label={`${node.name} actions`}
                 className="tree-row__actions"

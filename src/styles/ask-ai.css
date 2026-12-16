@@ -7,8 +7,18 @@
   .ask-ai {
     @apply bg-app-accent text-app-bg hover:bg-app-accent/90 focus-visible:ring-app-accent/30 font-title fixed z-50 flex h-7 cursor-pointer items-center gap-1 rounded-md border-0 px-2.5 text-[11px] font-semibold shadow-md outline-none focus-visible:ring-2 pointer-coarse:h-9 pointer-coarse:min-w-26 pointer-coarse:justify-center pointer-coarse:gap-1.5 pointer-coarse:px-3 pointer-coarse:text-[12px];
   }
+  /* Wraps the sparkle so it can spin in on its own. */
   .ask-ai__icon {
-    @apply size-3.5 pointer-coarse:size-4;
+    @apply flex size-3.5 shrink-0 pointer-coarse:size-4 [&_svg]:size-full;
+  }
+}
+
+@keyframes ask-ai-panel-glow {
+  from {
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-app-accent) 55%, transparent),
+      0 0 36px 4px color-mix(in oklab, var(--color-app-accent) 30%, transparent),
+      0 20px 25px -5px rgb(0 0 0 / 0.1);
   }
 }
 
@@ -19,14 +29,17 @@
  * streamed thread (answers use `chat-markdown`), actions, then the input. */
 
 @layer components {
+  /* Opens with an accent glow that fades into the plain shadow (the
+   * grow itself is motion, in AskAiPanel). */
   .ask-ai-panel {
-    @apply border-app-border bg-app-panel fixed z-50 flex flex-col overflow-hidden rounded-lg border shadow-xl;
+    @apply border-app-border bg-app-panel fixed z-50 flex animate-[ask-ai-panel-glow_900ms_cubic-bezier(0.2,0.8,0.2,1)_both] flex-col overflow-hidden rounded-lg border shadow-xl will-change-transform motion-reduce:animate-none;
   }
   .ask-ai-panel__header {
     @apply border-app-border flex shrink-0 items-center gap-1.5 border-b py-1 pr-1 pl-2.5;
   }
+  /* Wraps the sparkle so it can spin in on its own. */
   .ask-ai-panel__logo {
-    @apply text-app-accent size-3.5 shrink-0;
+    @apply text-app-accent flex size-3.5 shrink-0 [&_svg]:size-full;
   }
   .ask-ai-panel__title {
     @apply font-title text-app-bright shrink-0 text-[12px] font-semibold;
@@ -35,7 +48,7 @@
     @apply text-app-dim min-w-0 flex-1 truncate font-mono text-[10px];
   }
   .ask-ai-panel__icon-button {
-    @apply text-app-dim hover:bg-app-hover hover:text-app-bright flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 [&_svg]:size-3.5 pointer-coarse:size-9 pointer-coarse:[&_svg]:size-4;
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 pointer-coarse:size-9 [&_svg]:size-3.5 pointer-coarse:[&_svg]:size-4;
   }
 
   /* Holds the prompt chips (block `prompt-chips`). */
@@ -64,7 +77,7 @@
     @apply flex shrink-0 flex-wrap gap-1 px-2.5 pt-1 pointer-coarse:gap-1.5;
   }
   .ask-ai-panel__action {
-    @apply border-app-border bg-app-bg text-app-text hover:border-app-border-accent hover:text-app-accent font-description flex h-6 cursor-pointer items-center gap-1 rounded border px-2 text-[11px] [&_svg]:size-3.5 pointer-coarse:h-9 pointer-coarse:px-3 pointer-coarse:text-[12px];
+    @apply border-app-border bg-app-bg text-app-text hover:border-app-border-accent hover:text-app-accent font-description flex h-6 cursor-pointer items-center gap-1 rounded border px-2 text-[11px] pointer-coarse:h-9 pointer-coarse:px-3 pointer-coarse:text-[12px] [&_svg]:size-3.5;
   }
 
   .ask-ai-panel__form {
@@ -74,7 +87,7 @@
     @apply border-app-border-mid bg-app-bg text-app-bright placeholder:text-app-dim focus-visible:border-app-accent focus-visible:ring-app-accent/30 font-description field-sizing-content max-h-32 min-h-8 min-w-0 flex-1 resize-none rounded-md border px-2.5 py-1.5 text-[12px] leading-[1.45] outline-none focus-visible:ring-2 disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:py-2.5 pointer-coarse:text-[14px];
   }
   .ask-ai-panel__send {
-    @apply bg-app-accent text-app-bg hover:bg-app-accent/90 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 p-0 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-4 pointer-coarse:size-10;
+    @apply bg-app-accent text-app-bg hover:bg-app-accent/90 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 p-0 disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:size-10 [&_svg]:size-4;
   }
   .ask-ai-panel__send--stop {
     @apply bg-app-error hover:bg-app-error/90;

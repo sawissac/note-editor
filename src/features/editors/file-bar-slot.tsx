@@ -35,18 +35,27 @@ export function useInFileBar() {
  * instead of two stacked ones); anywhere else they render in place inside a
  * div with the original `className`. React context — tooltips, editor state —
  * flows through the portal unchanged.
+ *
+ * @param props.fit - Size to the children instead of sharing the bar's free
+ *   width. For a few extra controls next to another editor's own bar (two
+ *   slots side by side): without it each takes half, and a wide neighbour
+ *   overflows onto these.
  */
 export function FileBarSlot({
   className,
   children,
+  fit = false,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { fit?: boolean }) {
   const slot = React.useContext(FileBarSlotContext);
   if (slot) {
     return createPortal(
       <div
         data-slot="file-bar-slot-content"
-        className="flex min-w-0 flex-1 items-center justify-end gap-1.5"
+        className={cn(
+          "flex items-center justify-end gap-1.5",
+          fit ? "shrink-0" : "min-w-0 flex-1",
+        )}
       >
         {children}
       </div>,

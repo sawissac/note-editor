@@ -39,6 +39,7 @@ const LIB = {
   reactMarkdown: { name: "React Markdown", pkg: "react-markdown" },
   remarkGfm: { name: "remark-gfm", pkg: "remark-gfm" },
   d3: { name: "D3", pkg: "d3" },
+  faker: { name: "Faker", pkg: "@faker-js/faker" },
   imageCrop: { name: "React Image Crop", pkg: "react-image-crop" },
   pica: { name: "Pica", pkg: "pica" },
   utif: { name: "UTIF", pkg: "utif" },
@@ -66,7 +67,7 @@ const LIB = {
  */
 export const KIND_LIBRARIES: Record<FileKind, Library[]> = {
   markdown: [LIB.mdxeditor, LIB.katex],
-  csv: [LIB.glide, LIB.papaparse, LIB.monaco],
+  csv: [LIB.glide, LIB.papaparse, LIB.monaco, LIB.faker],
   pdf: [LIB.embedpdf],
   docx: [LIB.reactDocx],
   xlsx: [LIB.reactXlsx],
@@ -97,6 +98,7 @@ export const KIND_LIBRARIES: Record<FileKind, Library[]> = {
   chat: [LIB.reactMarkdown, LIB.remarkGfm, LIB.mdxeditor],
   canvas: [LIB.konva],
   moodboard: [LIB.dndKit, LIB.colorThief, LIB.pica, LIB.modernScreenshot],
+  chart: [LIB.d3, LIB.dndKit, LIB.papaparse],
   appinfo: [],
   appstate: [LIB.d3],
   keymap: [LIB.monaco],

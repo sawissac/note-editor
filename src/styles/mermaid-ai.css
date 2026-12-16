@@ -1,0 +1,262 @@
+@reference "../index.css";
+
+/* Mermaid pane AI — BEM blocks:
+ * - `mermaid-ai`: the bar docked under the preview (describe / change,
+ *   type picker, status while writing, Keep / Try again / Discard).
+ * - `mermaid-ai-stream`: the newest streamed lines over the preview.
+ * - `mermaid-stage`: the preview area the stream and draft badge float in.
+ * - `mermaid-error`: the parse error row with its "Fix with AI" button.
+ *
+ * Imported by MermaidAiBar.tsx (lazy Mermaid pane chunk). */
+
+@keyframes mermaid-ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mermaid-ai-progress {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+@keyframes mermaid-ai-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+@keyframes mermaid-ai-glow {
+  from {
+    box-shadow: 0 0 0 0
+      color-mix(in oklab, var(--color-app-accent) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px
+      color-mix(in oklab, var(--color-app-accent) 0%, transparent);
+  }
+}
+@keyframes mermaid-stage-frame {
+  from {
+    box-shadow:
+      inset 0 0 0 2px
+        color-mix(in oklab, var(--color-app-accent) 0%, transparent),
+      inset 0 0 60px
+        color-mix(in oklab, var(--color-app-accent) 35%, transparent);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 2px
+        color-mix(in oklab, var(--color-app-accent) 60%, transparent),
+      inset 0 0 0 color-mix(in oklab, var(--color-app-accent) 0%, transparent);
+  }
+}
+
+@layer components {
+  /* ── mermaid-ai ─────────────────────────────────────────────────────── */
+  .mermaid-ai {
+    @apply border-app-border bg-app-panel relative shrink-0 border-t;
+  }
+  /* One state of the bar (swapped with motion). */
+  .mermaid-ai__view {
+    @apply relative flex px-2.5 py-2;
+  }
+  .mermaid-ai__view--compose {
+    @apply flex-col gap-1.5;
+  }
+  .mermaid-ai__view--line {
+    @apply flex-row flex-wrap items-center gap-2;
+  }
+  /* A draft waits: an accent wash sweeps across once. */
+  .mermaid-ai__view--review {
+    @apply bg-app-accent-faint animate-[mermaid-ai-sweep_900ms_cubic-bezier(0.2,0.8,0.2,1)_both] bg-[linear-gradient(100deg,transparent_30%,color-mix(in_oklab,var(--color-app-accent)_16%,transparent)_50%,transparent_70%)] bg-size-[250%_100%] bg-no-repeat motion-reduce:animate-none;
+  }
+  .mermaid-ai__view--busy {
+    @apply overflow-hidden;
+  }
+  /* Indeterminate progress line along the bar's top edge. */
+  .mermaid-ai__progress {
+    @apply pointer-events-none absolute inset-x-0 top-0 h-0.5 animate-[mermaid-ai-progress_1.3s_ease-in-out_infinite] bg-[linear-gradient(90deg,transparent,var(--color-app-accent),transparent)] bg-size-[40%_100%] bg-no-repeat motion-reduce:animate-none;
+  }
+
+  .mermaid-ai__icon {
+    @apply text-app-accent flex size-4 shrink-0 [&_svg]:size-full;
+  }
+  .mermaid-ai__icon--spin {
+    @apply animate-[mermaid-ai-spin_1.6s_linear_infinite] motion-reduce:animate-none;
+  }
+  .mermaid-ai__icon--burst {
+    @apply drop-shadow-[0_0_6px_var(--color-app-accent)];
+  }
+  .mermaid-ai__icon--error {
+    @apply text-app-error;
+  }
+  .mermaid-ai__text {
+    @apply font-description text-app-text flex min-w-0 flex-1 items-baseline gap-1.5 truncate text-[12px];
+  }
+  .mermaid-ai__phase {
+    @apply inline-block;
+  }
+  .mermaid-ai__headline {
+    @apply text-app-bright inline-block font-semibold;
+  }
+  .mermaid-ai__meta {
+    @apply text-app-dim inline-block font-mono text-[11px] tabular-nums;
+  }
+  .mermaid-ai__count {
+    @apply inline-block rounded px-1 font-mono text-[11px] font-semibold tabular-nums;
+  }
+  .mermaid-ai__count--added {
+    @apply bg-app-success/12 text-app-success;
+  }
+  .mermaid-ai__count--removed {
+    @apply bg-app-error/10 text-app-error;
+  }
+  .mermaid-ai__warning {
+    @apply text-app-warn;
+  }
+  .mermaid-ai__error {
+    @apply text-app-error;
+  }
+  .mermaid-ai__action {
+    @apply border-app-border-mid bg-app-bg text-app-text hover:border-app-border-accent hover:text-app-accent focus-visible:ring-app-accent/30 font-description flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2.5 text-[12px] transition-colors duration-150 outline-none focus-visible:ring-2 pointer-coarse:h-10 pointer-coarse:px-3 [&_svg]:size-3.5;
+  }
+  .mermaid-ai__action--quiet {
+    @apply text-app-dim border-transparent bg-transparent;
+  }
+  .mermaid-ai__action--primary {
+    @apply bg-app-accent text-app-on-solid border-app-accent hover:bg-app-accent/90 hover:text-app-on-solid font-semibold;
+  }
+  /* Keep, ready to press: a soft ring pulses out a few times. */
+  .mermaid-ai__action--glow {
+    @apply animate-[mermaid-ai-glow_1.6s_ease-out_0.35s_3] motion-reduce:animate-none;
+  }
+
+  .mermaid-ai__notice {
+    @apply font-description text-app-success m-0 flex items-center gap-1 text-[11px];
+  }
+  .mermaid-ai__notice-icon {
+    @apply flex size-3.5 shrink-0 [&_svg]:size-full;
+  }
+
+  /* Chips row with the close button at its end. */
+  .mermaid-ai__top {
+    @apply flex min-w-0 items-center gap-1.5;
+  }
+  .mermaid-ai__focus {
+    @apply border-app-border-accent bg-app-accent-faint text-app-accent inline-flex shrink-0 items-center gap-1 rounded-full border py-0.5 pr-0.5 pl-2 text-[11px] font-medium;
+  }
+  .mermaid-ai__focus-clear {
+    @apply hover:bg-app-hover flex size-4 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-current pointer-coarse:size-8 [&_svg]:size-3;
+  }
+  .mermaid-ai__close {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent/30 ml-auto flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 outline-none focus-visible:ring-2 pointer-coarse:size-9 [&_svg]:size-3.5;
+  }
+  .mermaid-ai__chips {
+    @apply min-w-0 flex-1;
+  }
+  .mermaid-ai__chips-track {
+    @apply gap-1 pointer-coarse:gap-1.5;
+  }
+  .mermaid-ai__chip {
+    @apply border-app-border-mid bg-app-bg text-app-text hover:border-app-border-accent hover:text-app-accent font-description inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-9 pointer-coarse:px-3 pointer-coarse:text-[12px];
+  }
+  .mermaid-ai__chip-icon {
+    @apply text-app-accent size-3 shrink-0;
+  }
+
+  /* The input row: type chip, growing box, send. */
+  .mermaid-ai__form {
+    @apply border-app-border-mid bg-app-bg focus-within:border-app-accent focus-within:ring-app-accent/25 flex items-end gap-1 rounded-lg border p-1 transition-[border-color,box-shadow] duration-150 focus-within:ring-2;
+  }
+  .mermaid-ai__type {
+    @apply bg-app-accent-faint text-app-accent hover:bg-app-selected focus-visible:ring-app-accent/30 flex h-7 max-w-40 shrink-0 cursor-pointer items-center gap-1 overflow-hidden rounded-md border-0 px-2 text-[11px] font-semibold outline-none focus-visible:ring-2 pointer-coarse:h-9;
+  }
+  .mermaid-ai__type-label {
+    @apply min-w-0 truncate;
+  }
+  .mermaid-ai__type-auto {
+    @apply text-app-dim font-mono text-[9px] font-normal tracking-wide uppercase;
+  }
+  .mermaid-ai__type-icon {
+    @apply size-3 shrink-0;
+  }
+  .mermaid-ai__input {
+    @apply text-app-bright placeholder:text-app-dim font-description max-h-28 min-h-7 min-w-0 flex-1 resize-none border-0 bg-transparent px-1.5 py-1 text-[12px] leading-5 outline-none disabled:cursor-not-allowed pointer-coarse:text-[14px];
+  }
+  .mermaid-ai__send {
+    @apply bg-app-accent text-app-on-solid hover:bg-app-accent/90 focus-visible:ring-app-accent/30 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:size-9 [&_svg]:size-4;
+  }
+
+  .mermaid-ai__menu-item {
+    @apply text-[12px];
+  }
+  .mermaid-ai__menu-label {
+    @apply text-app-dim px-2 py-1 text-[10px] font-semibold tracking-wide uppercase;
+  }
+  .mermaid-ai__menu-hint {
+    @apply text-app-dim ml-auto pl-3 text-[11px];
+  }
+
+  /* ── mermaid-ai-stream ─────────────────────────────────────────────── */
+  .mermaid-ai-stream {
+    @apply border-app-border-accent bg-app-panel/95 pointer-events-none absolute top-3 left-3 z-10 flex max-w-[min(30rem,calc(100%-1.5rem))] flex-col gap-1 rounded-lg border px-3 py-2 shadow-lg;
+  }
+  .mermaid-ai-stream__head {
+    @apply text-app-accent flex items-center gap-1 text-[11px] font-semibold;
+  }
+  .mermaid-ai-stream__icon {
+    @apply size-3.5 shrink-0;
+  }
+  /* Older lines fade out at the top as new ones arrive. */
+  .mermaid-ai-stream__code {
+    @apply text-app-text m-0 max-h-48 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_2.5rem)] font-mono text-[11px] leading-[1.45] whitespace-pre;
+  }
+  .mermaid-ai-stream__error {
+    @apply text-app-warn m-0 truncate font-mono text-[10px];
+  }
+
+  /* ── mermaid-stage ─────────────────────────────────────────────────── */
+  .mermaid-stage {
+    @apply relative flex min-h-0 flex-1 flex-col;
+  }
+  /* A draft is on show: an accent frame says "not in the file yet". */
+  .mermaid-stage--draft {
+    @apply animate-[mermaid-stage-frame_700ms_cubic-bezier(0.2,0.8,0.2,1)_both] motion-reduce:animate-none;
+  }
+  /* The drawing, remounted when a draft arrives or is kept (motion). */
+  /* Holder the AI bar grows out of; clips while its height springs. */
+  .mermaid-pane__ai {
+    @apply shrink-0 overflow-hidden;
+  }
+
+  .mermaid-stage__view {
+    @apply flex min-h-0 flex-1 flex-col;
+  }
+  .mermaid-stage__badge {
+    @apply bg-app-accent text-app-on-solid pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-sm [&_svg]:size-3;
+  }
+
+  /* ── mermaid-error ─────────────────────────────────────────────────── */
+  .mermaid-error {
+    @apply border-app-border bg-app-panel flex shrink-0 items-start gap-2 border-t px-4 py-2;
+  }
+  .mermaid-error__message {
+    @apply text-app-error m-0 max-h-40 min-w-0 flex-1 overflow-auto font-mono text-[11px] whitespace-pre-wrap;
+  }
+  .mermaid-error__fix {
+    @apply border-app-border-accent bg-app-accent-faint text-app-accent hover:bg-app-selected focus-visible:ring-app-accent/30 flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2.5 text-[12px] font-semibold outline-none focus-visible:ring-2 pointer-coarse:h-10 [&_svg]:size-3.5;
+  }
+}
+
+/* ── × compacto ────────────────────────────────────────────────────────
+ * Unlayered: the dropdown surface carries `overflow-hidden` as a utility,
+ * which outranks `@layer components`. The type list is long: let it
+ * scroll within the room Radix measured above the chip. */
+.mermaid-ai__menu {
+  @apply max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto overscroll-contain;
+}

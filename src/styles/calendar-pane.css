@@ -8,7 +8,10 @@
  * Event colours and per-event geometry (top / height / column) are inline
  * styles set by the pane. On a touch screen the chips grow to finger size,
  * the selected event shows a resize grip, and a long-press never opens the
- * iOS callout — it lifts the event or creates one (see `trackPress`). */
+ * iOS callout — it lifts the event or creates one (see `trackPress`).
+ *
+ * An event may carry an emoji: it sits on the left of every chip and block,
+ * the title (and times) on its right. */
 
 @layer components {
   .calendar-pane {
@@ -33,20 +36,44 @@
     @apply text-app-dim hover:bg-app-hover hover:text-app-bright truncate rounded px-1 text-left text-[11px] pointer-coarse:min-h-6 pointer-coarse:text-xs;
   }
 
-  /* An event on a month day: a dot + title + start time, or a tinted bar
-   * for all-day events. Height matches `chipHeight()` in the pane. */
+  /* An event on a month day: a dot + emoji + title + start time, or a
+   * tinted bar for all-day events. Height matches `chipHeight()` in the pane. */
   .calendar-chip {
-    @apply flex h-[19px] w-full shrink-0 cursor-default items-center gap-1 truncate rounded px-1 text-left text-[11px] leading-none pointer-coarse:h-6 pointer-coarse:text-xs;
+    @apply flex h-[21px] w-full shrink-0 cursor-default items-center gap-1.5 truncate rounded-md px-1.5 text-left text-[11px] leading-none pointer-coarse:h-[26px] pointer-coarse:text-xs;
+  }
+  .calendar-chip__icon {
+    @apply shrink-0 text-xs leading-none pointer-coarse:text-sm;
   }
 
   /* ── Day / week ───────────────────────────────────────────────────── */
   .calendar-time-grid__allday-event {
-    @apply h-[19px] shrink-0 cursor-default truncate rounded border-l-[3px] px-1 text-left text-[11px] font-medium pointer-coarse:h-6 pointer-coarse:text-xs;
+    @apply flex h-[21px] shrink-0 cursor-default items-center gap-1.5 truncate rounded-md border-l-[3px] px-1.5 text-left text-[11px] font-medium pointer-coarse:h-[26px] pointer-coarse:text-xs;
+  }
+  .calendar-time-grid__allday-icon {
+    @apply shrink-0 text-xs leading-none pointer-coarse:text-sm;
   }
 
-  /* A timed event block. Position and colour are inline. */
+  /* A timed event block: emoji on the left, title / location / time on the
+   * right. Position and colour are inline. */
   .calendar-event {
-    @apply absolute z-10 overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-[11px] leading-tight;
+    @apply absolute z-10 flex items-start gap-1.5 overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-[11px] leading-snug;
+  }
+  /* Too short for stacked lines: one row, title then time. */
+  .calendar-event--compact {
+    @apply items-center py-0.5;
+  }
+  .calendar-event__icon {
+    @apply shrink-0 text-sm leading-[1.1];
+  }
+  .calendar-event__body {
+    @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  }
+  .calendar-event--compact .calendar-event__body {
+    @apply block;
+  }
+  /* The ghost that follows a drag (move, resize or create). */
+  .calendar-event--preview {
+    @apply pointer-events-none inset-x-0.5 z-30 shadow-md;
   }
   .calendar-event--selected {
     @apply z-20;
@@ -81,6 +108,22 @@
   }
 
   /* ── Event editor ─────────────────────────────────────────────────── */
+  /* Emoji button on the left, title on the right. */
+  .calendar-editor__title-row {
+    @apply flex items-center gap-2;
+  }
+  .calendar-editor__emoji {
+    @apply border-app-border hover:bg-app-hover focus-visible:ring-app-accent flex size-9 shrink-0 items-center justify-center rounded-lg border text-xl leading-none outline-none focus-visible:ring-2;
+  }
+  .calendar-editor__emoji--empty {
+    @apply text-app-dim hover:text-app-bright border-dashed;
+  }
+  .calendar-editor__emoji-loading {
+    @apply h-80 w-[17.5rem];
+  }
+  .calendar-editor__title {
+    @apply font-title text-app-bright placeholder:text-app-dim w-full min-w-0 bg-transparent text-base font-semibold outline-none;
+  }
   .calendar-editor__swatches {
     @apply flex items-center gap-1.5 pointer-coarse:gap-2;
   }

@@ -8,7 +8,7 @@
  * ```json
  * { "version": 1, "events": [
  *   { "id": "k3x9", "title": "Standup", "start": "2026-11-16T09:00",
- *     "end": "2026-11-16T09:15", "color": "blue" },
+ *     "end": "2026-11-16T09:15", "color": "blue", "emoji": "☕" },
  *   { "id": "p0q2", "title": "Offsite", "start": "2026-11-20",
  *     "end": "2026-11-21", "allDay": true, "color": "green" }
  * ] }
@@ -52,6 +52,8 @@ export interface CalendarEvent {
   end: string;
   allDay?: boolean;
   color: EventColor;
+  /** One emoji shown before the title (☕, 🎂…). */
+  emoji?: string;
   location?: string;
   notes?: string;
   /** Workspace files attached to this event. */
@@ -97,6 +99,7 @@ export function parseCalendar(text: string): CalendarDoc {
       color: EVENT_COLORS.includes(e.color as EventColor)
         ? (e.color as EventColor)
         : "blue",
+      emoji: cleanEmoji(e.emoji),
       location:
         typeof e.location === "string" && e.location ? e.location : undefined,
       notes: typeof e.notes === "string" && e.notes ? e.notes : undefined,
@@ -104,6 +107,22 @@ export function parseCalendar(text: string): CalendarDoc {
     });
   }
   return { version: 1, events: sortEvents(events) };
+}
+
+/** Longest emoji we keep: flags and ZWJ families run to ~11 code units. */
+const EMOJI_MAX = 16;
+
+/** A trimmed, short emoji string, or `undefined` for anything else. */
+export function cleanEmoji(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  const v = value.trim();
+  return v && v.length <= EMOJI_MAX ? v : undefined;
+}
+
+/** Title with its emoji in front, for exports that carry plain text. */
+export function eventLabel(e: CalendarEvent) {
+  const title = e.title || "New Event";
+  return e.emoji ? `${e.emoji} ${title}` : title;
 }
 
 export function serializeCalendar(doc: CalendarDoc) {
@@ -362,7 +381,7 @@ export function toIcs(doc: CalendarDoc, name: string) {
     } else {
       lines.push(`DTSTART:${compact(e.start)}00`, `DTEND:${compact(e.end)}00`);
     }
-    lines.push(`SUMMARY:${icsText(e.title || "New Event")}`);
+    lines.push(`SUMMARY:${icsText(eventLabel(e))}`);
     if (e.location) lines.push(`LOCATION:${icsText(e.location)}`);
     if (e.notes) lines.push(`DESCRIPTION:${icsText(e.notes)}`);
     lines.push("END:VEVENT");
@@ -437,7 +456,7 @@ export function toMermaidTimeline(doc: CalendarDoc) {
 
   sortEvents(doc.events).forEach((e, seq) => {
     const name = timelineText(
-      `${e.title || "New Event"}${e.location ? ` (${e.location})` : ""}`,
+      `${eventLabel(e)}${e.location ? ` (${e.location})` : ""}`,
     );
     const add = (day: Date, from: number, ...when: string[]) =>
       slices.push({

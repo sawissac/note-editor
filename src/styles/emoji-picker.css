@@ -1,0 +1,34 @@
+@reference "../index.css";
+
+/* EmojiPickerPanel (frimousse) — BEM block `emoji-picker`.
+ *
+ * frimousse renders unstyled parts; each gets a class here. The list sizes
+ * its rows itself, so only the viewport height is fixed. An emoji is marked
+ * `data-active` while hovered or reached by the arrow keys. */
+
+@layer components {
+  .emoji-picker {
+    @apply isolate flex h-80 w-[17.5rem] flex-col gap-2;
+  }
+  .emoji-picker__search {
+    @apply border-app-border bg-app-bg text-app-bright placeholder:text-app-dim focus-visible:border-app-border-accent h-8 w-full rounded-md border px-2.5 text-xs outline-none;
+  }
+  .emoji-picker__viewport {
+    @apply relative min-h-0 flex-1 overflow-y-auto outline-none;
+  }
+  .emoji-picker__message {
+    @apply text-app-dim absolute inset-0 flex items-center justify-center text-xs;
+  }
+  .emoji-picker__list {
+    @apply pb-1 select-none;
+  }
+  .emoji-picker__category {
+    @apply bg-app-panel text-app-dim px-1 pt-2 pb-1 text-[11px] font-medium;
+  }
+  .emoji-picker__row {
+    @apply scroll-my-1;
+  }
+  .emoji-picker__emoji {
+    @apply data-active:bg-app-hover flex size-8 items-center justify-center rounded-md text-lg leading-none;
+  }
+}

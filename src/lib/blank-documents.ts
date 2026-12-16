@@ -2,6 +2,7 @@ import { serializeBookmarks, starterBookmarks } from "@/lib/bookmark-doc";
 import { EMPTY_CALENDAR } from "@/lib/calendar";
 import { BLANK_DIFF } from "@/lib/diff-doc";
 import { BLANK_LINK } from "@/lib/link-doc";
+import { BLANK_CHART } from "@/lib/chart-doc";
 import { BLANK_LOGGER } from "@/lib/logger-doc";
 import { MATH_STARTER } from "@/lib/math-starter";
 import { serializeMoodboard, starterMoodboard } from "@/lib/moodboard-doc";
@@ -131,6 +132,8 @@ export async function blankContent(
       return serializeChat(emptyChat());
     case "moodboard":
       return serializeMoodboard(starterMoodboard());
+    case "chart":
+      return BLANK_CHART;
     case "keymap":
       return keymapStarter();
     case "image":

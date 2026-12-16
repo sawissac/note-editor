@@ -1,6 +1,7 @@
 import {
   IconWaveSine,
   IconBinaryTree,
+  IconChartBar,
   IconBookmarks,
   IconBraces,
   IconPresentation,
@@ -77,6 +78,7 @@ const KIND_ICON: Record<FileKind, Icon> = {
   chat: IconMessageChatbot,
   canvas: IconChalkboard,
   moodboard: IconLayoutCollage,
+  chart: IconChartBar,
   appinfo: IconInfoHexagon,
   appstate: IconBinaryTree,
   keymap: IconKeyboard,
@@ -124,6 +126,7 @@ const KIND_TONE: Record<FileKind, string> = {
   chat: "text-purple-600",
   canvas: "text-indigo-500",
   moodboard: "text-rose-700",
+  chart: "text-cyan-700",
   appinfo: "text-sky-700",
   appstate: "text-emerald-700",
   keymap: "text-slate-700",

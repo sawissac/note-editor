@@ -50,6 +50,7 @@ const GROUP_OF: Partial<Record<FileKind, Group>> = {
   pptx: "document",
   image: "image",
   moodboard: "image",
+  chart: "image",
   canvas: "image",
 };
 

@@ -278,6 +278,13 @@ export const KINDS = {
     exts: ["moodboard"],
     create: ["moodboard"],
   },
+  chart: {
+    label: "Chart",
+    summary: "Bar, line, histogram, scatter and pie charts from CSV files",
+    mime: "application/json",
+    exts: ["chart"],
+    create: ["chart"],
+  },
   image: {
     label: "Image",
     summary: "Crop, resize, adjust and convert images",

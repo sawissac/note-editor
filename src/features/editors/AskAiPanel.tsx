@@ -10,24 +10,26 @@ import {
   IconSparkles,
   IconX,
 } from "@tabler/icons-react";
+import { m, type Transition, type Variants } from "motion/react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
 import { ShimmerText } from "@/components/craft/shimmer-text";
-import { parseApiKeys } from "@/lib/api-keys";
 import { type AskAiRequest, answerBody } from "@/lib/ask-ai";
 import {
   type ChatMessage,
-  type ChatProvider,
   newMessageId,
   providerInfo,
 } from "@/lib/chat-doc";
 import { streamChat } from "@/lib/chat-providers";
 import { cn } from "@/lib/cn";
-import { extensionOf, kindOf } from "@/lib/file-types";
+import { kindOf } from "@/lib/file-types";
 import { storage } from "@/lib/storage";
+import { EASE_ACCELERATE, enter, pop, quick } from "@/lib/motion";
 import { askAiAboutSelection, createAtPath } from "@/store/actions";
-import { useAppDispatch, useAppSelector } from "@/store";
+import { askAiSystemPrompt } from "@/system-prompts";
+import { useAiKey } from "@/features/editors/use-ai-key";
+import { useAppDispatch } from "@/store";
 import { ChatMarkdown } from "@/features/editors/ChatMarkdown";
 import { PromptChips, PromptEditor } from "@/features/editors/PromptPicker";
 import {
@@ -48,50 +50,74 @@ const QUICK_ASKS = [
 
 const PANEL_WIDTH = 440;
 const GAP = 8;
-
-type AiKey = { provider: ChatProvider; key: string; name: string };
+/** Rough first height, to start the grow from about the button's size. */
+const START_HEIGHT = 220;
 
 /**
- * First usable API key in the workspace: Gemini key files before
- * OpenRouter ones, first entry of each. `undefined` while loading.
+ * Opening: the card grows out of the Ask AI button. Width springs out a
+ * touch quicker than height, so it lands with a small jelly wobble;
+ * opacity and blur take the plain ease so they never overshoot. Closing
+ * shrinks back towards the same point, accelerating.
  */
-function useAiKey(): AiKey | null | undefined {
-  const nodes = useAppSelector((s) => s.fs.nodes);
-  const files = React.useMemo(
-    () =>
-      Object.values(nodes)
-        .filter((n) => n.type === "file" && kindOf(n.name) === "apikeys")
-        .sort(
-          (a, b) =>
-            Number(extensionOf(a.name) !== "gemini") -
-            Number(extensionOf(b.name) !== "gemini"),
-        ),
-    [nodes],
-  );
-  const [found, setFound] = React.useState<AiKey | null | undefined>();
-  React.useEffect(() => {
-    let live = true;
-    void (async () => {
-      for (const file of files) {
-        const text = await storage.getContent(file.id).catch(() => null);
-        const entry = parseApiKeys(
-          typeof text === "string" ? text : "",
-        ).entries.find((e) => e.key.trim());
-        if (entry) {
-          const provider: ChatProvider =
-            extensionOf(file.name) === "openrouter" ? "openrouter" : "gemini";
-          if (live) setFound({ provider, key: entry.key, name: entry.name });
-          return;
-        }
-      }
-      if (live) setFound(null);
-    })();
-    return () => {
-      live = false;
-    };
-  }, [files]);
-  return found;
+const PANEL_IN: Transition = {
+  scaleX: { type: "spring", stiffness: 560, damping: 24, mass: 0.8 },
+  scaleY: { type: "spring", stiffness: 380, damping: 20, mass: 0.9 },
+  y: { type: "spring", stiffness: 460, damping: 26 },
+  opacity: { duration: 0.12 },
+  filter: enter,
+  // The content follows once the card has mostly opened.
+  delayChildren: 0.07,
+  staggerChildren: 0.045,
+};
+const PANEL_OUT: Transition = { duration: 0.16, ease: EASE_ACCELERATE };
+
+/** The card's own variants; its parts use {@link PART}. */
+function panelVariants(startScale: { x: number; y: number }): Variants {
+  return {
+    hidden: {
+      opacity: 0,
+      scaleX: startScale.x,
+      scaleY: startScale.y,
+      y: 0,
+      filter: "blur(6px)",
+    },
+    shown: {
+      opacity: 1,
+      scaleX: 1,
+      scaleY: 1,
+      y: 0,
+      filter: "blur(0px)",
+      transition: PANEL_IN,
+    },
+    gone: {
+      opacity: 0,
+      scaleX: 0.92,
+      scaleY: 0.86,
+      y: -4,
+      filter: "blur(4px)",
+      transition: PANEL_OUT,
+    },
+  };
 }
+
+/** Header, chips, form…: each rises out of a blur, one after another. */
+const PART: Variants = {
+  hidden: { opacity: 0, y: 8, filter: "blur(4px)" },
+  shown: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { ...pop, opacity: quick, filter: quick },
+  },
+  gone: { opacity: 0, transition: { duration: 0.08 } },
+};
+
+/** A new question bubble, an answer, the action row: a small pop up. */
+const POP_IN = {
+  initial: { opacity: 0, y: 8, scale: 0.94 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  transition: { ...pop, opacity: quick },
+} as const;
 
 /** The part of the page on screen: the layout viewport minus an on-screen
  *  keyboard (iOS shrinks only the visual viewport). */
@@ -178,6 +204,14 @@ function placement(
  * Markdown; follow-ups keep the thread. The answer can be copied, swapped
  * in for the selection (code editors), or carried on in a chat.
  *
+ * Opens by growing out of the Ask AI button (a jelly spring, an accent
+ * glow, then header / chips / form rising in turn); shrinks back on close
+ * (the caller wraps it in `AnimatePresence`).
+ *
+ * The system prompt is the shared rules plus the file type's own, from
+ * `src/system-prompts` (code only, never shown in the app); the typed
+ * question or picked `.prompt` text is the user message.
+ *
  * Uses the first key in the workspace's `.gemini` / `.openrouter` files
  * with that provider's default model. Each prompt of the workspace's
  * `.prompt` files is a chip that sends its text (replacing the built-in
@@ -244,6 +278,25 @@ export default function AskAiPanel({
     if (el) el.scrollTop = el.scrollHeight;
   }, [thread]);
 
+  // This file type's system prompt (`src/system-prompts`), loaded while the
+  // user types. A failed load surfaces as the first answer's error.
+  const systemPrompt = React.useMemo(() => {
+    const loading = (async () => {
+      // A diagram's type comes from its header line, which a selection
+      // usually leaves out: read the whole file for it.
+      const fileText =
+        kindOf(fileName) === "mermaid"
+          ? await storage
+              .getContent(fileId)
+              .then((v) => (typeof v === "string" ? v : request.context))
+              .catch(() => request.context)
+          : undefined;
+      return askAiSystemPrompt(fileName, request.where, fileText);
+    })();
+    loading.catch(() => undefined);
+    return loading;
+  }, [fileId, fileName, request.where, request.context]);
+
   const model = aiKey ? providerInfo(aiKey.provider).defaultModel : "";
   const last = thread.at(-1);
   const answer = last?.role === "assistant" && !last.error ? last.content : "";
@@ -288,10 +341,7 @@ export default function AskAiPanel({
         provider: aiKey.provider,
         apiKey: aiKey.key,
         model,
-        system:
-          `You help with the file "${fileName}" in a notes and documents app. ` +
-          "Answer briefly in Markdown. When asked to rewrite or fix the text, " +
-          "reply with only the new text (code in one fenced block).",
+        system: await systemPrompt,
         temperature: 0.4,
         messages: history,
         signal: controller.signal,
@@ -319,9 +369,26 @@ export default function AskAiPanel({
 
   const viewport = useViewport();
   const place = placement(request.anchor, paneRect, viewport);
+  // Grow from the button (the anchor's left edge, on the side facing it);
+  // with no anchor, from the toolbar's Ask AI at the pane's top right.
+  const anchor = request.anchor;
+  const origin = anchor
+    ? `${Math.min(Math.max(anchor.left - place.left, 0), place.width)}px ${
+        place.top === undefined ? "100%" : "0%"
+      }`
+    : "100% 0%";
+  // First frame about the button's size, so the card reads as the button
+  // stretching open (clamped: a tiny start makes the spring look jumpy).
+  // The start shape only matters on the first frame: fixed at mount.
+  const [variants] = React.useState(() =>
+    panelVariants({
+      x: Math.min(0.6, Math.max(0.18, (anchor?.width ?? 120) / place.width)),
+      y: Math.min(0.5, Math.max(0.12, 30 / START_HEIGHT)),
+    }),
+  );
 
   return createPortal(
-    <section
+    <m.section
       className="ask-ai-panel"
       style={{
         left: place.left,
@@ -329,13 +396,26 @@ export default function AskAiPanel({
         bottom: place.bottom,
         maxHeight: place.maxHeight,
         width: place.width,
+        transformOrigin: origin,
       }}
+      variants={variants}
+      initial="hidden"
+      animate="shown"
+      exit="gone"
       role="dialog"
       aria-label="Ask AI"
       data-testid="ask-ai-panel"
     >
-      <header className="ask-ai-panel__header">
-        <IconSparkles aria-hidden className="ask-ai-panel__logo" />
+      <m.header className="ask-ai-panel__header" variants={PART}>
+        <m.span
+          aria-hidden
+          className="ask-ai-panel__logo"
+          initial={{ rotate: -160, scale: 0 }}
+          animate={{ rotate: 0, scale: 1 }}
+          transition={{ ...pop, delay: 0.12 }}
+        >
+          <IconSparkles />
+        </m.span>
         <span className="ask-ai-panel__title">Ask AI</span>
         <span
           className="ask-ai-panel__context"
@@ -352,10 +432,10 @@ export default function AskAiPanel({
         >
           <IconX aria-hidden />
         </button>
-      </header>
+      </m.header>
 
       {aiKey === null ? (
-        <div className="ask-ai-panel__notice">
+        <m.div className="ask-ai-panel__notice" variants={PART}>
           <p className="ask-ai-panel__notice-text">
             Add an API key first: a <code>.gemini</code> or{" "}
             <code>.openrouter</code> file holding{" "}
@@ -372,30 +452,38 @@ export default function AskAiPanel({
           >
             Create keys.gemini
           </button>
-        </div>
+        </m.div>
       ) : (
         <>
           {thread.length ? (
             <div ref={answerRef} className="ask-ai-panel__thread">
-              {thread.map((m) =>
-                m.role === "user" ? (
-                  <p key={m.id} className="ask-ai-panel__question">
-                    {m.content}
-                  </p>
-                ) : m.error ? (
-                  <p key={m.id} className="ask-ai-panel__error">
-                    {m.content}
-                  </p>
-                ) : m.content ? (
-                  <ChatMarkdown key={m.id} text={m.content} />
+              {thread.map((msg) =>
+                msg.role === "user" ? (
+                  <m.p
+                    key={msg.id}
+                    className="ask-ai-panel__question"
+                    style={{ transformOrigin: "100% 100%" }}
+                    {...POP_IN}
+                  >
+                    {msg.content}
+                  </m.p>
+                ) : msg.error ? (
+                  <m.p key={msg.id} className="ask-ai-panel__error" {...POP_IN}>
+                    {msg.content}
+                  </m.p>
+                ) : msg.content ? (
+                  <m.div key={msg.id} {...POP_IN}>
+                    <ChatMarkdown text={msg.content} />
+                  </m.div>
                 ) : (
-                  <p
-                    key={m.id}
+                  <m.p
+                    key={msg.id}
                     className="ask-ai-panel__thinking"
                     role="status"
+                    {...POP_IN}
                   >
                     <ShimmerText>Thinking…</ShimmerText>
-                  </p>
+                  </m.p>
                 ),
               )}
             </div>
@@ -414,7 +502,7 @@ export default function AskAiPanel({
               />
             </div>
           ) : (
-            <div className="ask-ai-panel__quick">
+            <m.div className="ask-ai-panel__quick" variants={PART}>
               <PromptChips
                 prompts={promptLibrary.prompts}
                 defaults={QUICK_ASKS}
@@ -424,11 +512,11 @@ export default function AskAiPanel({
                 onEdit={setEditing}
                 onNew={() => setEditing(null)}
               />
-            </div>
+            </m.div>
           )}
 
           {answer && !busy ? (
-            <div className="ask-ai-panel__actions">
+            <m.div className="ask-ai-panel__actions" {...POP_IN}>
               <button
                 type="button"
                 className="ask-ai-panel__action"
@@ -477,10 +565,11 @@ export default function AskAiPanel({
                 <IconMessageForward aria-hidden />
                 Open in chat
               </button>
-            </div>
+            </m.div>
           ) : null}
 
-          <form
+          <m.form
+            variants={PART}
             className="ask-ai-panel__form"
             onSubmit={(e) => {
               e.preventDefault();
@@ -531,16 +620,16 @@ export default function AskAiPanel({
                 <IconArrowUp aria-hidden />
               </button>
             )}
-          </form>
+          </m.form>
           {aiKey ? (
-            <p className="ask-ai-panel__meta">
+            <m.p className="ask-ai-panel__meta" variants={PART}>
               {providerInfo(aiKey.provider).label} · {model} · key “{aiKey.name}
               ”
-            </p>
+            </m.p>
           ) : null}
         </>
       )}
-    </section>,
+    </m.section>,
     document.body,
   );
 }

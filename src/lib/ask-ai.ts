@@ -40,3 +40,22 @@ export function answerBody(answer: string) {
   const m = answer.trim().match(/^```[^\n]*\n([\s\S]*?)\n?```$/);
   return m ? m[1] : answer.trim();
 }
+
+/**
+ * Window event that opens a Mermaid pane's own AI bar instead of the Ask AI
+ * card: the file bar's AI button and the selection's "Ask AI" send it for
+ * `.mermaid` files, so a diagram has one AI, under its preview.
+ */
+export const MERMAID_AI_EVENT = "app:mermaid-ai";
+
+/** `detail` of {@link MERMAID_AI_EVENT}. */
+export type MermaidAiOpen = {
+  /** The pane's file. */
+  fileId: string;
+  /** Selected lines to aim the next change at, when sent from a selection. */
+  selection?: { text: string; where: string };
+};
+
+export function openMermaidAi(detail: MermaidAiOpen) {
+  window.dispatchEvent(new CustomEvent(MERMAID_AI_EVENT, { detail }));
+}

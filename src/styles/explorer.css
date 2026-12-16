@@ -138,9 +138,6 @@
   .tree-row__tags-more {
     @apply text-app-dim font-mono text-[9.5px] tabular-nums;
   }
-  .tree-row__count {
-    @apply text-app-dim shrink-0 px-1 font-mono text-[10px] tabular-nums group-hover:hidden group-data-selected:hidden pointer-coarse:hidden;
-  }
 }
 
 /* Explorer search bar — BEM block `explorer-search` (ExplorerSearch.tsx).

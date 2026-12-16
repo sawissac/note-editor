@@ -49,6 +49,25 @@ function CodeBlock({ children }: { children?: React.ReactNode }) {
   );
 }
 
+/** Mermaid (and its renderer) load only when a reply holds a diagram. */
+const ChatMermaid = React.lazy(() => import("@/features/editors/ChatMermaid"));
+
+/** A fenced block: a drawn diagram for ```mermaid, else code with Copy. */
+function Pre({ children }: { children?: React.ReactNode }) {
+  const lang = React.isValidElement<{ className?: string }>(children)
+    ? children.props.className
+    : undefined;
+  if (lang && /\blanguage-(mermaid|mmd)\b/.test(lang)) {
+    const code = textOf(children).replace(/\n$/, "");
+    return (
+      <React.Suspense fallback={<CodeBlock>{children}</CodeBlock>}>
+        <ChatMermaid code={code} />
+      </React.Suspense>
+    );
+  }
+  return <CodeBlock>{children}</CodeBlock>;
+}
+
 /** Every tag mapped to a BEM element of `chat-markdown`. */
 const COMPONENTS: Components = {
   p: ({ children }) => <p className="chat-markdown__paragraph">{children}</p>,
@@ -81,7 +100,7 @@ const COMPONENTS: Components = {
   code: ({ children, className }) => (
     <code className={cn("chat-markdown__code", className)}>{children}</code>
   ),
-  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+  pre: ({ children }) => <Pre>{children}</Pre>,
   table: ({ children }) => (
     <div className="chat-markdown__table-frame">
       <table className="chat-markdown__table">{children}</table>

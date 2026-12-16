@@ -1,0 +1,205 @@
+@reference "../index.css";
+/* ChartPane (`.chart` files) — BEM blocks `chart-pane` (palette + board),
+ * `chart-card` (one chart) and `chart-view` (the d3 drawing). */
+@layer components {
+  /* ── pane: palette on the left, board on the right ────────────── */
+  .chart-pane {
+    @apply bg-app-bg flex h-full min-h-0 max-md:flex-col;
+  }
+  .chart-pane__palette {
+    @apply border-app-border bg-app-sidebar flex w-60 shrink-0 flex-col gap-1.5 overflow-y-auto border-r p-3 max-md:w-full max-md:flex-row max-md:items-stretch max-md:overflow-x-auto max-md:border-r-0 max-md:border-b;
+  }
+  .chart-pane__label {
+    @apply font-title text-app-dim m-0 px-1 pb-1 text-[10px] font-semibold tracking-[0.1em] uppercase max-md:hidden;
+  }
+  .chart-pane__help {
+    @apply font-description text-app-dim m-0 mt-2 px-1 text-[11px] leading-snug max-md:hidden;
+  }
+  .chart-pane__icon {
+    @apply size-4 shrink-0;
+  }
+
+  /* A chart type: icon, name and what it is for. Grab to drag. */
+  .chart-pane__tool {
+    @apply border-app-border bg-app-bg text-app-text hover:border-app-border-accent hover:text-app-bright focus-visible:border-app-accent focus-visible:ring-app-accent/30 flex w-full cursor-grab touch-none items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors duration-150 outline-none select-none focus-visible:ring-2 active:cursor-grabbing motion-reduce:transition-none max-md:w-auto max-md:shrink-0;
+  }
+  .chart-pane__tool--dragging {
+    @apply opacity-40;
+  }
+  .chart-pane__tool-icon {
+    @apply bg-app-accent-faint text-app-accent flex size-8 shrink-0 items-center justify-center rounded-md;
+  }
+  .chart-pane__tool-text {
+    @apply flex min-w-0 flex-col gap-0.5;
+  }
+  .chart-pane__tool-name {
+    @apply font-description text-app-bright text-[12px] font-semibold;
+  }
+  .chart-pane__tool-hint {
+    @apply font-description text-app-dim text-[11px] leading-snug max-md:hidden;
+  }
+
+  /* The board: a two-column grid, one column when narrow. */
+  .chart-pane__board {
+    @apply min-h-0 min-w-0 flex-1 overflow-auto p-4 outline-2 -outline-offset-8 outline-transparent transition-[outline-color] duration-150 motion-reduce:transition-none;
+  }
+  .chart-pane__board--over {
+    @apply outline-app-accent outline-dashed;
+  }
+  .chart-pane__board--empty {
+    @apply flex items-center justify-center;
+  }
+  .chart-pane__grid {
+    @apply grid grid-cols-1 items-start gap-4 lg:grid-cols-2;
+  }
+  .chart-pane__slot {
+    @apply min-w-0;
+  }
+  .chart-pane__slot--wide {
+    @apply lg:col-span-2;
+  }
+  .chart-pane__empty {
+    @apply border-app-border-mid text-app-dim flex w-full max-w-md flex-col items-center gap-1 rounded-xl border-2 border-dashed px-6 py-12 text-center;
+  }
+  .chart-pane__empty-icon {
+    @apply text-app-accent mb-1 size-6;
+  }
+  .chart-pane__empty-title {
+    @apply font-title text-app-bright m-0 text-[14px] font-semibold;
+  }
+  .chart-pane__empty-text {
+    @apply font-description m-0 text-[12px];
+  }
+  .chart-pane__ghost {
+    @apply border-app-border-accent bg-app-panel font-description text-app-bright flex cursor-grabbing items-center gap-2 rounded-md border px-3 py-2 text-[12px] font-semibold shadow-lg;
+  }
+
+  /* ── chart-card ───────────────────────────────────────────────── */
+  .chart-card {
+    @apply border-app-border bg-app-panel relative flex flex-col rounded-lg border transition-opacity duration-150 motion-reduce:transition-none;
+  }
+  .chart-card--dragging {
+    @apply opacity-40;
+  }
+  /* A palette chart would land here: an accent bar on the leading edge. */
+  .chart-card--drop-before {
+    @apply border-app-accent shadow-[-4px_0_0_0_var(--app-accent)];
+  }
+  .chart-card__head {
+    @apply flex items-center gap-1 px-2 pt-2;
+  }
+  .chart-card__grip {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 active:cursor-grabbing pointer-coarse:size-9;
+  }
+  .chart-card__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .chart-card__type-icon {
+    @apply text-app-accent size-4 shrink-0;
+  }
+  .chart-card__title {
+    @apply font-title text-app-bright placeholder:text-app-text focus-visible:bg-app-hover h-7 min-w-0 flex-1 rounded-md border-0 bg-transparent px-1.5 text-[13px] font-semibold outline-none;
+  }
+
+  .chart-card__settings {
+    @apply border-app-border mx-3 mt-2 flex flex-wrap items-end gap-2 border-b pb-3;
+  }
+  .chart-card__field {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .chart-card__field-label {
+    @apply font-description text-app-dim text-[10px] font-semibold tracking-wide uppercase;
+  }
+  .chart-card__column {
+    @apply min-w-0 truncate;
+  }
+  .chart-card__column-kind {
+    @apply text-app-dim ml-auto pl-2 font-mono text-[10px];
+  }
+
+  .chart-card__body {
+    @apply flex min-h-0 flex-col px-3 pt-2 pb-3;
+  }
+  .chart-card__message {
+    @apply font-description text-app-dim m-0 flex min-h-40 items-center justify-center gap-1.5 px-4 text-center text-[12px];
+  }
+  .chart-card__note {
+    @apply font-description text-app-dim m-0 pt-1 text-[11px];
+  }
+
+  /* ── chart-view: the SVG d3 draws ─────────────────────────────── */
+  .chart-view {
+    @apply relative h-65 w-full;
+  }
+  .chart-view__svg {
+    @apply block overflow-visible;
+  }
+  /* Dense scatter dots, drawn under the SVG axes; sized and placed by d3. */
+  .chart-view__canvas {
+    @apply pointer-events-none absolute;
+  }
+  .chart-view__axis {
+    @apply text-app-dim;
+  }
+  .chart-view__tick {
+    @apply font-description fill-current text-[11px];
+  }
+  .chart-view__axis-title {
+    @apply font-description fill-app-dim text-[11px];
+  }
+  .chart-view__grid {
+    @apply stroke-app-border;
+  }
+  .chart-view__baseline {
+    @apply stroke-app-border-mid;
+  }
+  .chart-view__mark {
+    @apply hover:opacity-80;
+  }
+  .chart-view__line {
+    @apply fill-none [stroke-width:2px] [stroke-linecap:round] [stroke-linejoin:round];
+  }
+  /* 2px surface ring: overlapping dots stay countable. */
+  .chart-view__dot {
+    @apply stroke-app-panel [stroke-width:2px];
+  }
+  .chart-view__crosshair {
+    @apply stroke-app-border-mid [stroke-dasharray:3_3];
+  }
+  .chart-view__slice {
+    @apply stroke-app-panel [stroke-width:2px] hover:opacity-85;
+  }
+  .chart-view__legend-text {
+    @apply font-description fill-app-text text-[11px];
+  }
+  .chart-view__tooltip {
+    @apply border-app-border bg-app-bg font-description pointer-events-none absolute z-10 flex flex-col rounded-md border px-2 py-1 text-[11px] whitespace-nowrap opacity-0 shadow-md transition-opacity duration-100 motion-reduce:transition-none;
+  }
+  .chart-view__tooltip--shown {
+    @apply opacity-100;
+  }
+  .chart-view__tooltip-label {
+    @apply text-app-dim;
+  }
+  .chart-view__tooltip-value {
+    @apply text-app-bright font-semibold tabular-nums;
+  }
+}
+
+/* Unlayered so they outrank the Button's and SelectTrigger's own width and
+ * colour utilities. */
+.chart-card__tool {
+  @apply text-app-dim hover:text-app-bright shrink-0;
+}
+.chart-card__tool--on {
+  @apply bg-app-accent-faint text-app-accent;
+}
+.chart-card__tool--danger {
+  @apply hover:text-app-error;
+}
+.chart-card__select {
+  @apply w-36 text-[12px];
+}
+.chart-card__select--wide {
+  @apply w-52;
+}

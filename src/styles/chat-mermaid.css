@@ -1,0 +1,32 @@
+@reference "../index.css";
+
+/* ChatMermaid — BEM block `chat-mermaid`: a ```mermaid block in a chat
+ * reply or Ask AI answer, drawn as the diagram with a small toolbar
+ * (Diagram / Code, Copy, Save). Imported by ChatMermaid.tsx (lazy). */
+
+@layer components {
+  .chat-mermaid {
+    @apply border-app-border bg-app-panel m-0 flex flex-col overflow-hidden rounded-md border;
+  }
+  .chat-mermaid__bar {
+    @apply border-app-border flex items-center gap-1 border-b py-1 pr-1 pl-2.5;
+  }
+  .chat-mermaid__label {
+    @apply text-app-dim mr-auto flex items-center gap-1 font-mono text-[10px] tracking-wide uppercase;
+  }
+  .chat-mermaid__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .chat-mermaid__button {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-accent focus-visible:ring-app-accent/30 flex h-6 cursor-pointer items-center gap-1 rounded border-0 bg-transparent px-1.5 text-[11px] outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-9 pointer-coarse:px-2.5;
+  }
+  .chat-mermaid__canvas {
+    @apply bg-app-bg flex max-h-[28rem] justify-center overflow-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full;
+  }
+  .chat-mermaid__code {
+    @apply text-app-text m-0 max-h-[28rem] overflow-auto p-3 font-mono text-[12px] leading-[1.5];
+  }
+  .chat-mermaid__error {
+    @apply border-app-border text-app-warn truncate border-t px-2.5 py-1 font-mono text-[10px];
+  }
+}

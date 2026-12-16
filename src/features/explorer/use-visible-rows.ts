@@ -17,8 +17,6 @@ export type TreeRow =
        * state: it is the way to a match and opens by itself while filtering.
        */
       filterOpen: boolean;
-      /** Direct children, for a folder's item count. */
-      childCount: number;
       /** Name characters to highlight; set on a filter match. */
       match?: number[];
     }
@@ -78,7 +76,6 @@ export function useVisibleRows(
           depth,
           open,
           filterOpen,
-          childCount: isFolder ? (childrenMap.get(node.id)?.length ?? 0) : 0,
           match: filtered ? filter?.matches.get(node.id) : undefined,
         });
         if (open) {

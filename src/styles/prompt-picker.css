@@ -84,8 +84,10 @@
   }
 
   /* ── prompt-editor ─────────────────────────────────────────────────── */
+  /* Hosts give it a fixed height: the text box gives up room first, and the
+   * form scrolls only if even that is not enough. */
   .prompt-editor {
-    @apply flex h-full min-h-0 flex-col gap-2 p-3;
+    @apply flex h-full min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain p-3;
   }
   .prompt-editor__head {
     @apply flex min-w-0 items-center gap-1.5;
@@ -103,7 +105,20 @@
     @apply border-app-border-mid bg-app-bg text-app-bright placeholder:text-app-dim hover:border-app-border-accent focus-visible:border-app-accent focus-visible:ring-app-accent/30 h-8 w-full min-w-0 shrink-0 rounded-md border px-2 text-[12px] transition-colors duration-150 outline-none focus-visible:ring-2 pointer-coarse:h-10 pointer-coarse:text-[14px];
   }
   .prompt-editor__text {
-    @apply border-app-border-mid bg-app-bg text-app-bright placeholder:text-app-dim hover:border-app-border-accent focus-visible:border-app-accent focus-visible:ring-app-accent/30 min-h-32 w-full min-w-0 flex-1 resize-none rounded-md border px-2 py-1.5 text-[12px] leading-relaxed transition-colors duration-150 outline-none focus-visible:ring-2 pointer-coarse:text-[14px];
+    @apply border-app-border-mid bg-app-bg text-app-bright placeholder:text-app-dim hover:border-app-border-accent focus-visible:border-app-accent focus-visible:ring-app-accent/30 min-h-20 w-full min-w-0 flex-1 resize-none rounded-md border px-2 py-1.5 text-[12px] leading-relaxed transition-colors duration-150 outline-none focus-visible:ring-2 pointer-coarse:text-[14px];
+  }
+  /* AI row under the text: Improve / Write it, size, Undo. */
+  .prompt-editor__ai {
+    @apply flex min-w-0 shrink-0 items-center gap-1.5;
+  }
+  .prompt-editor__ai-button {
+    @apply border-app-border-accent bg-app-accent-faint text-app-accent hover:bg-app-selected focus-visible:ring-app-accent/30 flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 text-[11px] font-semibold outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-9 pointer-coarse:px-3;
+  }
+  .prompt-editor__ai-button--quiet {
+    @apply text-app-dim hover:text-app-accent border-transparent bg-transparent font-normal;
+  }
+  .prompt-editor__ai-size {
+    @apply text-app-dim min-w-0 truncate font-mono text-[10px] tabular-nums;
   }
   .prompt-editor__error {
     @apply font-description text-app-error m-0 text-[11px] leading-snug;

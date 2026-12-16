@@ -53,6 +53,8 @@ const CanvasPane = React.lazy(() => import("@/features/editors/CanvasPane"));
 const MoodboardPane = React.lazy(
   () => import("@/features/editors/MoodboardPane"),
 );
+// d3 loads with `.chart`; each chart's CSV is read on demand.
+const ChartPane = React.lazy(() => import("@/features/editors/ChartPane"));
 const ImagePane = React.lazy(() => import("@/features/editors/ImagePane"));
 // The clip editor (dnd kit, react-dropzone) loads with `.audio`; the recorder
 // (wavesurfer.js) and Mediabunny load on first use.
@@ -93,7 +95,9 @@ const PANES = {
   mermaid: moded(MermaidPane),
   calendar: plain(CalendarPane),
   kanban: plain(KanbanPane),
-  json: ({ mode: _mode, ...props }) => <DataPane {...props} kind="json" />,
+  json: ({ mode: _mode, ...props }) => (
+    <DataPane {...props} kind="json" mockData />
+  ),
   yaml: ({ mode: _mode, ...props }) => <DataPane {...props} kind="yaml" />,
   toml: ({ mode: _mode, ...props }) => <DataPane {...props} kind="toml" />,
   sql: plain(SqlPane),
@@ -125,6 +129,7 @@ const PANES = {
   chat: plain(ChatPane),
   canvas: plain(CanvasPane),
   moodboard: plain(MoodboardPane),
+  chart: plain(ChartPane),
   appinfo: plain(AppInfoPane),
   appstate: plain(AppStatePane),
   image: plain(ImagePane),

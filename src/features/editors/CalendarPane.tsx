@@ -6,6 +6,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconFileImport,
+  IconMoodPlus,
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react";
@@ -21,6 +22,7 @@ import {
   Popover,
   PopoverAnchor,
   PopoverContent,
+  PopoverTrigger,
 } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -67,6 +69,10 @@ import {
   useSaveHandler,
 } from "@/features/editors/pane-context";
 import { useDebouncedSave } from "@/features/editors/use-file-content";
+
+const EmojiPickerPanel = React.lazy(
+  () => import("@/features/editors/EmojiPickerPanel"),
+);
 
 type View = "day" | "week" | "month" | "year";
 const VIEWS: Array<{ id: View; label: string; key: string }> = [
@@ -817,8 +823,8 @@ function DayNumber({
 
 /* ───────────────────────────── Month ───────────────────────────── */
 
-/** Row pitch of a month / all-day chip (19px, 24px on touch) plus a 1px gap. */
-const chipHeight = (coarse: boolean) => (coarse ? 25 : 20);
+/** Row pitch of a month / all-day chip (21px, 26px on touch) plus a 2px gap. */
+const chipHeight = (coarse: boolean) => (coarse ? 28 : 23);
 
 function MonthView({
   cursor,
@@ -861,7 +867,7 @@ function MonthView({
   // Room for chips under the 28px date line; the last slot becomes "+N more".
   const capacity = Math.max(
     1,
-    Math.floor((rowHeight - 30) / chipHeight(coarse)),
+    Math.floor((rowHeight - 28) / chipHeight(coarse)),
   );
 
   const startDrag = (pe: React.PointerEvent, event: CalendarEvent) => {
@@ -998,7 +1004,7 @@ function MonthView({
                   <DayNumber day={day} today={sameDay(day, now)} />
                 </button>
               </div>
-              <div className="flex min-h-0 flex-col gap-px">
+              <div className="flex min-h-0 flex-col gap-0.5">
                 <AnimatePresence initial={false}>
                   {shown.map((event) => (
                     <MonthChip
@@ -1071,13 +1077,21 @@ function MonthChip({
       }
     >
       {event.allDay ? (
-        <span className="truncate font-medium">{title}</span>
+        <>
+          {event.emoji ? (
+            <span className="calendar-chip__icon">{event.emoji}</span>
+          ) : null}
+          <span className="truncate font-medium">{title}</span>
+        </>
       ) : (
         <>
           <span
             className="size-1.5 shrink-0 rounded-full"
             style={{ background: selected ? "#fff" : hex }}
           />
+          {event.emoji ? (
+            <span className="calendar-chip__icon">{event.emoji}</span>
+          ) : null}
           <span
             className={cn(
               "truncate font-medium",
@@ -1365,7 +1379,7 @@ function TimeGridView({
           {columns.map(({ day, allDay }) => (
             <div
               key={dateKey(day)}
-              className="border-app-border flex flex-col gap-px border-l p-0.5"
+              className="border-app-border flex flex-col gap-0.5 border-l p-0.5"
               style={{
                 minHeight: Math.min(allDayRows, 4) * chipHeight(coarse) + 6,
               }}
@@ -1384,7 +1398,12 @@ function TimeGridView({
                     onEventOpen(event.id, e.currentTarget);
                   }}
                 >
-                  {event.title || "New Event"}
+                  {event.emoji ? (
+                    <span className="calendar-time-grid__allday-icon">
+                      {event.emoji}
+                    </span>
+                  ) : null}
+                  <span className="truncate">{event.title || "New Event"}</span>
                 </button>
               ))}
             </div>
@@ -1544,6 +1563,8 @@ function DragPreview({ drag }: { drag: GridDrag }) {
   let bottom: number;
   let color: EventColor = "blue";
   let title = "New Event";
+  let emoji: string | undefined;
+  if (drag.kind !== "create") emoji = drag.event.emoji;
   if (drag.kind === "move") {
     const length =
       (parseLocal(drag.event.end).getTime() -
@@ -1567,17 +1588,20 @@ function DragPreview({ drag }: { drag: GridDrag }) {
   const base = new Date(2000, 0, 1);
   return (
     <div
-      className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-[11px] leading-tight shadow-md"
+      className="calendar-event calendar-event--preview"
       style={{
         ...eventStyle(color, true),
         top: (top / 60) * HOUR_PX,
         height: ((bottom - top) / 60) * HOUR_PX - 1,
       }}
     >
-      <div className="truncate font-semibold">{title}</div>
-      <div className="tabular-nums opacity-90">
-        {formatTime(addMinutes(base, top))} –{" "}
-        {formatTime(addMinutes(base, bottom))}
+      {emoji ? <span className="calendar-event__icon">{emoji}</span> : null}
+      <div className="calendar-event__body">
+        <div className="truncate font-semibold">{title}</div>
+        <div className="tabular-nums opacity-90">
+          {formatTime(addMinutes(base, top))} –{" "}
+          {formatTime(addMinutes(base, bottom))}
+        </div>
       </div>
     </div>
   );
@@ -1615,7 +1639,7 @@ const TimedEvent = React.memo(function TimedEvent({
   // edge is part of the block (hold to move).
   const grip = coarse && selected;
   const height = ((bottom - top) / 60) * HOUR_PX;
-  const compact = height < 34;
+  const compact = height < 40;
   const start = parseLocal(event.start);
   return (
     <div
@@ -1627,6 +1651,7 @@ const TimedEvent = React.memo(function TimedEvent({
       onDoubleClick={(e) => e.stopPropagation()}
       className={cn(
         "calendar-event",
+        compact && "calendar-event--compact",
         selected && "calendar-event--selected",
         faded && "calendar-event--faded",
       )}
@@ -1638,13 +1663,16 @@ const TimedEvent = React.memo(function TimedEvent({
         width: `calc(${100 / columns}% - 4px)`,
       }}
     >
+      {event.emoji ? (
+        <span className="calendar-event__icon">{event.emoji}</span>
+      ) : null}
       {compact ? (
-        <div className="truncate">
+        <div className="calendar-event__body truncate">
           <span className="font-semibold">{event.title || "New Event"}</span>{" "}
           <span className="opacity-80">{formatTime(start)}</span>
         </div>
       ) : (
-        <>
+        <div className="calendar-event__body">
           <div className="line-clamp-2 font-semibold">
             {event.title || "New Event"}
           </div>
@@ -1652,7 +1680,7 @@ const TimedEvent = React.memo(function TimedEvent({
             <div className="truncate opacity-80">{event.location}</div>
           ) : null}
           <div className="tabular-nums opacity-80">{formatTime(start)}</div>
-        </>
+        </div>
       )}
       <div
         className={cn(
@@ -1829,17 +1857,23 @@ function EventEditor({
         onKeyDown={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col gap-2.5">
-          <input
-            ref={titleRef}
-            className="font-title text-app-bright placeholder:text-app-dim w-full bg-transparent text-base font-semibold outline-none"
-            placeholder="New Event"
-            value={event.title}
-            data-testid="calendar-event-editor-title-input"
-            onChange={(e) => onChange({ title: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") onClose();
-            }}
-          />
+          <div className="calendar-editor__title-row">
+            <EmojiButton
+              emoji={event.emoji}
+              onChange={(emoji) => onChange({ emoji })}
+            />
+            <input
+              ref={titleRef}
+              className="calendar-editor__title"
+              placeholder="New Event"
+              value={event.title}
+              data-testid="calendar-event-editor-title-input"
+              onChange={(e) => onChange({ title: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") onClose();
+              }}
+            />
+          </div>
           <Input
             icon={MapPin}
             placeholder="Add Location"
@@ -1992,6 +2026,67 @@ function EventEditor({
             </Button>
           </div>
         </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** The event's emoji (or a smiley-plus placeholder); opens the emoji picker. */
+function EmojiButton({
+  emoji,
+  onChange,
+}: {
+  emoji: string | undefined;
+  onChange: (emoji: string | undefined) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            "calendar-editor__emoji",
+            !emoji && "calendar-editor__emoji--empty",
+          )}
+          aria-label={emoji ? `Icon ${emoji}, change` : "Add icon"}
+          title={emoji ? "Change icon" : "Add icon"}
+          data-testid="calendar-event-editor-emoji-button"
+        >
+          {emoji ?? <IconMoodPlus className="size-4" />}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="bottom"
+        align="start"
+        className="w-auto p-2"
+        data-testid="calendar-event-editor-emoji-picker"
+      >
+        <React.Suspense
+          fallback={<div className="calendar-editor__emoji-loading" />}
+        >
+          <EmojiPickerPanel
+            testIdPrefix="calendar-event-editor"
+            onPick={(next) => {
+              onChange(next);
+              setOpen(false);
+            }}
+          />
+        </React.Suspense>
+        {emoji ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-1 h-7 w-full text-xs"
+            data-testid="calendar-event-editor-emoji-remove-button"
+            onClick={() => {
+              onChange(undefined);
+              setOpen(false);
+            }}
+          >
+            Remove icon
+          </Button>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

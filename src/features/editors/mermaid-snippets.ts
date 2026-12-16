@@ -254,7 +254,7 @@ const DIAGRAMS: MermaidSnippet[] = [
   ]),
   diagram("packet", "Packet diagram", [
     "packet",
-    '  title "${1:TCP Packet}"',
+    "  title ${1:TCP Packet}",
     '  0-15: "${2:Source Port}"',
     '  16-31: "${3:Destination Port}"',
     '  32-63: "${4:Sequence Number}"',

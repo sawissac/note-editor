@@ -448,6 +448,24 @@ export function commitRename(rawName: string): AppThunk<boolean> {
   };
 }
 
+/**
+ * Renames `id` straight away (no inline editor), with the same checks as
+ * the explorer. Returns the problem, or null once renamed.
+ */
+export function renameNode(id: string, rawName: string): AppThunk<string | null> {
+  return (dispatch, getState) => {
+    const { nodes } = getState().fs;
+    const node = nodes[id];
+    if (!node) return "The file is gone.";
+    const name = rawName.trim();
+    if (name === node.name) return null;
+    const problem = validateName(nodes, node.parentId, name, node.type, id);
+    if (problem) return problem;
+    dispatch(fsActions.nodeRenamed({ id, name }));
+    return null;
+  };
+}
+
 export function deleteNode(id: string): AppThunk {
   return deleteNodes([id]);
 }
@@ -1365,7 +1383,7 @@ Everything you write here is saved in this browser (IndexedDB), automatically.
 | Type | Opens in |
 | --- | --- |
 | \`.md\` | Markdown editor |
-| \`.csv\` | Table viewer + raw editor |
+| \`.csv\` | Table viewer + raw editor; **Fake data** fills it with generated rows (names, emails, numbers, dates, your own lists…) |
 | \`.pdf\` | PDF editor / viewer |
 | \`.docx\` | Word editor |
 | \`.xlsx\` | Excel editor / viewer |
@@ -1388,6 +1406,7 @@ Everything you write here is saved in this browser (IndexedDB), automatically.
 | \`.pptx\` | Slide editor — text, shapes, pictures and colours; present, or export to .pptx / PDF |
 | \`.canvas\` | Whiteboard — pen, shapes, arrows, text and pictures on an endless board; export as PNG |
 | \`.moodboard\` | Moodboard — pictures, colour swatches, words, quotes and links on a wall you arrange by dragging; pull a palette, export as PNG |
+| \`.chart\` | Charts — drag bar, line, histogram, scatter and pie charts onto a board; each reads a workspace \`.csv\` with the X and Y columns you pick |
 | \`.chat\` | Chat with Gemini or OpenRouter, using a key from a \`.gemini\` / \`.openrouter\` file |
 
 Create any of these from the explorer — type a name and pick the type — or use **Import** to bring in files you already have. Open \`app.info\` to switch off types you never use.

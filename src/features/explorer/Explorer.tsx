@@ -755,7 +755,6 @@ export function Explorer() {
                     depth={row.depth}
                     open={row.open}
                     onSetOpen={(open) => setRowOpen(row, open)}
-                    childCount={row.childCount}
                     match={row.match}
                     dropTargetId={dropTarget}
                     onDropTarget={setDropTarget}

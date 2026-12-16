@@ -1,11 +1,21 @@
 import "@/styles/prompt-picker.css";
 
-import { IconPencil, IconPlus, IconScript } from "@tabler/icons-react";
+import {
+  IconArrowBackUp,
+  IconPencil,
+  IconPlayerStopFilled,
+  IconPlus,
+  IconScript,
+  IconSparkles,
+} from "@tabler/icons-react";
 import * as React from "react";
 
 import { ScrollRow } from "@/components/scroll-row";
 import { Button } from "@/components/ui/button";
+import { estimateTokens, formatTokens, runAi } from "@/lib/ai-run";
 import { cn } from "@/lib/cn";
+import { promptWriterPrompt } from "@/system-prompts";
+import { useAiKey } from "@/features/editors/use-ai-key";
 import type { PromptChoice, PromptDraft } from "@/features/editors/use-prompts";
 
 type Ref = { fileId: string; name: string };
@@ -252,13 +262,21 @@ export function PromptChips({
  * Form to write a system prompt: name and text, saved into its `.prompt`
  * file. Editing an existing prompt also offers Delete.
  *
+ * The AI button under the text: "Improve" rewrites the prompt clearer and
+ * usually shorter (streaming into the box, with the size before → after and
+ * Undo); with an empty text but a name it reads "Write it" and drafts one
+ * from the name. Nothing is saved until Save. Uses the workspace's first
+ * key (`useAiKey`); hidden when there is none.
+ *
  * Styles: BEM block `prompt-editor` (`src/styles/prompt-picker.css`).
  *
  * @param props.prompt - The prompt being edited; `null` for a new one.
  * @param props.onSave - Writes the draft; rejects with a message to show.
  * @param props.onDelete - Removes the edited prompt.
  * @param props.onDone - Leave the form (after saving, deleting or Cancel).
- * @param props.testIdPrefix - Prefix for the form's test ids.
+ * @param props.testIdPrefix - Prefix for the form's test ids. AI ids:
+ *   `<prefix>-prompt-ai-button`, `-prompt-ai-undo-button`,
+ *   `-prompt-ai-stop-button`, `-prompt-ai-message`.
  */
 export function PromptEditor({
   prompt,
@@ -277,6 +295,42 @@ export function PromptEditor({
   const [text, setText] = React.useState(prompt?.text ?? "");
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const aiKey = useAiKey();
+  /** The text before the AI rewrote it, for Undo and the size change. */
+  const [before, setBefore] = React.useState<string | null>(null);
+  const [writing, setWriting] = React.useState(false);
+  const aiAbort = React.useRef<AbortController | null>(null);
+  React.useEffect(() => () => aiAbort.current?.abort(), []);
+
+  const improve = async () => {
+    if (!aiKey || writing || (!text.trim() && !name.trim())) return;
+    const original = text;
+    const controller = new AbortController();
+    aiAbort.current = controller;
+    setWriting(true);
+    setError(null);
+    setBefore(original);
+    try {
+      const result = await runAi({
+        key: aiKey,
+        system: await promptWriterPrompt(),
+        turns: original.trim()
+          ? `Improve this prompt.\nName: ${name.trim() || "(none)"}\n<prompt>\n${original.trim()}\n</prompt>`
+          : `Write a prompt for: ${name.trim()}`,
+        signal: controller.signal,
+        onText: (t) => setText(t.trimStart()),
+      });
+      setText(result.trim());
+    } catch (e) {
+      setText(original);
+      setBefore(null);
+      if (!controller.signal.aborted)
+        setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setWriting(false);
+      aiAbort.current = null;
+    }
+  };
 
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -333,8 +387,12 @@ export function PromptEditor({
         aria-label="System prompt"
         placeholder="How the assistant should behave…"
         value={text}
+        readOnly={writing}
         data-testid={`${testIdPrefix}-prompt-text-input`}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          if (before !== null && !writing) setBefore(null);
+        }}
         onKeyDown={(e) => {
           // ⌘/Ctrl+Enter saves from the text box.
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -343,6 +401,65 @@ export function PromptEditor({
           }
         }}
       />
+      {aiKey ? (
+        <div className="prompt-editor__ai">
+          {writing ? (
+            <button
+              type="button"
+              className="prompt-editor__ai-button"
+              data-testid={`${testIdPrefix}-prompt-ai-stop-button`}
+              onClick={() => aiAbort.current?.abort()}
+            >
+              <IconPlayerStopFilled
+                aria-hidden
+                className="prompt-editor__icon"
+              />
+              Stop
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="prompt-editor__ai-button"
+              disabled={busy || (!text.trim() && !name.trim())}
+              title={
+                text.trim()
+                  ? "Rewrite it clearer and shorter"
+                  : "Draft a prompt from its name"
+              }
+              data-testid={`${testIdPrefix}-prompt-ai-button`}
+              onClick={() => void improve()}
+            >
+              <IconSparkles aria-hidden className="prompt-editor__icon" />
+              {text.trim() ? "Improve" : "Write it"}
+            </button>
+          )}
+          <span
+            className="prompt-editor__ai-size"
+            title="About how many tokens this prompt adds to every message"
+            data-testid={`${testIdPrefix}-prompt-ai-message`}
+          >
+            {before !== null && before.trim() && !writing
+              ? `~${formatTokens(estimateTokens(before))} → ~${formatTokens(estimateTokens(text))} tokens`
+              : text.trim()
+                ? `~${formatTokens(estimateTokens(text))} tokens`
+                : null}
+          </span>
+          {before !== null && !writing ? (
+            <button
+              type="button"
+              className="prompt-editor__ai-button prompt-editor__ai-button--quiet"
+              data-testid={`${testIdPrefix}-prompt-ai-undo-button`}
+              onClick={() => {
+                setText(before);
+                setBefore(null);
+              }}
+            >
+              <IconArrowBackUp aria-hidden className="prompt-editor__icon" />
+              Undo
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {error ? (
         <p
           role="alert"
@@ -380,7 +497,7 @@ export function PromptEditor({
         <Button
           type="submit"
           size="xs"
-          disabled={busy || !name.trim()}
+          disabled={busy || writing || !name.trim()}
           data-testid={`${testIdPrefix}-prompt-save-button`}
         >
           Save

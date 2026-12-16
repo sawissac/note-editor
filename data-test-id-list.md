@@ -11,9 +11,41 @@
 - `mermaid-pane-preview-content` — MermaidPane / rendered diagram root
 - `mermaid-pane-empty-message` — MermaidPane / empty-source message
 - `mermaid-pane-error-message` — MermaidPane / syntax error message
+- `mermaid-pane-fix-button` — MermaidPane / "Fix with AI" on the syntax error
+- `mermaid-pane-draft-message` — MermaidPane / "AI draft — not in the file yet" badge over the preview
+
+## MermaidAiBar
+- `mermaid-ai-bar-request-input` — MermaidAiBar / describe a diagram or a change
+- `mermaid-ai-bar-type-trigger` — MermaidAiBar / diagram type picker trigger
+- `mermaid-ai-bar-type-auto-item` — MermaidAiBar / type menu "Auto"
+- `mermaid-ai-bar-type-<id>-item` — MermaidAiBar / type menu row per diagram type (`<id>` from `MERMAID_TYPES`)
+- `mermaid-ai-bar-send-button` — MermaidAiBar / send
+- `mermaid-ai-bar-chips` — MermaidAiBar / chip row (ScrollRow; arrows `-scroll-left|right-button`)
+- `mermaid-ai-bar-example-<n>-button` — MermaidAiBar / example chip (empty file), fills the box
+- `mermaid-ai-bar-change-<n>-button` — MermaidAiBar / quick-change chip (Tidy up, Group parts…), sends at once
+- `mermaid-ai-bar-status-message` — MermaidAiBar / status while writing / draft summary
+- `mermaid-ai-bar-stop-button` — MermaidAiBar / stop the running request
+- `mermaid-ai-bar-keep-button` — MermaidAiBar / keep the draft
+- `mermaid-ai-bar-retry-button` — MermaidAiBar / try again (draft or failure)
+- `mermaid-ai-bar-discard-button` — MermaidAiBar / discard the draft
+- `mermaid-ai-bar-dismiss-button` — MermaidAiBar / dismiss a failure
+- `mermaid-ai-bar-error-message` — MermaidAiBar / request failure text
+- `mermaid-ai-bar-kept-message` — MermaidAiBar / "Kept in the file" note
+- `mermaid-ai-bar-create-key-button` — MermaidAiBar / no key: create keys.gemini
+- `mermaid-ai-bar-close-button` — MermaidAiBar / hide the bar
+- `mermaid-ai-bar-focus-message` — MermaidAiBar / "Change {where}" chip when a selection aims the request
+- `mermaid-ai-bar-focus-clear-button` — MermaidAiBar / drop the selection aim
+- `mermaid-ai-stream-content` — MermaidAiStream / streamed lines over the preview
+
+## ChatMermaid
+- `chat-mermaid-view-button` — ChatMermaid / Diagram ↔ Code toggle
+- `chat-mermaid-copy-button` — ChatMermaid / copy the Mermaid code
+- `chat-mermaid-save-button` — ChatMermaid / save as a .mermaid file
+- `chat-mermaid-error-message` — ChatMermaid / "Not drawn yet" parse note
 
 ## CsvPane
 - `csv-raw-editor` — CsvPane / Monaco raw CSV editor root
+- `csv-pane-fake-data-button` — CsvPane / file-bar "Mock data" button (opens FakeDataDialog)
 - `csv-viewer-empty-message` — CsvViewer / empty table state
 - `csv-viewer-empty-upload-button` — CsvViewer / empty state "Upload CSV" button
 
@@ -131,6 +163,12 @@
 ## EventEditor (CalendarPane)
 - `calendar-event-editor` — EventEditor / popover content
 - `calendar-event-editor-title-input` — EventEditor / title
+- `calendar-event-editor-emoji-button` — EventEditor / icon (emoji) button left of the title
+- `calendar-event-editor-emoji-picker` — EventEditor / emoji picker popover
+- `calendar-event-editor-emoji-search-input` — EmojiPickerPanel / search
+- `calendar-event-editor-emoji-list` — EmojiPickerPanel / emoji grid
+- `calendar-event-editor-emoji-<label>-button` — EmojiPickerPanel / one emoji (label kebab-cased, e.g. `grinning-face`)
+- `calendar-event-editor-emoji-remove-button` — EventEditor / remove icon
 - `calendar-event-editor-location-input` — EventEditor / location
 - `calendar-event-editor-summary-message` — EventEditor / time summary line
 - `calendar-event-editor-allday-input` — EventEditor / all-day checkbox
@@ -149,6 +187,7 @@
 ## DataPane (.json / .yaml / .toml)
 - `data-pane-status-message` — DataPane / first parse error (file bar; absent when the file parses)
 - `data-pane-format-button` — DataPane / Format (JSON, YAML, TOML)
+- `data-pane-mock-data-button` — DataPane / file-bar "Mock data" button, plain `.json` only (opens FakeDataDialog in JSON mode)
 - `data-pane-source-input` — DataPane / Monaco source editor root
 
 ## SqlPane
@@ -316,7 +355,6 @@
 ## Explorer filter / content results
 - `explorer-no-matches-message` — Explorer / the name or type filter left no row
 - `explorer-no-matches-clear-button` — Explorer / clear that filter
-- `tree-row-<id>-count` — TreeRow / item count on a closed folder
 - `explorer-results-list` — ContentResults / list of matches inside files
 - `explorer-results-summary-message` — ContentResults / "N matches in M files"
 - `explorer-results-busy-message` — ContentResults / "Searching…" before the first hit
@@ -509,6 +547,13 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `timer-dock-notice-<notice-id>-dismiss-button` / `-open-button` — TimerDock / notice actions
 
 ## ChatPane
+- `chat-pane-compact-button` — ChatPane / token meter beside Send; folds older messages ("Compact")
+- `chat-pane-memory-message` — ChatPane / "Earlier messages are summarized" divider
+- `chat-pane-memory-toggle-button` — ChatPane / view / hide the summary
+- `chat-pane-memory-undo-button` — ChatPane / undo the compact
+- `chat-pane-title-message` — ChatPane / "Name this chat …?" banner
+- `chat-pane-title-rename-button` — ChatPane / rename to the suggested name
+- `chat-pane-title-dismiss-button` — ChatPane / keep the current name
 - `chat-pane` — ChatPane / root
 - `chat-setup-trigger` / `chat-setup-content` — ChatSetup / file-bar button (provider · key · model) and its popover
 - `chat-setup-provider-<gemini|openrouter>-item` — ChatSetup / provider radio
@@ -516,6 +561,7 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `chat-setup-model-search-input` / `chat-setup-model-list` / `chat-setup-model-custom-item` — ChatSetup / model combobox
 - `<prefix>-prompt-none-item` / `<prefix>-prompt-<fileId>-<name>-item` / `<prefix>-prompt-<fileId>-<name>-edit-button` / `<prefix>-prompt-new-button` — PromptList / system prompt radio list (prefix `chat-setup`)
 - `<prefix>-prompt-editor` / `<prefix>-prompt-name-input` / `<prefix>-prompt-text-input` / `<prefix>-prompt-save-button` / `<prefix>-prompt-cancel-button` / `<prefix>-prompt-delete-button` / `<prefix>-prompt-error-message` — PromptEditor / write a prompt into its `.prompt` file
+- `<prefix>-prompt-ai-button` / `<prefix>-prompt-ai-stop-button` / `<prefix>-prompt-ai-undo-button` / `<prefix>-prompt-ai-message` — PromptEditor / AI "Improve" / "Write it", stop, undo, and the token size note
 - `<prefix>-quick-<slug>-button` / `<prefix>-prompt-<fileId>-<name>-button` / `<prefix>-prompt-<fileId>-<name>-edit-button` / `<prefix>-prompt-new-button` — PromptChips / built-in quick question (only while no `.prompt` entries exist), workspace prompt chip (sends the prompt), its edit pencil, and "+" for a new one (prefix `ask-ai-panel`, `chat-pane`)
 - `chat-setup-temperature-input` — ChatSetup / temperature
 - `chat-pane-clear-button` — ChatPane / file-bar clear action
@@ -1348,3 +1394,52 @@ Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspa
 - `welcome-formats-grid` — WelcomeFormats / file-kind card list
 - `welcome-formats-item-<kind>` — WelcomeFormats / file-kind card
 - `welcome-formats-empty-message` — WelcomeFormats / "No file kinds match" state
+
+## FakeDataDialog (CsvPane "Fake data")
+- `fake-data-dialog` — FakeDataDialog / dialog root
+- `fake-data-dialog-column-list` — FakeDataDialog / list of columns
+- `fake-data-dialog-column-<id>-row` — FakeDataDialog / one column row
+- `fake-data-dialog-column-<id>-name-input` — FakeDataDialog / column name
+- `fake-data-dialog-column-<id>-kind-select` — FakeDataDialog / kind of value (Faker generator)
+- `fake-data-dialog-column-<id>-remove-button` — FakeDataDialog / remove column
+- `fake-data-dialog-column-<id>-min-input` — FakeDataDialog / range "From"
+- `fake-data-dialog-column-<id>-max-input` — FakeDataDialog / range "To"
+- `fake-data-dialog-column-<id>-decimals-input` — FakeDataDialog / decimal places
+- `fake-data-dialog-column-<id>-from-input` — FakeDataDialog / date "From" / sequence "Starts"
+- `fake-data-dialog-column-<id>-to-input` — FakeDataDialog / date "To"
+- `fake-data-dialog-column-<id>-time-from-input` — FakeDataDialog / random time "From"
+- `fake-data-dialog-column-<id>-time-to-input` — FakeDataDialog / random time "To"
+- `fake-data-dialog-column-<id>-seconds-input` — FakeDataDialog / random time "Seconds" checkbox
+- `fake-data-dialog-column-<id>-values-input` — FakeDataDialog / "Pick from a list" values
+- `fake-data-dialog-add-column-button` — FakeDataDialog / add a column
+- `fake-data-dialog-rows-input` — FakeDataDialog / number of rows
+- `fake-data-dialog-rows-<n>-button` — FakeDataDialog / row-count preset (10, 100, 1000)
+- `fake-data-dialog-preview-list` — FakeDataDialog / preview (CSV: table; JSON: the first items as code)
+- `fake-data-dialog-problem-message` — FakeDataDialog / why Generate is disabled, or a generation error
+- `fake-data-dialog-replace-message` — FakeDataDialog / "Replaces the N rows / items" warning
+- `fake-data-dialog-generate-button` — FakeDataDialog / Generate
+
+## ChartPane (.chart)
+- `chart-pane` — ChartPane / root
+- `chart-pane-count-message` — ChartPane / file-bar chart count
+- `chart-pane-palette-<type>-button` — ChartPane / palette chart type (bar, line, histogram, scatter, pie); drag or click
+- `chart-pane-board` — ChartPane / board drop area
+- `chart-pane-empty-message` — ChartPane / empty-board drop hint
+
+## ChartCard (.chart)
+- `chart-card-<chartId>` — ChartCard / card root
+- `chart-card-<chartId>-drag-button` — ChartCard / drag handle
+- `chart-card-<chartId>-title-input` — ChartCard / title
+- `chart-card-<chartId>-settings-button` — ChartCard / show / hide settings
+- `chart-card-<chartId>-wide-button` — ChartCard / full-width toggle
+- `chart-card-<chartId>-remove-button` — ChartCard / remove chart
+- `chart-card-<chartId>-type-select` — ChartCard / chart type
+- `chart-card-<chartId>-source-select` — ChartCard / CSV file
+- `chart-card-<chartId>-x-select` — ChartCard / X column
+- `chart-card-<chartId>-agg-select` — ChartCard / measure (count, count unique, sum, average, min, max)
+- `chart-card-<chartId>-y-select` — ChartCard / Y column
+- `chart-card-<chartId>-message` — ChartCard / setup hint or error in place of the chart
+- `chart-card-<chartId>-note-message` — ChartCard / note under the chart (rows left out, slices folded)
+
+## ChartView
+- `chart-view` — ChartView / d3 drawing box

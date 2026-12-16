@@ -83,7 +83,7 @@ import { uiActions } from "@/store/ui-slice";
 import { FileBarSlotProvider } from "@/features/editors/file-bar-slot";
 import { ScrollRow } from "@/components/scroll-row";
 import { AskAiSelection } from "@/features/editors/AskAiSelection";
-import type { AskAiRequest } from "@/lib/ask-ai";
+import { type AskAiRequest, openMermaidAi } from "@/lib/ask-ai";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import { PaneSkeleton } from "@/features/editors/PaneSkeleton";
 import { renderPane } from "@/features/editors/pane-registry";
@@ -685,7 +685,14 @@ function FilePane({
           dispatch(tabsActions.modeSet({ id, mode: next }));
         }}
         onDownload={download}
-        onAskAi={kind === "chat" ? undefined : () => void askAboutFile()}
+        onAskAi={
+          kind === "chat"
+            ? undefined
+            : kind === "mermaid"
+              ? // Diagrams use their own AI bar under the preview.
+                () => openMermaidAi({ fileId: id })
+              : () => void askAboutFile()
+        }
         askAiError={askAiError}
         slotRef={setBarSlot}
         onToggleOrientation={
@@ -737,20 +744,39 @@ function FilePane({
           {/* Chats take references themselves; every other editor can send
               selected text to one. */}
           {kind === "chat" ? null : (
-            <AskAiSelection containerRef={bodyRef} onAsk={setAskAi} />
+            <AskAiSelection
+              containerRef={bodyRef}
+              onAsk={
+                kind === "mermaid"
+                  ? (request) =>
+                      openMermaidAi({
+                        fileId: id,
+                        selection: {
+                          text: request.context,
+                          where: request.where,
+                        },
+                      })
+                  : setAskAi
+              }
+            />
           )}
-          {askAi ? (
-            <React.Suspense fallback={null}>
-              <AskAiPanel
+          {/* Kept mounted while it closes, so the card can shrink away. */}
+          <AnimatePresence>
+            {askAi ? (
+              <React.Suspense
                 key={askAi.context.length + askAi.where}
-                fileId={id}
-                fileName={name}
-                request={askAi}
-                paneRect={bodyRef.current?.getBoundingClientRect()}
-                onClose={() => setAskAi(null)}
-              />
-            </React.Suspense>
-          ) : null}
+                fallback={null}
+              >
+                <AskAiPanel
+                  fileId={id}
+                  fileName={name}
+                  request={askAi}
+                  paneRect={bodyRef.current?.getBoundingClientRect()}
+                  onClose={() => setAskAi(null)}
+                />
+              </React.Suspense>
+            ) : null}
+          </AnimatePresence>
         </div>
       </div>
     </m.section>

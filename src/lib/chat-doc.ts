@@ -45,6 +45,21 @@ export type ChatKeyRef = {
 /** An entry of a `.prompt` file, by file id and entry name. */
 export type ChatPromptRef = ChatKeyRef;
 
+/**
+ * Older messages folded into a summary ("Compact"): replies after it send
+ * the summary instead of every message up to `through`, so long chats stay
+ * cheap. The messages stay in the file and on screen.
+ */
+export type ChatMemory = {
+  /** The summary the model gets in place of the folded messages. */
+  text: string;
+  /** Id of the last message folded in. */
+  through: string;
+  /** About how many tokens the folded messages cost on every reply. */
+  foldedTokens: number;
+  at: number;
+};
+
 export type ChatDoc = {
   version: 1;
   provider: ChatProvider;
@@ -54,6 +69,8 @@ export type ChatDoc = {
   promptRef: ChatPromptRef | null;
   temperature: number;
   messages: ChatMessage[];
+  /** Summary of older messages; absent when nothing is folded. */
+  memory?: ChatMemory;
 };
 
 export const PROVIDERS: {
@@ -157,7 +174,42 @@ export function parseChat(text: string): ChatDoc {
         ? Math.min(2, Math.max(0, obj.temperature))
         : base.temperature,
     messages,
+    ...memoryOf(obj.memory, messages),
   };
+}
+
+/** A stored summary, kept only while the message it ends at still exists. */
+function memoryOf(
+  value: unknown,
+  messages: ChatMessage[],
+): { memory?: ChatMemory } {
+  if (!value || typeof value !== "object") return {};
+  const m = value as Record<string, unknown>;
+  if (
+    typeof m.text !== "string" ||
+    typeof m.through !== "string" ||
+    !messages.some((msg) => msg.id === m.through)
+  )
+    return {};
+  return {
+    memory: {
+      text: m.text,
+      through: m.through,
+      foldedTokens: typeof m.foldedTokens === "number" ? m.foldedTokens : 0,
+      at: typeof m.at === "number" ? m.at : 0,
+    },
+  };
+}
+
+/**
+ * What a reply sends: the messages after the summary's last one (all of
+ * them when there is no summary, or its message was deleted).
+ */
+export function unfoldedMessages(doc: Pick<ChatDoc, "messages" | "memory">) {
+  const at = doc.memory
+    ? doc.messages.findIndex((m) => m.id === doc.memory!.through)
+    : -1;
+  return at === -1 ? doc.messages : doc.messages.slice(at + 1);
 }
 
 function attachmentsOf(value: unknown): { attachments?: ChatAttachment[] } {
