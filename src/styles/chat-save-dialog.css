@@ -1,0 +1,81 @@
+@reference "../index.css";
+
+/* ChatSaveDialog — BEM block `chat-save-dialog`
+ * (src/features/editors/ChatSaveDialog.tsx). "Save conversation": the note's
+ * file name, the workspace folders as a pickable tree with a filter and a
+ * "New folder" row, then the full path the note lands at. */
+
+@layer components {
+  .chat-save-dialog {
+    @apply w-[min(460px,92vw)];
+  }
+  .chat-save-dialog__description {
+    @apply text-app-dim text-[11px];
+  }
+  .chat-save-dialog__body {
+    @apply flex flex-col gap-3 py-3;
+  }
+  .chat-save-dialog__field {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+  .chat-save-dialog__label {
+    @apply text-app-dim font-title text-[10.5px] font-semibold tracking-[0.07em] uppercase;
+  }
+  .chat-save-dialog__folder-bar {
+    @apply flex items-center justify-between gap-2;
+  }
+  .chat-save-dialog__new-folder {
+    @apply text-app-dim hover:text-app-accent focus-visible:ring-app-accent flex items-center gap-1 rounded-md px-1 py-0.5 text-[11px] outline-none focus-visible:ring-2;
+  }
+  .chat-save-dialog__new-folder-icon {
+    @apply size-3.5;
+  }
+  .chat-save-dialog__create {
+    @apply flex items-center gap-1.5;
+  }
+  .chat-save-dialog__command {
+    @apply border-app-border rounded-md border;
+  }
+  .chat-save-dialog__list {
+    @apply max-h-[min(260px,40svh)] p-1;
+  }
+  .chat-save-dialog__folder {
+    @apply min-w-0;
+  }
+  /* The folder the note goes in (the highlighted row is cmdk's own). */
+  .chat-save-dialog__folder--chosen {
+    @apply text-app-accent font-semibold;
+  }
+  /* Tree depth: one step per level (`--depth` set per row). */
+  .chat-save-dialog__indent {
+    @apply shrink-0;
+    width: calc(var(--depth, 0) * 1rem);
+  }
+  .chat-save-dialog__root-icon {
+    @apply size-4 shrink-0;
+  }
+  .chat-save-dialog__folder-name {
+    @apply min-w-0 flex-1 truncate;
+  }
+  .chat-save-dialog__chosen-icon {
+    @apply text-app-accent size-3.5 shrink-0;
+  }
+  .chat-save-dialog__path {
+    @apply bg-app-bg text-app-text flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1.5 font-mono text-[11px];
+  }
+  .chat-save-dialog__path-icon {
+    @apply text-app-dim size-3.5 shrink-0;
+  }
+  .chat-save-dialog__path-text {
+    @apply min-w-0 flex-1 truncate;
+  }
+  .chat-save-dialog__badge {
+    @apply bg-app-selected text-app-accent shrink-0 rounded px-1.5 py-0.5 font-sans text-[10px] font-semibold;
+  }
+  .chat-save-dialog__hint {
+    @apply text-app-dim text-[11px];
+  }
+  .chat-save-dialog__hint--error {
+    @apply text-app-error;
+  }
+}

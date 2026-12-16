@@ -5,8 +5,10 @@ import {
   IconAlertTriangle,
   IconCheck,
   IconCopy,
+  IconDeviceFloppy,
   IconFileText,
   IconKey,
+  IconMarkdown,
   IconPlayerStopFilled,
   IconArrowBackUp,
   IconFold,
@@ -68,6 +70,8 @@ import {
 } from "@/features/editors/ChatComposer";
 import { ChatMarkdown } from "@/features/editors/ChatMarkdown";
 import { ChatSetup } from "@/features/editors/ChatPickers";
+import { ChatSaveDialog } from "@/features/editors/ChatSaveDialog";
+import { linkedTranscript } from "@/features/editors/chat-save";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
 import { PromptChips, PromptEditor } from "@/features/editors/PromptPicker";
 import {
@@ -623,6 +627,13 @@ export default function ChatPane({
   };
   const noKeys = options !== null && !options.length;
 
+  // ── Save as Markdown: the note it was saved to, if it still exists.
+  const [saveOpen, setSaveOpen] = React.useState(false);
+  const transcript = useAppSelector((s) => linkedTranscript(s.fs.nodes, doc));
+  const transcriptPath = useAppSelector((s) =>
+    transcript ? getPath(s.fs.nodes, transcript.id).join("/") : "",
+  );
+
   return (
     <>
       <FileBarSlot>
@@ -658,6 +669,37 @@ export default function ChatPane({
             update((d) => ({ ...d, temperature }))
           }
         />
+        {transcript ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={cn(ui.paneToolbarBtn, "w-7 px-0")}
+            aria-label={`Open saved note ${transcriptPath}`}
+            title={`Open saved note: ${transcriptPath}`}
+            data-testid="chat-pane-transcript-button"
+            onClick={() => dispatch(openFile(transcript.id))}
+          >
+            <IconMarkdown aria-hidden className="pane-icon" />
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className={cn(ui.paneToolbarBtn, "w-7 px-0")}
+          aria-label="Save conversation as Markdown"
+          title={
+            transcript
+              ? `Save conversation (last saved to ${transcriptPath})`
+              : "Save conversation as Markdown"
+          }
+          data-testid="chat-pane-save-button"
+          disabled={!doc.messages.length || Boolean(streamingId)}
+          onClick={() => setSaveOpen(true)}
+        >
+          <IconDeviceFloppy aria-hidden className="pane-icon" />
+        </Button>
         <Button
           type="button"
           variant="outline"
@@ -676,6 +718,21 @@ export default function ChatPane({
           <IconTrash aria-hidden className="pane-icon" />
         </Button>
       </FileBarSlot>
+
+      <ChatSaveDialog
+        open={saveOpen}
+        chatId={id}
+        chatName={name}
+        doc={doc}
+        onClose={() => setSaveOpen(false)}
+        onSaved={(note) => {
+          setSaveOpen(false);
+          update((d) => ({
+            ...d,
+            transcript: { fileId: note.id, at: Date.now() },
+          }));
+        }}
+      />
 
       <div className="chat-pane" data-testid="chat-pane">
         <div

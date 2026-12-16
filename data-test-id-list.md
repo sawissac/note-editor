@@ -568,6 +568,14 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `<prefix>-quick-<slug>-button` / `<prefix>-prompt-<fileId>-<name>-button` / `<prefix>-prompt-<fileId>-<name>-edit-button` / `<prefix>-prompt-new-button` — PromptChips / built-in quick question (only while no `.prompt` entries exist), workspace prompt chip (sends the prompt), its edit pencil, and "+" for a new one (prefix `ask-ai-panel`, `chat-pane`)
 - `chat-setup-temperature-input` — ChatSetup / temperature
 - `chat-pane-clear-button` — ChatPane / file-bar clear action
+- `chat-pane-save-button` — ChatPane / file-bar "Save conversation" (opens ChatSaveDialog)
+- `chat-pane-transcript-button` — ChatPane / file-bar open the Markdown note the chat was saved to
+- `chat-save-dialog` — ChatSaveDialog / root
+- `chat-save-dialog-name-input` — ChatSaveDialog / note file name (`.md` added when missing)
+- `chat-save-dialog-search-input` / `chat-save-dialog-folder-<id|root>-item` — ChatSaveDialog / folder filter and folder rows
+- `chat-save-dialog-new-folder-button` / `-new-folder-input` / `-new-folder-create-button` / `-new-folder-cancel-button` — ChatSaveDialog / make a folder inside the picked one
+- `chat-save-dialog-path` / `chat-save-dialog-error-message` — ChatSaveDialog / where the note lands, and why it can't be saved
+- `chat-save-dialog-cancel-button` / `chat-save-dialog-save-button` — ChatSaveDialog / footer actions
 - `chat-pane-context` — ChatPane / compact live context chips for `@` file references
 - `chat-pane-context-<fileId>-remove-button` — ChatPane / remove a referenced file from the draft context
 - `chat-pane-message-list` — ChatPane / messages

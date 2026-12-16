@@ -71,6 +71,19 @@ export type ChatDoc = {
   messages: ChatMessage[];
   /** Summary of older messages; absent when nothing is folded. */
   memory?: ChatMemory;
+  /**
+   * The Markdown note this conversation was last saved to ("Save as
+   * Markdown"), by workspace id so it survives a rename or move. Absent
+   * until the first save.
+   */
+  transcript?: ChatTranscriptRef;
+};
+
+/** A `.md` file in the workspace holding a saved copy of the chat. */
+export type ChatTranscriptRef = {
+  fileId: string;
+  /** When it was last written. */
+  at: number;
 };
 
 export const PROVIDERS: {
@@ -129,10 +142,7 @@ export function parseChat(text: string): ChatDoc {
   const provider: ChatProvider =
     obj.provider === "openrouter" ? "openrouter" : "gemini";
   const ref = obj.keyRef as Record<string, unknown> | null | undefined;
-  const promptRef = obj.promptRef as
-    | Record<string, unknown>
-    | null
-    | undefined;
+  const promptRef = obj.promptRef as Record<string, unknown> | null | undefined;
   const messages: ChatMessage[] = [];
   for (const item of Array.isArray(obj.messages) ? obj.messages : []) {
     if (typeof item !== "object" || item === null) continue;
@@ -175,6 +185,19 @@ export function parseChat(text: string): ChatDoc {
         : base.temperature,
     messages,
     ...memoryOf(obj.memory, messages),
+    ...transcriptOf(obj.transcript),
+  };
+}
+
+function transcriptOf(value: unknown): { transcript?: ChatTranscriptRef } {
+  if (!value || typeof value !== "object") return {};
+  const t = value as Record<string, unknown>;
+  if (typeof t.fileId !== "string") return {};
+  return {
+    transcript: {
+      fileId: t.fileId,
+      at: typeof t.at === "number" ? t.at : 0,
+    },
   };
 }
 
@@ -243,4 +266,79 @@ export function messageText(message: ChatMessage) {
     .map((a) => `<file path="${a.path}">\n${a.content}\n</file>`)
     .join("\n\n");
   return `Referenced files:\n\n${files}\n\n${message.content}`;
+}
+
+/** How {@link chatToMarkdown} names and links things. */
+export type ChatMarkdownOptions = {
+  /** Heading of the note, usually the chat's file name without `.chat`. */
+  title: string;
+  /** Link back to the `.chat` file: its name and workspace href. */
+  chat?: { name: string; href: string };
+  /** Workspace link for a referenced file, when it still exists. */
+  attachmentHref?: (attachment: ChatAttachment) => string | undefined;
+  /** Provider label shown in the header line, e.g. "Gemini". */
+  providerLabel: string;
+  /** When the note is written. */
+  savedAt: number;
+};
+
+function formatWhen(at: number) {
+  return new Date(at).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+/** `[label](href)` with `[` / `]` in the label escaped. */
+function mdLink(label: string, href: string) {
+  return `[${label.replace(/([[\]])/g, "\\$1")}](${href})`;
+}
+
+/**
+ * The conversation as a Markdown note: a title, a line linking back to the
+ * `.chat` it came from, then one `##` section per message (You / Assistant),
+ * with the files a message referenced listed as links. Failed replies are
+ * kept as quoted errors. A summary made by "Compact" is left out — the
+ * messages it folded are all still here.
+ */
+export function chatToMarkdown(doc: ChatDoc, options: ChatMarkdownOptions) {
+  const header = [
+    options.chat
+      ? `Saved from ${mdLink(options.chat.name, options.chat.href)}`
+      : null,
+    options.providerLabel,
+    doc.model,
+    formatWhen(options.savedAt),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const parts = [`# ${options.title}`, `> ${header}`];
+  for (const message of doc.messages) {
+    const who =
+      message.role === "user"
+        ? "You"
+        : `Assistant${message.model ? ` · ${message.model}` : ""}`;
+    const when = message.at ? ` — ${formatWhen(message.at)}` : "";
+    parts.push(`## ${who}${when}`);
+    if (message.attachments?.length) {
+      const files = message.attachments.map((a) => {
+        const href = options.attachmentHref?.(a);
+        return href ? mdLink(a.path, href) : `\`${a.path}\``;
+      });
+      parts.push(`*Files: ${files.join(", ")}*`);
+    }
+    const body = message.content.trim();
+    if (message.error) {
+      parts.push(
+        (body || "Request failed.")
+          .split("\n")
+          .map((line) => `> ${line}`)
+          .join("\n"),
+      );
+    } else {
+      parts.push(body || "*(empty reply)*");
+    }
+  }
+  if (!doc.messages.length) parts.push("*No messages yet.*");
+  return `${parts.join("\n\n")}\n`;
 }
