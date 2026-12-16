@@ -562,6 +562,9 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `<prefix>-prompt-none-item` / `<prefix>-prompt-<fileId>-<name>-item` / `<prefix>-prompt-<fileId>-<name>-edit-button` / `<prefix>-prompt-new-button` — PromptList / system prompt radio list (prefix `chat-setup`)
 - `<prefix>-prompt-editor` / `<prefix>-prompt-name-input` / `<prefix>-prompt-text-input` / `<prefix>-prompt-save-button` / `<prefix>-prompt-cancel-button` / `<prefix>-prompt-delete-button` / `<prefix>-prompt-error-message` — PromptEditor / write a prompt into its `.prompt` file
 - `<prefix>-prompt-ai-button` / `<prefix>-prompt-ai-stop-button` / `<prefix>-prompt-ai-undo-button` / `<prefix>-prompt-ai-message` — PromptEditor / AI "Improve" / "Write it", stop, undo, and the token size note
+- `ask-ai-panel-model-button` — AskAiPanel / footer "Provider · model · key" button; opens the picker
+- `<prefix>-picker` / `<prefix>-picker-provider-<gemini|openrouter>-item` / `<prefix>-picker-key-<fileId>-<name>-item` / `<prefix>-picker-manage-keys-button` — AiPicker / provider and key radios, manage keys (prefix `ask-ai-panel`)
+- `<prefix>-picker-model-search-input` / `<prefix>-picker-model-list` / `<prefix>-picker-model-custom-item` — AiPicker / model combobox (prefix `ask-ai-panel`)
 - `<prefix>-quick-<slug>-button` / `<prefix>-prompt-<fileId>-<name>-button` / `<prefix>-prompt-<fileId>-<name>-edit-button` / `<prefix>-prompt-new-button` — PromptChips / built-in quick question (only while no `.prompt` entries exist), workspace prompt chip (sends the prompt), its edit pencil, and "+" for a new one (prefix `ask-ai-panel`, `chat-pane`)
 - `chat-setup-temperature-input` — ChatSetup / temperature
 - `chat-pane-clear-button` — ChatPane / file-bar clear action

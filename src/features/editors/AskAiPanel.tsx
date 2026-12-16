@@ -3,6 +3,7 @@ import "@/styles/chat-pane.css";
 import {
   IconArrowUp,
   IconCheck,
+  IconChevronDown,
   IconCopy,
   IconMessageForward,
   IconPlayerStopFilled,
@@ -18,18 +19,20 @@ import { ShimmerText } from "@/components/craft/shimmer-text";
 import { type AskAiRequest, answerBody } from "@/lib/ask-ai";
 import {
   type ChatMessage,
+  type ChatProvider,
   newMessageId,
   providerInfo,
 } from "@/lib/chat-doc";
 import { streamChat } from "@/lib/chat-providers";
 import { cn } from "@/lib/cn";
-import { kindOf } from "@/lib/file-types";
+import { extensionOf, kindOf } from "@/lib/file-types";
 import { storage } from "@/lib/storage";
 import { EASE_ACCELERATE, enter, pop, quick } from "@/lib/motion";
-import { askAiAboutSelection, createAtPath } from "@/store/actions";
+import { askAiAboutSelection, createAtPath, openFile } from "@/store/actions";
 import { askAiSystemPrompt } from "@/system-prompts";
-import { useAiKey } from "@/features/editors/use-ai-key";
-import { useAppDispatch } from "@/store";
+import { AiPicker } from "@/features/editors/AiPicker";
+import { useAiSetup } from "@/features/editors/use-ai-key";
+import { useAppDispatch, useAppSelector } from "@/store";
 import { ChatMarkdown } from "@/features/editors/ChatMarkdown";
 import { PromptChips, PromptEditor } from "@/features/editors/PromptPicker";
 import {
@@ -50,6 +53,12 @@ const QUICK_ASKS = [
 
 const PANEL_WIDTH = 440;
 const GAP = 8;
+/** Room kept between the card and the screen's edges. */
+const EDGE = 8;
+/** The card is never squeezed shorter than this (unless the screen is). */
+const MIN_HEIGHT = 200;
+/** Room beside the anchor that is always enough to sit there. */
+const ROOMY = 260;
 /** Rough first height, to start the grow from about the button's size. */
 const START_HEIGHT = 220;
 
@@ -150,10 +159,14 @@ function useViewport(): Viewport {
   return viewport;
 }
 
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), Math.max(min, max));
+
 /**
- * Below the anchor when it fits, else above; clamped to the visible part of
- * the viewport (so an on-screen keyboard never covers the question box), and
- * never wider than the screen.
+ * Below the anchor when it fits, else above; the whole card always stays
+ * inside the visible part of the viewport (so an on-screen keyboard never
+ * covers the question box, and a selection running past the screen's edge
+ * never pushes it off), and it is never wider than the screen.
  */
 function placement(
   anchor: DOMRect | null,
@@ -161,40 +174,54 @@ function placement(
   viewport: Viewport,
 ) {
   const { width: vw, offsetTop } = viewport;
-  const width = Math.min(PANEL_WIDTH, vw - 16);
+  const width = Math.min(PANEL_WIDTH, vw - EDGE * 2);
   // Visible band, in layout-viewport coordinates (what `fixed` uses).
-  const visTop = offsetTop;
-  const visBottom = offsetTop + viewport.height;
-  const left = Math.max(
-    8,
-    Math.min(
-      anchor ? anchor.left : (pane?.right ?? vw) - width - 12,
-      vw - width - 8,
-    ),
+  const visTop = offsetTop + EDGE;
+  const visBottom = offsetTop + viewport.height - EDGE;
+  const room = Math.max(0, visBottom - visTop);
+  const minHeight = Math.min(MIN_HEIGHT, room);
+  const left = clamp(
+    anchor ? anchor.left : (pane?.right ?? vw) - width - 12,
+    EDGE,
+    vw - width - EDGE,
   );
   if (!anchor) {
-    const top = Math.max(visTop + 8, (pane?.top ?? 48) + 8);
+    const top = clamp((pane?.top ?? 48) + 8, visTop, visBottom - minHeight);
     return {
       left,
       width,
       top,
       maxHeight: Math.max(
-        200,
-        Math.min(viewport.height * 0.7, visBottom - top - 8),
+        minHeight,
+        Math.min(viewport.height * 0.7, visBottom - top),
       ),
     };
   }
-  const below = visBottom - anchor.bottom - GAP - 8;
-  const above = anchor.top - visTop - GAP - 8;
-  if (below >= 260 || below >= above) {
-    const top = Math.min(anchor.bottom + GAP, visBottom - 200 - 8);
-    return { left, width, top, maxHeight: Math.max(200, visBottom - top - 8) };
+  // Only the on-screen part of the anchor counts: a long selection can
+  // start above the screen or end below it.
+  const anchorTop = clamp(anchor.top, visTop, visBottom);
+  const anchorBottom = clamp(anchor.bottom, visTop, visBottom);
+  const below = visBottom - anchorBottom - GAP;
+  const above = anchorTop - visTop - GAP;
+  if (Math.max(below, above) < minHeight) {
+    // The anchor fills the screen: float over its lower part.
+    return {
+      left,
+      width,
+      bottom: window.innerHeight - visBottom,
+      maxHeight: Math.max(minHeight, room * 0.7),
+    };
   }
+  if (below >= ROOMY || below >= above) {
+    const top = clamp(anchorBottom + GAP, visTop, visBottom - minHeight);
+    return { left, width, top, maxHeight: visBottom - top };
+  }
+  const edge = clamp(anchorTop - GAP, visTop + minHeight, visBottom);
   return {
     left,
     width,
-    bottom: window.innerHeight - Math.min(anchor.top - GAP, visBottom - 8),
-    maxHeight: Math.max(200, above),
+    bottom: window.innerHeight - edge,
+    maxHeight: edge - visTop,
   };
 }
 
@@ -212,14 +239,16 @@ function placement(
  * `src/system-prompts` (code only, never shown in the app); the typed
  * question or picked `.prompt` text is the user message.
  *
- * Uses the first key in the workspace's `.gemini` / `.openrouter` files
- * with that provider's default model. Each prompt of the workspace's
+ * Uses the provider, key and model picked in the footer (an
+ * {@link AiPicker}, shared by every editor and remembered), else the first
+ * key in the workspace's `.gemini` / `.openrouter` files with that
+ * provider's default model. Each prompt of the workspace's
  * `.prompt` files is a chip that sends its text (replacing the built-in
  * quick questions once there is one); its pencil (or "+") opens a form that
  * writes the file.
  *
  * CSS: BEM block `ask-ai-panel` (`src/styles/ask-ai.css`); answers reuse
- * `chat-markdown`.
+ * `chat-markdown`; the picker is block `ai-picker`.
  */
 export default function AskAiPanel({
   fileId,
@@ -235,7 +264,12 @@ export default function AskAiPanel({
   onClose: () => void;
 }) {
   const dispatch = useAppDispatch();
-  const aiKey = useAiKey();
+  const nodes = useAppSelector((s) => s.fs.nodes);
+  const { keys, key: aiKey } = useAiSetup();
+  // The provider / key / model picker, in place of the thread.
+  const [picking, setPicking] = React.useState(false);
+  const pickingRef = React.useRef(false);
+  pickingRef.current = picking;
   const promptLibrary = usePromptLibrary();
   // `undefined`: the quick questions; `null`: a new prompt; else the one edited.
   const [editing, setEditing] = React.useState<PromptChoice | null>();
@@ -262,6 +296,11 @@ export default function AskAiPanel({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        if (pickingRef.current) {
+          setPicking(false);
+          inputRef.current?.focus();
+          return;
+        }
         if (editingRef.current) {
           setEditing(undefined);
           return;
@@ -276,7 +315,7 @@ export default function AskAiPanel({
   React.useLayoutEffect(() => {
     const el = answerRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [thread]);
+  }, [thread, picking]);
 
   // This file type's system prompt (`src/system-prompts`), loaded while the
   // user types. A failed load surfaces as the first answer's error.
@@ -297,13 +336,28 @@ export default function AskAiPanel({
     return loading;
   }, [fileId, fileName, request.where, request.context]);
 
-  const model = aiKey ? providerInfo(aiKey.provider).defaultModel : "";
+  const model = aiKey?.model ?? "";
+
+  /** Open the provider's key file, or make one, and leave the panel. */
+  const manageKeys = (provider: ChatProvider) => {
+    const extension = providerInfo(provider).extension;
+    const existing = Object.values(nodes).find(
+      (n) =>
+        n.type === "file" &&
+        kindOf(n.name) === "apikeys" &&
+        extensionOf(n.name) === extension,
+    );
+    if (existing) dispatch(openFile(existing.id));
+    else dispatch(createAtPath(null, `keys.${extension}`, "file"));
+    onClose();
+  };
   const last = thread.at(-1);
   const answer = last?.role === "assistant" && !last.error ? last.content : "";
 
   const ask = async (text: string) => {
     const q = text.trim();
     if (!q || busy || !aiKey) return;
+    setPicking(false);
     setQuestion("");
     setCopied(false);
     setReplaced(false);
@@ -455,7 +509,18 @@ export default function AskAiPanel({
         </m.div>
       ) : (
         <>
-          {thread.length ? (
+          {picking ? (
+            <AiPicker
+              keys={keys}
+              value={aiKey ?? null}
+              testIdPrefix="ask-ai-panel"
+              onManageKeys={manageKeys}
+              onDone={() => {
+                setPicking(false);
+                inputRef.current?.focus();
+              }}
+            />
+          ) : thread.length ? (
             <div ref={answerRef} className="ask-ai-panel__thread">
               {thread.map((msg) =>
                 msg.role === "user" ? (
@@ -515,7 +580,7 @@ export default function AskAiPanel({
             </m.div>
           )}
 
-          {answer && !busy ? (
+          {answer && !busy && !picking ? (
             <m.div className="ask-ai-panel__actions" {...POP_IN}>
               <button
                 type="button"
@@ -622,10 +687,29 @@ export default function AskAiPanel({
             )}
           </m.form>
           {aiKey ? (
-            <m.p className="ask-ai-panel__meta" variants={PART}>
-              {providerInfo(aiKey.provider).label} · {model} · key “{aiKey.name}
-              ”
-            </m.p>
+            <m.div className="ask-ai-panel__footer" variants={PART}>
+              <button
+                type="button"
+                className={cn(
+                  "ask-ai-panel__model",
+                  picking && "ask-ai-panel__model--open",
+                )}
+                aria-expanded={picking}
+                title="Change the provider, key or model (used in every editor)"
+                data-testid="ask-ai-panel-model-button"
+                disabled={busy}
+                onClick={() => setPicking((p) => !p)}
+              >
+                <span className="ask-ai-panel__model-text">
+                  {providerInfo(aiKey.provider).label} · {model} · key “
+                  {aiKey.name}”
+                </span>
+                <IconChevronDown
+                  aria-hidden
+                  className="ask-ai-panel__model-icon"
+                />
+              </button>
+            </m.div>
           ) : null}
         </>
       )}

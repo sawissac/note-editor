@@ -55,8 +55,9 @@
   .ask-ai-panel__quick {
     @apply px-2.5 pt-2;
   }
+  /* Shrinks with the card on a short screen. */
   .ask-ai-panel__editor {
-    @apply flex h-72 min-h-0 shrink-0 flex-col;
+    @apply flex h-72 min-h-0 shrink flex-col;
   }
 
   .ask-ai-panel__thread {
@@ -92,8 +93,24 @@
   .ask-ai-panel__send--stop {
     @apply bg-app-error hover:bg-app-error/90;
   }
-  .ask-ai-panel__meta {
-    @apply text-app-dim m-0 shrink-0 truncate px-2.5 pb-1.5 font-mono text-[10px];
+  .ask-ai-panel__footer {
+    @apply flex shrink-0 px-1.5 pb-1;
+  }
+  /* Provider · model · key: opens the picker (block `ai-picker`). */
+  .ask-ai-panel__model {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent/40 flex h-5 max-w-full min-w-0 cursor-pointer items-center gap-1 rounded border-0 bg-transparent px-1 font-mono text-[10px] outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-60 pointer-coarse:h-8 pointer-coarse:text-[11px];
+  }
+  .ask-ai-panel__model--open {
+    @apply bg-app-hover text-app-bright;
+  }
+  .ask-ai-panel__model-text {
+    @apply min-w-0 truncate;
+  }
+  .ask-ai-panel__model-icon {
+    @apply size-3 shrink-0 transition-transform duration-150;
+  }
+  .ask-ai-panel__model--open .ask-ai-panel__model-icon {
+    @apply rotate-180;
   }
 
   .ask-ai-panel__notice {

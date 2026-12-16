@@ -1,0 +1,70 @@
+/* AiPicker — BEM block `ai-picker`.
+ *
+ * Provider / key / model for the small AI actions, shown inside the Ask AI
+ * card: radio lists on the left, the searchable model list on the right.
+ * Shrinks with the card when the screen is short. Imported from
+ * `src/index.css`. */
+
+@layer components {
+  .ai-picker {
+    @apply border-app-border grid h-72 min-h-0 shrink grid-cols-[8.5rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden border-b;
+  }
+  .ai-picker__nav {
+    @apply border-app-border bg-app-sidebar flex min-h-0 flex-col gap-3 overflow-y-auto border-r p-2;
+  }
+  .ai-picker__group {
+    @apply flex flex-col gap-0.5;
+  }
+  .ai-picker__heading {
+    @apply font-title text-app-dim px-1.5 pb-1 text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .ai-picker__hint {
+    @apply font-description text-app-dim px-1.5 py-1 text-[11px];
+  }
+  .ai-picker__choice {
+    @apply text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent/40 flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-1.5 text-left text-[12px] transition-colors duration-150 outline-none focus-visible:ring-2 pointer-coarse:h-10 pointer-coarse:text-[13px];
+  }
+  .ai-picker__choice--selected {
+    @apply bg-app-selected text-app-bright font-medium;
+  }
+  .ai-picker__radio {
+    @apply border-app-border-mid size-3 shrink-0 rounded-full border;
+  }
+  .ai-picker__radio--on {
+    @apply border-app-accent border-[3.5px];
+  }
+  .ai-picker__choice-text {
+    @apply min-w-0 truncate;
+  }
+  .ai-picker__manage {
+    @apply text-app-dim hover:text-app-accent focus-visible:ring-app-accent/40 mt-1 flex h-6 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-[11px] transition-colors duration-150 outline-none focus-visible:ring-2 pointer-coarse:h-9 pointer-coarse:text-[12px];
+  }
+  .ai-picker__manage-icon {
+    @apply size-3 shrink-0;
+  }
+  .ai-picker__empty {
+    @apply font-description text-app-dim px-3 py-4 text-center text-[11px];
+  }
+  .ai-picker__option-text {
+    @apply min-w-0 flex-1 truncate font-mono text-[11px];
+  }
+  .ai-picker__check {
+    @apply text-app-accent size-3 shrink-0;
+  }
+}
+
+/* The compacto Command primitives size themselves with Tailwind utilities,
+ * which outrank `@layer components`; these are unlayered so they win,
+ * without `!` (same as `chat-setup`). */
+.ai-picker__models {
+  @apply flex h-full min-h-0 min-w-0 flex-col rounded-none bg-transparent;
+}
+.ai-picker__list {
+  @apply max-h-none min-h-0 flex-1;
+}
+.ai-picker__options {
+  @apply p-1;
+}
+.ai-picker__option {
+  @apply min-h-6 gap-1.5 px-1.5 py-1 text-[12px] pointer-coarse:min-h-10;
+}

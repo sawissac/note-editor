@@ -21,6 +21,7 @@
 @import "./styles/pane-error.css";
 @import "./styles/code-skeleton.css";
 @import "./styles/ask-ai.css";
+@import "./styles/ai-picker.css";
 @import "./styles/app-shell.css";
 @import "./styles/touch.css";
 @import "./styles/not-available.css";

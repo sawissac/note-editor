@@ -1,7 +1,7 @@
 /**
  * One small AI call for the app's built-in actions (Mermaid, prompt
- * writing, chat titles and summaries): the provider's default fast model,
- * low temperature, the reply returned whole (and streamed through
+ * writing, chat titles and summaries): the model picked for the key (else
+ * the provider's default fast model), low temperature, the reply returned whole (and streamed through
  * `onText` for live feedback).
  *
  * Identical requests within a session are answered from memory, so
@@ -15,8 +15,16 @@ import {
 } from "@/lib/chat-doc";
 import { streamChat } from "@/lib/chat-providers";
 
-/** A key picked from the workspace's `.gemini` / `.openrouter` files. */
-export type AiKey = { provider: ChatProvider; key: string; name: string };
+/**
+ * A key picked from the workspace's `.gemini` / `.openrouter` files, with
+ * the model picked for it (absent: the provider's default).
+ */
+export type AiKey = {
+  provider: ChatProvider;
+  key: string;
+  name: string;
+  model?: string;
+};
 
 export type AiTurn = { role: "user" | "assistant"; content: string };
 
@@ -27,7 +35,7 @@ export type AiCall = {
   turns: string | readonly AiTurn[];
   /** Default 0.2: these actions want the same answer every time. */
   temperature?: number;
-  /** Default: the provider's default model. */
+  /** Default: the key's picked model, else the provider's default. */
   model?: string;
   signal?: AbortSignal;
   /** The reply so far, after each streamed chunk. */
@@ -57,7 +65,9 @@ export async function runAi(call: AiCall): Promise<string> {
     typeof call.turns === "string"
       ? [{ role: "user", content: call.turns }]
       : [...call.turns];
-  const model = call.model ?? providerInfo(call.key.provider).defaultModel;
+  const model =
+    call.model ??
+    (call.key.model || providerInfo(call.key.provider).defaultModel);
   const temperature = call.temperature ?? 0.2;
   const cacheKey = JSON.stringify([
     call.key.provider,
