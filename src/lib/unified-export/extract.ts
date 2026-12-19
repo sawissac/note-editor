@@ -170,6 +170,7 @@ export async function toBlocks(
     case "color":
     case "theme":
     case "logger":
+    case "chunkpdf":
       // Not offered by the export dialog; the saved snapshot is plain JSON.
       return text.trim() ? codeFileBlocks(text, "json") : [emptyNote()];
     case "docx":

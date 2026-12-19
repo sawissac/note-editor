@@ -587,6 +587,8 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `chat-pane-empty-message` / `chat-pane-parse-error-message` — ChatPane / status text
 - `chat-pane-pending-message` — ChatPane / "Thinking · Ns" while a reply has not started
 - `chat-composer` — ChatComposer / rich-text message box root
+- `chat-pane-voice-button` — ChatPane / dictate a message (only with an API key)
+- `chat-pane-voice-hint-message` — ChatPane / "English only" note while dictating
 - `chat-pane-send-button` / `chat-pane-stop-button` — ChatPane / composer actions (round, icon-only)
 - `chat-pane-prompt-chips` / `chat-pane-prompt-chips-scroll-left-button` / `chat-pane-prompt-chips-scroll-right-button` — ChatPane / scrolling prompt chip row (PromptChips `scroll`) and its arrows
 
@@ -771,6 +773,26 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 - `link-pane-open-<fileId>-button` — LinkPane / open a target file
 - `link-pane-remove-<fileId>-button` — LinkPane / stop generating a target
 
+## ChunkPane (.chunkpdf)
+- `chunk-pane` — ChunkPane / root
+- `chunk-pane-dropzone` — ChunkPane / upload field for the original PDF (its file input is `chunk-pane-dropzone-input`)
+- `chunk-pane-source-row` — ChunkPane / picked PDF
+- `chunk-pane-source-remove-button` — ChunkPane / remove the picked PDF
+- `chunk-pane-size-input` — ChunkPane / largest chunk size in MB
+- `chunk-pane-size-<mb>-button` — ChunkPane / size preset
+- `chunk-pane-size-message` — ChunkPane / estimate, or what is wrong with the size
+- `chunk-pane-split-button` — ChunkPane / "Split"
+- `chunk-pane-cancel-button` — ChunkPane / stop a running split
+- `chunk-pane-progress-content` — ChunkPane / progress bar
+- `chunk-pane-error-message` — ChunkPane / the file could not be split
+- `chunk-pane-over-message` — ChunkPane / notice: chunks larger than the limit
+- `chunk-pane-chunk-list` — ChunkPane / finished chunks
+- `chunk-pane-chunk-row-<first>` — ChunkPane / one chunk, by its first page
+- `chunk-pane-download-<first>-button` — ChunkPane / download one chunk
+- `chunk-pane-download-all-button` — ChunkPane / download every chunk as a ZIP
+- `chunk-pane-save-button` — ChunkPane / save the chunks to a workspace folder
+- `chunk-pane-result-message` — ChunkPane / outcome of download all / save
+
 ## LoggerPane (.logger)
 - `logger-pane` — LoggerPane / root
 - `logger-pane-status-message` — LoggerPane / file bar status ("Logging to x.log" / "Paused" / "Pick a log file")
@@ -818,6 +840,23 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 - `math-graph-empty` — MathGraph / empty state (no curves yet)
 - `math-graph-preview` — MathGraph / empty state: live starter preview
 - `math-graph-starter-<index>-button` — MathGraph / empty state: add a starter line
+
+## VoiceInput (chat dictation)
+- `voice-input` — VoiceInput / root, over the message box while recording and transcribing
+- `voice-input-cancel-button` — VoiceInput / throw the recording away
+- `voice-input-done-button` — VoiceInput / finish and transcribe
+- `voice-input-status-message` — VoiceInput / "Recording" / "Transcribing" for screen readers
+
+## CodeBlockEditor (Markdown code fence, chat composer)
+- `code-block` — CodeBlockEditor / root
+- `code-block-language-trigger` — CodeBlockEditor / language button
+- `code-block-language-input` — CodeBlockEditor / language search
+- `code-block-language-list` — CodeBlockEditor / language list
+- `code-block-language-<key>-item` — CodeBlockEditor / one language (`__EMPTY_VALUE__` = plain text)
+- `code-block-wrap-button` — CodeBlockEditor / wrap long lines
+- `code-block-copy-button` — CodeBlockEditor / copy the code
+- `code-block-delete-button` — CodeBlockEditor / delete the block
+- `code-block-fold-button` — CodeBlockEditor / show all / show less (over 24 lines)
 
 ## MathBlockEditor (Markdown ```math fence)
 - `math-block` — MathBlockEditor / root

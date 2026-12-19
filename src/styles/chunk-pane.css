@@ -1,0 +1,68 @@
+@reference "../index.css";
+/* ChunkPane (`.chunkpdf` files) — BEM block `chunk-pane`. */
+@layer components {
+  .chunk-pane {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-auto;
+  }
+  .chunk-pane__body {
+    @apply mx-auto flex w-full max-w-2xl flex-col items-stretch gap-6 px-4 py-8;
+  }
+  .chunk-pane__section {
+    @apply flex flex-col items-start gap-2;
+  }
+  .chunk-pane__label {
+    @apply font-title text-app-dim m-0 text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .chunk-pane__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .chunk-pane__hint {
+    @apply font-description text-app-dim m-0 text-[11px];
+  }
+  .chunk-pane__hint--error {
+    @apply text-app-error;
+  }
+  .chunk-pane__notice {
+    @apply font-description bg-app-warn/10 text-app-warn m-0 flex w-full items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px];
+  }
+  .chunk-pane__notice--error {
+    @apply bg-app-error/10 text-app-error;
+  }
+
+  /* ── original + size ──────────────────────────────────────────── */
+  .chunk-pane__drop {
+    @apply w-full;
+  }
+  .chunk-pane__source {
+    @apply border-app-border bg-app-panel text-app-text flex min-h-11 w-full items-center gap-2 rounded-md border pr-1.5 pl-3;
+  }
+  .chunk-pane__sizes {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .chunk-pane__size-field {
+    @apply w-28;
+  }
+  .chunk-pane__actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  /* ── chunks: name, place, size, download ──────────────────────── */
+  .chunk-pane__chunks {
+    @apply border-app-border bg-app-panel divide-app-border m-0 flex w-full list-none flex-col divide-y rounded-md border p-0;
+  }
+  .chunk-pane__chunk {
+    @apply text-app-text flex min-h-11 items-center gap-2 pr-1.5 pl-3;
+  }
+  .chunk-pane__name {
+    @apply font-description text-app-bright min-w-0 flex-1 truncate text-[12px];
+  }
+  .chunk-pane__detail {
+    @apply font-description text-app-dim max-w-1/2 shrink-0 truncate text-[11px] tabular-nums;
+  }
+  .chunk-pane__size {
+    @apply font-description text-app-text min-w-16 shrink-0 text-right text-[11px] tabular-nums;
+  }
+  .chunk-pane__size--over {
+    @apply text-app-warn font-semibold;
+  }
+}

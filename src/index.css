@@ -59,8 +59,12 @@ body {
   font-family: var(--font-sans);
 }
 
-/* ---- MDXEditor → compacto tokens ---------------------------------------- */
-.app-mdx.mdxeditor {
+/* ---- MDXEditor → compacto tokens ----------------------------------------
+   MDXEditor renders its popups (link dialog, menus, tooltips) in a container
+   on <body> that does not carry the `mdxeditor` class, so it is named here
+   too. Two-part selectors beat the library's `_editorRoot_` defaults. */
+.app-mdx.mdxeditor,
+.mdxeditor-popup-container[class*="_editorRoot_"] {
   --baseBase: var(--app-bg);
   --baseBgSubtle: var(--app-sidebar);
   --baseBg: var(--app-hover);
@@ -88,10 +92,65 @@ body {
   --accentTextContrast: var(--app-bright);
   --font-body: var(--font-sans);
   --font-mono: var(--app-font-mono, ui-monospace, monospace);
+  color: var(--app-text);
+}
+.app-mdx.mdxeditor {
   display: flex;
   flex-direction: column;
   background: var(--app-bg);
+}
+
+/* Popups float above the page: panel surface, fields sunk into it. */
+.mdxeditor-popup-container[class*="_editorRoot_"] {
+  --basePageBg: var(--app-panel);
+}
+.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"] {
+  border-color: var(--app-border-mid);
+  border-radius: var(--radius);
+}
+.mdxeditor-popup-container [class*="_formField_"] label {
+  color: var(--app-dim);
+}
+.mdxeditor-popup-container [class*="_downshiftInputWrapper_"],
+.mdxeditor-popup-container [class*="_textInput_"] {
+  color: var(--app-bright);
+  cursor: text;
+  transition: border-color 150ms;
+}
+.mdxeditor-popup-container [class*="_downshiftInputWrapper_"]:focus-within,
+.mdxeditor-popup-container [class*="_textInput_"]:focus {
+  border-color: var(--app-accent);
+}
+.mdxeditor-popup-container [class*="_primaryButton_"] {
+  border-color: transparent;
+  background: var(--app-accent);
+  color: var(--app-on-solid);
+  cursor: pointer;
+}
+.mdxeditor-popup-container [class*="_secondaryButton_"] {
+  border-color: var(--app-border-mid);
+  background: transparent;
   color: var(--app-text);
+  cursor: pointer;
+}
+.mdxeditor-popup-container [class*="_primaryButton_"]:hover {
+  background: color-mix(in srgb, var(--app-accent) 88%, var(--app-bright));
+}
+.mdxeditor-popup-container [class*="_secondaryButton_"]:hover {
+  background: var(--app-hover);
+  color: var(--app-bright);
+}
+.mdxeditor-popup-container [class*="_actionButton_"] {
+  color: var(--app-dim);
+  cursor: pointer;
+}
+.mdxeditor-popup-container [class*="_actionButton_"]:hover {
+  color: var(--app-bright);
+}
+.mdxeditor-popup-container button:focus-visible,
+.mdxeditor-popup-container a:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 1px;
 }
 
 .app-mdx .md-toolbar {
@@ -525,18 +584,6 @@ body {
     min-height: 36px;
     align-items: center;
     justify-content: center;
-  }
-
-  /* Code blocks: the language select and delete button in their corner. */
-  .app-mdx [class*="_codeMirrorToolbar_"] [class*="_iconButton_"] {
-    display: flex;
-    min-width: 32px;
-    min-height: 32px;
-    align-items: center;
-    justify-content: center;
-  }
-  .app-mdx [class*="_codeMirrorToolbar_"] [class*="_selectTrigger_"] {
-    min-height: 32px;
   }
 
   /* Images: edit / delete always shown; resize handles big enough to grab. */

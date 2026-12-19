@@ -23,6 +23,8 @@ import * as React from "react";
 
 import { askAiReplacePlugin } from "@/features/editors/ask-ai-replace-plugin";
 import { blankLinesPlugin } from "@/features/editors/blank-lines-plugin";
+import { CODE_MIRROR_THEME } from "@/features/editors/code-mirror-theme";
+import { CODE_BLOCK_DESCRIPTOR } from "@/features/editors/CodeBlockEditor";
 import { dualSearchPlugin } from "@/features/editors/dual-search/lexical-source";
 import { ImageDialog } from "@/features/editors/ImageDialog";
 import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
@@ -35,11 +37,16 @@ import { useAppDispatch, useAppStore } from "@/store";
 import { uiActions } from "@/store/ui-slice";
 import { cn } from "@/lib/cn";
 
+/**
+ * Code fence languages by key. Keys sharing a label are one entry in the
+ * picker (the first key is written), so ```javascript also reads "JavaScript".
+ */
 const CODE_LANGUAGES = {
   "": "Plain text",
   bash: "Bash",
   css: "CSS",
   html: "HTML",
+  java: "Java",
   js: "JavaScript",
   json: "JSON",
   jsx: "JSX",
@@ -50,6 +57,13 @@ const CODE_LANGUAGES = {
   ts: "TypeScript",
   tsx: "TSX",
   yaml: "YAML",
+  sh: "Bash",
+  shell: "Bash",
+  javascript: "JavaScript",
+  markdown: "Markdown",
+  python: "Python",
+  typescript: "TypeScript",
+  yml: "YAML",
 };
 
 function readAsDataUrl(file: File) {
@@ -96,10 +110,20 @@ export function MarkdownEditor({
       codeBlockPlugin({
         defaultCodeBlockLanguage: "",
         // ```math fences render with KaTeX (see MathBlockEditor).
-        codeBlockEditorDescriptors: [MATH_BLOCK_DESCRIPTOR],
+        codeBlockEditorDescriptors: [
+          MATH_BLOCK_DESCRIPTOR,
+          CODE_BLOCK_DESCRIPTOR,
+        ],
       }),
-      codeMirrorPlugin({ codeBlockLanguages: CODE_LANGUAGES }),
-      diffSourcePlugin({ viewMode: "rich-text", diffMarkdown: markdown }),
+      codeMirrorPlugin({
+        codeBlockLanguages: CODE_LANGUAGES,
+        codeMirrorExtensions: CODE_MIRROR_THEME,
+      }),
+      diffSourcePlugin({
+        viewMode: "rich-text",
+        diffMarkdown: markdown,
+        codeMirrorExtensions: CODE_MIRROR_THEME,
+      }),
       markdownShortcutPlugin(),
       noteLinkPlugin(),
       // Empty lines the user adds are kept in the file (as `&nbsp;`).

@@ -289,6 +289,50 @@ function formatWhen(at: number) {
   });
 }
 
+function formatDay(at: number) {
+  return new Date(at).toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+
+function formatTime(at: number) {
+  return new Date(at).toLocaleTimeString(undefined, { timeStyle: "short" });
+}
+
+/** The largest heading a message may have in the note (`####`). */
+const MESSAGE_HEADING = 4;
+
+/**
+ * `markdown` with its headings moved down together until the largest is a
+ * `####`, so a reply's own sections stay smaller than the note's title.
+ * Lines in code fences are left alone: `# …` there is a comment.
+ */
+function demoteHeadings(markdown: string) {
+  const lines = markdown.split("\n");
+  const headings: Array<{ line: number; level: number }> = [];
+  let fence = "";
+  lines.forEach((line, i) => {
+    const mark = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      const closes =
+        mark && mark[1].startsWith(fence) && mark[2].trim() === "";
+      if (closes) fence = "";
+    } else if (mark) {
+      fence = mark[1];
+    } else {
+      const heading = /^ {0,3}(#{1,6})(?=\s|$)/.exec(line);
+      if (heading) headings.push({ line: i, level: heading[1].length });
+    }
+  });
+  const shift =
+    MESSAGE_HEADING - Math.min(MESSAGE_HEADING, ...headings.map((h) => h.level));
+  for (const { line, level } of headings) {
+    lines[line] = lines[line].replace(
+      /#+/,
+      "#".repeat(Math.min(6, level + shift)),
+    );
+  }
+  return lines.join("\n");
+}
+
 /** `[label](href)` with `[` / `]` in the label escaped. */
 function mdLink(label: string, href: string) {
   return `[${label.replace(/([[\]])/g, "\\$1")}](${href})`;
@@ -296,9 +340,11 @@ function mdLink(label: string, href: string) {
 
 /**
  * The conversation as a Markdown note: a title, a line linking back to the
- * `.chat` it came from, then one `##` section per message (You / Assistant),
- * with the files a message referenced listed as links. Failed replies are
- * kept as quoted errors. A summary made by "Compact" is left out — the
+ * `.chat` it came from, then the messages. Each question starts under a rule,
+ * and a small bold line says who is speaking and when: the date only when it
+ * differs from the line above, the model only when it is not the header's.
+ * Files a message referenced are listed as links. Failed replies are kept as
+ * quoted errors. A summary made by "Compact" is left out — the
  * messages it folded are all still here.
  */
 export function chatToMarkdown(doc: ChatDoc, options: ChatMarkdownOptions) {
@@ -313,13 +359,22 @@ export function chatToMarkdown(doc: ChatDoc, options: ChatMarkdownOptions) {
     .filter(Boolean)
     .join(" · ");
   const parts = [`# ${options.title}`, `> ${header}`];
-  for (const message of doc.messages) {
-    const who =
-      message.role === "user"
-        ? "You"
-        : `Assistant${message.model ? ` · ${message.model}` : ""}`;
-    const when = message.at ? ` — ${formatWhen(message.at)}` : "";
-    parts.push(`## ${who}${when}`);
+  let day = formatDay(options.savedAt);
+  doc.messages.forEach((message, i) => {
+    const isUser = message.role === "user";
+    if (isUser || i === 0) parts.push("---");
+    const byline = [isUser ? "**You**" : "**Assistant**"];
+    if (!isUser && message.model && message.model !== doc.model) {
+      byline.push(message.model);
+    }
+    if (message.at) {
+      const messageDay = formatDay(message.at);
+      byline.push(
+        messageDay === day ? formatTime(message.at) : formatWhen(message.at),
+      );
+      day = messageDay;
+    }
+    parts.push(byline.join(" · "));
     if (message.attachments?.length) {
       const files = message.attachments.map((a) => {
         const href = options.attachmentHref?.(a);
@@ -336,9 +391,9 @@ export function chatToMarkdown(doc: ChatDoc, options: ChatMarkdownOptions) {
           .join("\n"),
       );
     } else {
-      parts.push(body || "*(empty reply)*");
+      parts.push(body ? demoteHeadings(body) : "*(empty reply)*");
     }
-  }
+  });
   if (!doc.messages.length) parts.push("*No messages yet.*");
   return `${parts.join("\n\n")}\n`;
 }

@@ -175,6 +175,13 @@
   .chat-pane__composer-prompts {
     @apply min-w-0 flex-1;
   }
+  /* The message box, and the voice line laid over it while dictating. */
+  .chat-pane__message-box {
+    @apply relative min-w-0;
+  }
+  .chat-pane__voice-input {
+    @apply absolute inset-0 z-10;
+  }
   .chat-pane__prompt-editor {
     @apply border-app-border flex h-72 max-h-[50svh] min-h-0 flex-col overflow-hidden rounded-md border;
   }
@@ -487,6 +494,22 @@
    Button's own radius utility. */
 .chat-pane__send {
   @apply shrink-0 rounded-full;
+}
+.chat-pane__voice {
+  @apply text-app-dim hover:text-app-bright shrink-0 rounded-full;
+}
+/* Takes the prompt chips' place while dictating, so nothing moves. */
+.chat-pane__voice-hint {
+  @apply text-app-dim animate-in fade-in m-0 flex items-center gap-1.5 text-[12px] leading-snug duration-200;
+}
+.chat-pane__voice-hint-icon {
+  @apply text-app-accent size-4 shrink-0;
+}
+.chat-pane__voice-hint-title {
+  @apply text-app-bright font-semibold;
+}
+.chat-pane__voice-error {
+  @apply text-app-error px-2 text-xs;
 }
 /* Shows / hides the composer's formatting toolbar; lit while it shows. */
 .chat-pane__tools-toggle {

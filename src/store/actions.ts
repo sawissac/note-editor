@@ -923,12 +923,14 @@ export type ImportResult = {
  * `parentId`, recreating their folders (existing folders of the same name
  * are reused). Per conflicting row, `choices` says: keep both (a numbered
  * name, the default), replace the file that is there (its old content
- * stays in the version history), or skip.
+ * stays in the version history), or skip. The first file opens, unless
+ * `open` is `false`.
  */
 export function applyImport(
   rows: ImportPlanRow[],
   choices: Readonly<Record<string, ImportChoice>>,
   parentId: string | null,
+  { open = true }: { open?: boolean } = {},
 ): AppThunk<Promise<ImportResult>> {
   return async (dispatch, getState) => {
     const result: ImportResult = {
@@ -1019,7 +1021,7 @@ export function applyImport(
       dispatch(uiActions.contentReplaced(result.replaced));
     }
     const first = result.created[0]?.id ?? result.replaced[0];
-    if (first) dispatch(openFile(first));
+    if (first && open) dispatch(openFile(first));
     return result;
   };
 }

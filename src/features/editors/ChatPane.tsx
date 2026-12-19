@@ -8,7 +8,9 @@ import {
   IconDeviceFloppy,
   IconFileText,
   IconKey,
+  IconLanguage,
   IconMarkdown,
+  IconMicrophone,
   IconPlayerStopFilled,
   IconArrowBackUp,
   IconFold,
@@ -18,7 +20,9 @@ import {
   IconTrash,
   IconX,
 } from "@tabler/icons-react";
+import { AnimatePresence } from "motion/react";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import { ShimmerText } from "@/components/craft/shimmer-text";
 import { parseApiKeys } from "@/lib/api-keys";
@@ -79,6 +83,8 @@ import {
   useSaveHandler,
 } from "@/features/editors/pane-context";
 import { useDebouncedSave } from "@/features/editors/use-file-content";
+import { useVoiceInput } from "@/features/editors/use-voice-input";
+import { VoiceInput } from "@/features/editors/VoiceInput";
 import {
   type PromptChoice,
   useFileEntries,
@@ -273,6 +279,14 @@ export default function ChatPane({
         (o) => o.fileId === doc.keyRef!.fileId && o.name === doc.keyRef!.name,
       )
     : undefined;
+  // Only offered with a key: it runs on the chat's own provider.
+  const voice = useVoiceInput({
+    provider: doc.provider,
+    apiKey: selected?.key,
+    model: doc.model,
+    getContext: () => ({ messages: docRef.current.messages, draft }),
+    onText: (text) => composerRef.current?.appendText(text),
+  });
   // Read at send time, like `docRef`, so a reply uses the prompt's latest text.
   const promptRef = React.useRef(prompt);
   promptRef.current = prompt;
@@ -1025,29 +1039,48 @@ export default function ChatPane({
               </ul>
             </div>
           ) : null}
-          <ChatComposer
-            composerRef={composerRef}
-            isDark={isDark}
-            disabled={!selected}
-            autoFocus={focusOnMount}
-            placeholder={
-              selected
-                ? // Touch: no shortcut to advertise — the Send button sends.
-                  coarse
-                  ? "Message · @ to add file context"
-                  : `Message · @ to add file context · ${isMac ? "⌘" : "Ctrl"}+Enter to send`
-                : "Add an API key to start"
-            }
-            mentionFiles={mentionFiles}
-            onMention={(file) =>
-              setDraftContextIds((ids) =>
-                ids.includes(file.id) ? ids : [...ids, file.id],
-              )
-            }
-            showToolbar={showTools}
-            onChange={setDraft}
-            onSubmit={send}
-          />
+          <div className="chat-pane__message-box">
+            <div inert={voice.status !== null}>
+              <ChatComposer
+                composerRef={composerRef}
+                isDark={isDark}
+                disabled={!selected}
+                autoFocus={focusOnMount}
+                placeholder={
+                  selected
+                    ? // Touch: no shortcut to advertise — the Send button sends.
+                      coarse
+                      ? "Message · @ to add file context"
+                      : `Message · @ to add file context · ${isMac ? "⌘" : "Ctrl"}+Enter to send`
+                    : "Add an API key to start"
+                }
+                mentionFiles={mentionFiles}
+                onMention={(file) =>
+                  setDraftContextIds((ids) =>
+                    ids.includes(file.id) ? ids : [...ids, file.id],
+                  )
+                }
+                showToolbar={showTools}
+                onChange={setDraft}
+                onSubmit={send}
+              />
+            </div>
+            <AnimatePresence>
+              {voice.status ? (
+                <VoiceInput
+                  key="voice"
+                  className="chat-pane__voice-input"
+                  stream={voice.stream}
+                  transcribing={voice.status === "transcribing"}
+                  onCancel={() => {
+                    flushSync(voice.cancel);
+                    composerRef.current?.focus();
+                  }}
+                  onDone={voice.finish}
+                />
+              ) : null}
+            </AnimatePresence>
+          </div>
           {editingPrompt !== undefined ? (
             <div className="chat-pane__prompt-editor">
               <PromptEditor
@@ -1062,6 +1095,11 @@ export default function ChatPane({
                 onDelete={deletePrompt}
                 onDone={() => setEditingPrompt(undefined)}
               />
+            </div>
+          ) : null}
+          {voice.error ? (
+            <div className="chat-pane__voice-error" role="alert">
+              {voice.error}
             </div>
           ) : null}
           {/* Prompt chips (one scrolling line) beside the send button. */}
@@ -1089,7 +1127,24 @@ export default function ChatPane({
               <IconAdjustmentsAlt aria-hidden className="pane-icon" />
             </Button>
             <div className="chat-pane__composer-prompts">
-              {editingPrompt === undefined ? (
+              {voice.status ? (
+                <p
+                  className="chat-pane__voice-hint"
+                  role="status"
+                  data-testid="chat-pane-voice-hint-message"
+                >
+                  <IconLanguage
+                    aria-hidden
+                    className="chat-pane__voice-hint-icon"
+                  />
+                  <span>
+                    <strong className="chat-pane__voice-hint-title">
+                      English only
+                    </strong>{" "}
+                    for now. Please speak in English.
+                  </span>
+                </p>
+              ) : editingPrompt === undefined ? (
                 <PromptChips
                   scroll
                   prompts={prompts}
@@ -1150,6 +1205,21 @@ export default function ChatPane({
                 ) : null}
               </button>
             ) : null}
+            {voice.available && !voice.status ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="chat-pane__voice"
+                aria-label="Dictate a message in English"
+                title="Dictate a message in English"
+                data-testid="chat-pane-voice-button"
+                disabled={Boolean(streamingId)}
+                onClick={() => void voice.start()}
+              >
+                <IconMicrophone aria-hidden className="pane-icon" />
+              </Button>
+            ) : null}
             {streamingId ? (
               <Button
                 type="button"
@@ -1171,7 +1241,7 @@ export default function ChatPane({
                 aria-label="Send"
                 title={`Send (${isMac ? "⌘" : "Ctrl"} + Enter)`}
                 data-testid="chat-pane-send-button"
-                disabled={!draft.trim() || !canSend}
+                disabled={!draft.trim() || !canSend || voice.status !== null}
                 onClick={send}
               >
                 <IconArrowUp aria-hidden className="pane-icon" />

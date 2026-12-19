@@ -24,6 +24,7 @@ const KIND_CATEGORY: Record<FileKind, Exclude<FormatCategory, "all">> = {
   markdown: "write",
   docx: "write",
   pdf: "write",
+  chunkpdf: "write",
   pptx: "write",
   text: "write",
   xlsx: "data",

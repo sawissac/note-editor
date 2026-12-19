@@ -78,6 +78,13 @@ export const KINDS = {
     binary: true,
     modes: "edit",
   },
+  chunkpdf: {
+    label: "Chunk PDF",
+    summary: "Split a large PDF into chunks of a chosen size",
+    mime: "application/json",
+    exts: ["chunkpdf"],
+    create: ["chunkpdf"],
+  },
   csv: {
     label: "CSV",
     summary: "Sortable table with a raw text editor",

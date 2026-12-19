@@ -30,6 +30,7 @@ const CHAT_PANE: PromptLoader = () => import("./chat-pane/system.md?raw");
 const MERMAID_WRITER: PromptLoader = () => import("./mermaid/generate.md?raw");
 const CHAT_COMPACT: PromptLoader = () => import("./chat-compact/system.md?raw");
 const CHAT_TITLE: PromptLoader = () => import("./chat-title/system.md?raw");
+const DICTATION: PromptLoader = () => import("./dictation/system.md?raw");
 const PROMPT_WRITER: PromptLoader = () =>
   import("./prompt-writer/system.md?raw");
 
@@ -38,6 +39,8 @@ export const chatCompactPrompt = () =>
   CHAT_COMPACT().then((m) => m.default.trim());
 /** System prompt that names a chat from its first exchange. */
 export const chatTitlePrompt = () => CHAT_TITLE().then((m) => m.default.trim());
+/** System prompt that rewrites text from the browser's speech recognition. */
+export const dictationPrompt = () => DICTATION().then((m) => m.default.trim());
 /** System prompt of the prompt form's Improve / Write it. */
 export const promptWriterPrompt = () =>
   PROMPT_WRITER().then((m) => m.default.trim());
@@ -93,6 +96,7 @@ const KIND_PROMPTS = {
   docx: () => import("./docx/system.md?raw"),
   xlsx: () => import("./xlsx/system.md?raw"),
   pdf: () => import("./pdf/system.md?raw"),
+  chunkpdf: () => import("./chunkpdf/system.md?raw"),
   csv: () => import("./csv/system.md?raw"),
   json: () => import("./json/system.md?raw"),
   yaml: () => import("./yaml/system.md?raw"),

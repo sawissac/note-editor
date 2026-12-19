@@ -3,6 +3,7 @@ import { EMPTY_CALENDAR } from "@/lib/calendar";
 import { BLANK_DIFF } from "@/lib/diff-doc";
 import { BLANK_LINK } from "@/lib/link-doc";
 import { BLANK_CHART } from "@/lib/chart-doc";
+import { blankChunkDoc } from "@/lib/chunk-doc";
 import { BLANK_LOGGER } from "@/lib/logger-doc";
 import { MATH_STARTER } from "@/lib/math-starter";
 import { serializeMoodboard, starterMoodboard } from "@/lib/moodboard-doc";
@@ -89,6 +90,8 @@ export async function blankContent(
       return fromBase64(BLANK_XLSX);
     case "pdf":
       return blankPdf();
+    case "chunkpdf":
+      return blankChunkDoc();
     case "mermaid":
       return MERMAID_STARTER;
     case "calendar":

@@ -32,6 +32,8 @@ import { IconFileText } from "@tabler/icons-react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
+import { CODE_MIRROR_THEME } from "@/features/editors/code-mirror-theme";
+import { CODE_BLOCK_DESCRIPTOR } from "@/features/editors/CodeBlockEditor";
 import { cn } from "@/lib/cn";
 
 /** A workspace file that can be referenced with `@path`. */
@@ -126,6 +128,7 @@ const CODE_LANGUAGES = {
 export type ChatComposerHandle = {
   clear: () => void;
   focus: () => void;
+  appendText: (text: string) => void;
   removeMention: (path: string) => void;
 };
 
@@ -229,6 +232,16 @@ export function ChatComposer({
         setEmpty(true);
       },
       focus: () => editorRef.current?.focus(),
+      appendText: (text) => {
+        const editor = editorRef.current;
+        if (!editor || !text.trim()) return;
+        const current = editor.getMarkdown().trimEnd();
+        const next = `${current}${current ? "\n\n" : ""}${text.trim()}`;
+        editor.setMarkdown(next);
+        setEmpty(false);
+        onChangeRef.current(next);
+        editor.focus();
+      },
       removeMention: (path) => {
         const editor = editorRef.current;
         if (!editor) return;
@@ -259,8 +272,14 @@ export function ChatComposer({
       linkDialogPlugin(),
       tablePlugin(),
       thematicBreakPlugin(),
-      codeBlockPlugin({ defaultCodeBlockLanguage: "" }),
-      codeMirrorPlugin({ codeBlockLanguages: CODE_LANGUAGES }),
+      codeBlockPlugin({
+        defaultCodeBlockLanguage: "",
+        codeBlockEditorDescriptors: [CODE_BLOCK_DESCRIPTOR],
+      }),
+      codeMirrorPlugin({
+        codeBlockLanguages: CODE_LANGUAGES,
+        codeMirrorExtensions: CODE_MIRROR_THEME,
+      }),
       markdownShortcutPlugin(),
       mentionPlugin({ editorRef: lexicalRef, onQueryRef }),
       toolbarPlugin({

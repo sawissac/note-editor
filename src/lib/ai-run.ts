@@ -13,7 +13,7 @@ import {
   newMessageId,
   providerInfo,
 } from "@/lib/chat-doc";
-import { streamChat } from "@/lib/chat-providers";
+import { type ChatRequest, streamChat } from "@/lib/chat-providers";
 
 /**
  * A key picked from the workspace's `.gemini` / `.openrouter` files, with
@@ -37,6 +37,8 @@ export type AiCall = {
   temperature?: number;
   /** Default: the key's picked model, else the provider's default. */
   model?: string;
+  /** OpenRouter only: think this much before answering. */
+  reasoning?: ChatRequest["reasoning"];
   signal?: AbortSignal;
   /** The reply so far, after each streamed chunk. */
   onText?: (text: string) => void;
@@ -73,6 +75,7 @@ export async function runAi(call: AiCall): Promise<string> {
     call.key.provider,
     model,
     temperature,
+    call.reasoning,
     call.system,
     turns,
   ]);
@@ -96,6 +99,7 @@ export async function runAi(call: AiCall): Promise<string> {
     model,
     system: call.system,
     temperature,
+    reasoning: call.reasoning,
     messages,
     signal: call.signal ?? new AbortController().signal,
     onDelta: (delta) => {

@@ -16,6 +16,11 @@ export type ChatRequest = {
   temperature: number;
   /** Conversation so far, oldest first; failed replies are skipped. */
   messages: ChatMessage[];
+  /**
+   * OpenRouter only: ask for this much thinking before the answer. Models
+   * that can't think ignore it; the thinking itself is not in `onDelta`.
+   */
+  reasoning?: "low" | "medium" | "high";
   signal: AbortSignal;
   onDelta: (text: string) => void;
 };
@@ -141,6 +146,7 @@ async function streamOpenRouter(req: ChatRequest) {
       model: req.model,
       messages,
       temperature: req.temperature,
+      ...(req.reasoning ? { reasoning: { effort: req.reasoning } } : {}),
       stream: true,
     }),
   });

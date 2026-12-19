@@ -35,6 +35,7 @@ Built-in AI actions (one small call each, the provider's fast default model, see
 - `mermaid/generate.md` + `mermaid/syntax/` — the Mermaid pane's AI bar (draw, change, fix a diagram). `syntax/` holds one checked syntax card per diagram type.
 - `chat-compact/` — "Compact" in a chat: folds older messages into a summary.
 - `chat-title/` — names a chat whose file still has a generic name.
+- `dictation/` — rewrites text spoken into an OpenRouter chat as a clear message.
 - `prompt-writer/` — "Improve" / "Write it" in the prompt form.
 
 Some file types do not offer Ask AI yet (for example pictures and audio). Their prompts are ready for when they do.

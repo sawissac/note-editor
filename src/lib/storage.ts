@@ -86,7 +86,11 @@ export function toArrayBuffer(bytes: ArrayBuffer | Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
-export function downloadFile(name: string, data: FileContent, type: string) {
+export function downloadFile(
+  name: string,
+  data: FileContent | Blob,
+  type: string,
+) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement("a");
   a.href = url;

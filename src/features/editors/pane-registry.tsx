@@ -19,6 +19,8 @@ import type { TabMode } from "@/store/tabs-slice";
  */
 
 const PdfPane = React.lazy(() => import("@/features/editors/PdfPane"));
+// The splitters load in a worker, on the first split.
+const ChunkPane = React.lazy(() => import("@/features/editors/ChunkPane"));
 const DocxPane = React.lazy(() => import("@/features/editors/DocxPane"));
 const XlsxPane = React.lazy(() => import("@/features/editors/XlsxPane"));
 const CsvPane = React.lazy(() => import("@/features/editors/CsvPane"));
@@ -88,6 +90,7 @@ const PANES = {
   markdown: plain(MarkdownPane),
   text: plain(TextPane),
   pdf: moded(PdfPane),
+  chunkpdf: plain(ChunkPane),
   docx: plain(DocxPane),
   xlsx: moded(XlsxPane),
   csv: moded(CsvPane),

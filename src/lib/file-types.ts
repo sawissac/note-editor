@@ -172,6 +172,7 @@ export const IMPORT_ACCEPT: Record<string, string[]> = {
   "text/x-dotenv": [".env"],
   "application/vnd.note-editor.api-keys+json": [".gemini", ".openrouter"],
   "application/pdf": [".pdf"],
+  "application/vnd.note-editor.chunkpdf+json": [".chunkpdf"],
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
     ".docx",
   ],

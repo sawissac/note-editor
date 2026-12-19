@@ -105,6 +105,7 @@ const KIND_LANG: Partial<Record<FileKind, string>> = {
   random: "csv",
   bookmark: "json",
   logger: "json",
+  chunkpdf: "json",
   pptx: "json",
   chat: "json",
   canvas: "json",

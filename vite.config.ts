@@ -318,6 +318,9 @@ export default defineConfig(({ mode }) => {
         "mediabunny",
         "@mediabunny/mp3-encoder",
         "@mediabunny/flac-encoder",
+        // Chunk PDF: imported by its worker only.
+        "pdf-lib",
+        "fflate",
       ],
     },
   };

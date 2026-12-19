@@ -37,6 +37,7 @@ diagrams, math, SQL and 30-odd other file kinds, all saved in your browser.
 | :-: | --- | --- |
 | 📝 | Markdown (rich text, source, diff) | `.md` `.markdown` |
 | 📄 | PDF (annotate, sign, redact) | `.pdf` |
+| ✂️ | Chunk PDF (split a large PDF by size) | `.chunkpdf` |
 | 📘 | Word | `.docx` |
 | 📗 | Excel | `.xlsx` `.xlsm` `.xls` |
 | 📙 | Slides | `.pptx` |

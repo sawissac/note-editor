@@ -22,11 +22,13 @@ function carriesFiles(e: DragEvent) {
  * a drag of images (the overlay steps aside so their highlight shows); any
  * other file is the overlay's, or it would land there and vanish. Upload
  * fields also take sounds, and an audio clip list
- * (`data-audio-drop-target`) takes only sounds.
+ * (`data-audio-drop-target`) takes only sounds. A field that takes one
+ * other type names it in `data-drop-type` (the PDF splitter).
  */
 const DROP_TARGETS = "[data-file-drop-target]";
 const UPLOAD_FIELDS = '[data-slot="file-upload-dropzone"]';
 const AUDIO_TARGETS = "[data-audio-drop-target]";
+const TYPE_TARGETS = "[data-drop-type]";
 
 /** Every dragged item is a file whose type passes `test`. */
 function every(e: DragEvent, test: (type: string) => boolean) {
@@ -43,14 +45,20 @@ const isMedia = (type: string) => isImage(type) || isAudio(type);
 
 /**
  * A picture spot is under the pointer and the drag is all pictures, an
- * upload field is and the drag is all pictures or sounds, or a clip list
- * is and the drag is all sounds.
+ * upload field is and the drag is all pictures or sounds, a clip list is
+ * and the drag is all sounds, or a field for one type is and the
+ * drag is all of that type.
  */
 function forDropTarget(e: DragEvent) {
+  const wanted =
+    e.target instanceof Element
+      ? e.target.closest<HTMLElement>(TYPE_TARGETS)?.dataset.dropType
+      : undefined;
   return (
     (within(e, DROP_TARGETS) && every(e, isImage)) ||
     (within(e, UPLOAD_FIELDS) && every(e, isMedia)) ||
-    (within(e, AUDIO_TARGETS) && every(e, isAudio))
+    (within(e, AUDIO_TARGETS) && every(e, isAudio)) ||
+    (wanted !== undefined && every(e, (type) => type === wanted))
   );
 }
 /**
