@@ -30,6 +30,7 @@ import { ImageDialog } from "@/features/editors/ImageDialog";
 import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
 import { MarkdownToolbar } from "@/features/editors/MarkdownToolbar";
 import { MATH_BLOCK_DESCRIPTOR } from "@/features/editors/MathBlockEditor";
+import { mathPlugin } from "@/features/editors/math-plugin";
 import { noteLinkPlugin } from "@/features/editors/note-link-plugin";
 import { isWorkspaceHref, resolveHref } from "@/lib/note-links";
 import { openFile } from "@/store/actions";
@@ -125,6 +126,8 @@ export function MarkdownEditor({
         codeMirrorExtensions: CODE_MIRROR_THEME,
       }),
       markdownShortcutPlugin(),
+      // `$…$` and `$$…$$` LaTeX, typeset with KaTeX.
+      mathPlugin(),
       noteLinkPlugin(),
       // Empty lines the user adds are kept in the file (as `&nbsp;`).
       blankLinesPlugin(),

@@ -20,6 +20,7 @@
 - `mermaid-ai-bar-type-auto-item` — MermaidAiBar / type menu "Auto"
 - `mermaid-ai-bar-type-<id>-item` — MermaidAiBar / type menu row per diagram type (`<id>` from `MERMAID_TYPES`)
 - `mermaid-ai-bar-send-button` — MermaidAiBar / send
+- `mermaid-ai-bar-voice-button` / `mermaid-ai-bar-voice-error-message` — MermaidAiBar / dictate the request (sent when the words are in), and its error
 - `mermaid-ai-bar-chips` — MermaidAiBar / chip row (ScrollRow; arrows `-scroll-left|right-button`)
 - `mermaid-ai-bar-example-<n>-button` — MermaidAiBar / example chip (empty file), fills the box
 - `mermaid-ai-bar-change-<n>-button` — MermaidAiBar / quick-change chip (Tidy up, Group parts…), sends at once
@@ -42,6 +43,12 @@
 - `chat-mermaid-copy-button` — ChatMermaid / copy the Mermaid code
 - `chat-mermaid-save-button` — ChatMermaid / save as a .mermaid file
 - `chat-mermaid-error-message` — ChatMermaid / "Not drawn yet" parse note
+- `chat-mermaid-zoom` — ChatMermaid / pan-zoom stage (MermaidZoom, inline)
+- `chat-mermaid-zoom-controls` — ChatMermaid / zoom bar
+- `chat-mermaid-zoom-out-button` — ChatMermaid / zoom out
+- `chat-mermaid-zoom-reset-button` — ChatMermaid / level, reset to 100%
+- `chat-mermaid-zoom-in-button` — ChatMermaid / zoom in
+- `chat-mermaid-zoom-fit-button` — ChatMermaid / fit to view
 
 ## CsvPane
 - `csv-raw-editor` — CsvPane / Monaco raw CSV editor root
@@ -559,9 +566,12 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `chat-setup-provider-<gemini|openrouter>-item` — ChatSetup / provider radio
 - `chat-setup-key-<fileId>-<name>-item` / `chat-setup-manage-keys-button` — ChatSetup / API key radio and manage button
 - `chat-setup-model-search-input` / `chat-setup-model-list` / `chat-setup-model-custom-item` — ChatSetup / model combobox
-- `<prefix>-prompt-none-item` / `<prefix>-prompt-<fileId>-<name>-item` / `<prefix>-prompt-<fileId>-<name>-edit-button` / `<prefix>-prompt-new-button` — PromptList / system prompt radio list (prefix `chat-setup`)
+- `chat-setup-agent-none-item` / `chat-setup-agent-<fileId>-item` / `chat-setup-agent-<fileId>-edit-button` / `chat-setup-agent-new-button` — ChatSetup / agent rules (`agent.md`) radio, open-to-edit pencil, and "New agent.md" (only while the workspace has none)
 - `<prefix>-prompt-editor` / `<prefix>-prompt-name-input` / `<prefix>-prompt-text-input` / `<prefix>-prompt-save-button` / `<prefix>-prompt-cancel-button` / `<prefix>-prompt-delete-button` / `<prefix>-prompt-error-message` — PromptEditor / write a prompt into its `.prompt` file
 - `<prefix>-prompt-ai-button` / `<prefix>-prompt-ai-stop-button` / `<prefix>-prompt-ai-undo-button` / `<prefix>-prompt-ai-message` — PromptEditor / AI "Improve" / "Write it", stop, undo, and the token size note
+- `<prefix>-prompt-voice-button` / `<prefix>-prompt-voice-error-message` — PromptEditor / dictate into the prompt text, and its error
+- `ask-ai-panel-insert-button` — AskAiPanel / "Insert": put the answer at the file's cursor (whole-file asks in editors that can take text)
+- `ask-ai-panel-voice-button` / `ask-ai-panel-voice-error-message` — AskAiPanel / dictate a question (asked when the words are in), and its error
 - `ask-ai-panel-model-button` — AskAiPanel / footer "Provider · model · key" button; opens the picker
 - `<prefix>-picker` / `<prefix>-picker-provider-<gemini|openrouter>-item` / `<prefix>-picker-key-<fileId>-<name>-item` / `<prefix>-picker-manage-keys-button` — AiPicker / provider and key radios, manage keys (prefix `ask-ai-panel`)
 - `<prefix>-picker-model-search-input` / `<prefix>-picker-model-list` / `<prefix>-picker-model-custom-item` — AiPicker / model combobox (prefix `ask-ai-panel`)
@@ -843,8 +853,8 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 
 ## VoiceInput (chat dictation)
 - `voice-input` — VoiceInput / root, over the message box while recording and transcribing
-- `voice-input-cancel-button` — VoiceInput / throw the recording away
-- `voice-input-done-button` — VoiceInput / finish and transcribe
+- `voice-input-cancel-button` — VoiceInput / throw the recording, or its text, away
+- `voice-input-done-button` — VoiceInput / finish, transcribe and send
 - `voice-input-status-message` — VoiceInput / "Recording" / "Transcribing" for screen readers
 
 ## CodeBlockEditor (Markdown code fence, chat composer)
@@ -864,6 +874,16 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 - `math-block-source-input` — MathBlockEditor / LaTeX source textarea
 - `math-block-done-button` — MathBlockEditor / close the source editor
 - `math-block-delete-button` — MathBlockEditor / delete the block
+
+## InlineMathView (Markdown `$…$` formula, math-plugin)
+- `inline-math-formula-button` — InlineMathView / typeset formula, click to edit
+- `inline-math-source-input` — InlineMathView / LaTeX source in the edit panel
+- `inline-math-display-button` — InlineMathView / "Own line" toggle (`$…$` ↔ `$$…$$`)
+
+## ChatCodeBlock (code block in chat replies and Ask AI answers)
+- `chat-code-block` — ChatCodeBlock / root
+- `chat-code-block-wrap-button` — ChatCodeBlock / wrap long lines
+- `chat-code-block-copy-button` — ChatCodeBlock / copy the code
 - `math-pane-suggest-list` — MathPane / suggestion popup (Ctrl+Space, or Ctrl+S on Mac)
 - `math-pane-suggest-<name>-option` — MathPane / one suggestion
 - `math-pane-guide-toggle` — MathPane / Guide side panel toggle (file bar)
@@ -1406,24 +1426,14 @@ Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspa
 ## WelcomePage
 - `welcome-page` — WelcomePage / root
 - `welcome-page-skip-link` — WelcomePage / "Skip to content" link
-- `welcome-page-brand-link` — WelcomePage / nav logo link (scrolls to top)
-- `welcome-page-nav-link-<section>` — WelcomePage / nav section link (`preview`, `features`, `formats`, `desktop`)
-- `welcome-page-nav-repo-link` — WelcomePage / nav GitHub link
-- `welcome-nav-open-button` — WelcomePage / nav "Open Bento" link
+- `welcome-page-brand-link` — WelcomePage / top-left logo link (scrolls to top)
+- `welcome-page-nav-repo-link` — WelcomePage / top-right GitHub icon link
+- `welcome-nav-open-button` — WelcomePage / top-right "Open Bento" link
 - `welcome-hero-open-button` — WelcomePage / hero "Open web app" link
 - `welcome-page-hero-download-link` — WelcomePage / hero "Download for macOS" link
 - `welcome-page-desktop-notice-message` — WelcomePage / "Heads up" notice on phones, tablets and narrow windows
-- `welcome-page-pillar-list` — WelcomePage / "Why Bento" card grid
-- `welcome-page-pillar-item-<id>` — WelcomePage / "Why Bento" card
-- `welcome-page-kind-list` — WelcomePage / file-kind avatar group under "Why Bento" (AvatarGroup)
-- `welcome-page-formats-link` — WelcomePage / "See all N file kinds" learn-more link (to #formats)
-- `welcome-page-step-list` — WelcomePage / "How it flows" step list
-- `welcome-page-step-item-<num>` — WelcomePage / step card (`01`–`03`)
-- `welcome-cta-open-button` — WelcomePage / closing "Open web app" link
-- `welcome-page-cta-download-link` — WelcomePage / closing "macOS .dmg" link
-- `welcome-page-web-app-link` — WelcomePage / web-app platform card "Open the web app" learn-more link
-- `welcome-page-releases-link` — WelcomePage / desktop platform card "Release notes" learn-more link
-- `welcome-page-footer-link-<id>` — WelcomePage / footer link (`workspace`, `github`, `releases`)
+- `welcome-page-kind-list` — WelcomePage / file-kind avatar group in the hero proof row (AvatarGroup)
+- `welcome-page-laser` — WelcomePage / decorative WebGL laser over the hero (LaserFlow, desktop only)
 
 ## WelcomeDeskPreview
 - `welcome-desk-preview` — WelcomeDeskPreview / root
@@ -1437,13 +1447,6 @@ Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspa
 - `welcome-desk-preview-editor-error-message` — WelcomeDeskPreview / sample file could not be read
 - `welcome-desk-preview-editor-error-fallback` — WelcomeDeskPreview / editor crashed (ErrorBoundary)
 - `welcome-desk-preview-editor-retry-button` — WelcomeDeskPreview / retry after an editor crash
-
-## WelcomeFormats
-- `welcome-formats-category-trigger-<category>` — WelcomeFormats / category filter button
-- `welcome-formats-search` — WelcomeFormats / filter input
-- `welcome-formats-grid` — WelcomeFormats / file-kind card list
-- `welcome-formats-item-<kind>` — WelcomeFormats / file-kind card
-- `welcome-formats-empty-message` — WelcomeFormats / "No file kinds match" state
 
 ## FakeDataDialog (CsvPane "Fake data")
 - `fake-data-dialog` — FakeDataDialog / dialog root

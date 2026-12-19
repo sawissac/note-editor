@@ -156,7 +156,7 @@ export async function createAppStore() {
     (s) => s.meta,
     (s) => s.meta,
   );
-  return { store, isFirstRun: !saved };
+  return { store };
 }
 
 /**

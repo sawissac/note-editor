@@ -171,7 +171,7 @@
 
   /* The input row: type chip, growing box, send. */
   .mermaid-ai__form {
-    @apply border-app-border-mid bg-app-bg focus-within:border-app-accent focus-within:ring-app-accent/25 flex items-end gap-1 rounded-lg border p-1 transition-[border-color,box-shadow] duration-150 focus-within:ring-2;
+    @apply border-app-border-mid bg-app-bg focus-within:border-app-accent focus-within:ring-app-accent/25 relative flex items-end gap-1 rounded-lg border p-1 transition-[border-color,box-shadow] duration-150 focus-within:ring-2;
   }
   .mermaid-ai__type {
     @apply bg-app-accent-faint text-app-accent hover:bg-app-selected focus-visible:ring-app-accent/30 flex h-7 max-w-40 shrink-0 cursor-pointer items-center gap-1 overflow-hidden rounded-md border-0 px-2 text-[11px] font-semibold outline-none focus-visible:ring-2 pointer-coarse:h-9;
@@ -184,6 +184,10 @@
   }
   .mermaid-ai__type-icon {
     @apply size-3 shrink-0;
+  }
+  /* The dictation line, over the whole request box while recording. */
+  .mermaid-ai__voice-input {
+    @apply absolute inset-0 z-10 rounded-lg;
   }
   .mermaid-ai__input {
     @apply text-app-bright placeholder:text-app-dim font-description max-h-28 min-h-7 min-w-0 flex-1 resize-none border-0 bg-transparent px-1.5 py-1 text-[12px] leading-5 outline-none disabled:cursor-not-allowed pointer-coarse:text-[14px];

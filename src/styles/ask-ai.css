@@ -84,6 +84,13 @@
   .ask-ai-panel__form {
     @apply flex shrink-0 items-end gap-1.5 p-2;
   }
+  /* The question box, with the dictation line laid over it. */
+  .ask-ai-panel__field {
+    @apply relative flex min-w-0 flex-1;
+  }
+  .ask-ai-panel__voice-input {
+    @apply absolute inset-0 z-10;
+  }
   .ask-ai-panel__input {
     @apply border-app-border-mid bg-app-bg text-app-bright placeholder:text-app-dim focus-visible:border-app-accent focus-visible:ring-app-accent/30 font-description field-sizing-content max-h-32 min-h-8 min-w-0 flex-1 resize-none rounded-md border px-2.5 py-1.5 text-[12px] leading-[1.45] outline-none focus-visible:ring-2 disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:py-2.5 pointer-coarse:text-[14px];
   }

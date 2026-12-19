@@ -106,7 +106,9 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(
-          "relative z-200 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-xl border border-app-border-mid bg-app-panel text-app-text data-[state=open]:animate-[compacto-fade-up_0.15s_ease]",
+          "relative z-200 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-xl border border-app-border-mid bg-app-panel text-app-text",
+          // Reveals out of the trigger, like every drop-down (src/styles/craft.css).
+          "menu-morph [--menu-morph-origin:var(--radix-select-content-transform-origin)]",
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,

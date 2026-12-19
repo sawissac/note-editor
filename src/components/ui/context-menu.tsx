@@ -49,7 +49,7 @@ function ContextMenuContent({
         data-slot="context-menu-content"
         className={cn(
           "z-200 min-w-44 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
-          // Morphs out of the pointer (src/styles/craft.css).
+          // Reveals out of the pointer (src/styles/craft.css).
           "menu-morph [--menu-morph-origin:var(--radix-context-menu-content-transform-origin)]",
           className,
         )}
@@ -192,7 +192,7 @@ function ContextMenuSubContent({
         data-slot="context-menu-sub-content"
         className={cn(
           "z-200 min-w-44 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
-          // Morphs out of the pointer (src/styles/craft.css).
+          // Reveals out of the pointer (src/styles/craft.css).
           "menu-morph [--menu-morph-origin:var(--radix-context-menu-content-transform-origin)]",
           className,
         )}

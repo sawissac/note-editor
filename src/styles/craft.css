@@ -63,28 +63,44 @@
     craft-shimmer-b 3.7s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
-/* Menus morph out of their trigger: the surface unfolds from the trigger's
-   edge (clip), swells from Radix's transform origin on a spring, and comes
-   into focus (blur → sharp). Closing shrinks back toward the trigger.
-   Callers set `--menu-morph-origin` to Radix's origin variable. */
+/* Every drop-down (menu, context menu, popover, select) reveals out of its
+   trigger: the surface opens like a blind from the trigger's edge (clip),
+   drifts a few pixels away from the trigger and fades in. Nothing scales,
+   so nothing grows sideways from a corner. Top-side surfaces open upward;
+   pointer menus (right-click, "⋯") open down or up from the pointer; only
+   submenus open sideways, away from their parent item. Closing fades
+   back toward the trigger. `--menu-morph-origin` (Radix's origin variable)
+   is kept for callers but only the side decides the direction now. */
 @utility menu-morph {
   transform-origin: var(--menu-morph-origin, top);
   animation:
-    craft-menu-scale 0.34s var(--motion-ease-spring),
-    craft-menu-fade var(--motion-duration-base) var(--motion-ease-standard),
-    craft-menu-unfold-down var(--motion-duration-slow)
-      var(--motion-ease-standard);
+    craft-menu-reveal-down var(--motion-duration-base)
+      var(--motion-ease-standard),
+    craft-menu-fade var(--motion-duration-fast) var(--motion-ease-standard);
   &[data-side="top"] {
-    animation-name: craft-menu-scale, craft-menu-fade, craft-menu-unfold-up;
+    animation-name: craft-menu-reveal-up, craft-menu-fade;
   }
-  &[data-side="right"] {
-    animation-name: craft-menu-scale, craft-menu-fade, craft-menu-unfold-right;
+  /* Right-click / "⋯" menus sit beside the pointer (side right or left), but
+     still read top to bottom: down from the pointer, or up when Radix flips
+     them above it (align end). */
+  &[data-side="right"][data-align="end"],
+  &[data-side="left"][data-align="end"] {
+    animation-name: craft-menu-reveal-up, craft-menu-fade;
   }
-  &[data-side="left"] {
-    animation-name: craft-menu-scale, craft-menu-fade, craft-menu-unfold-left;
+  /* Submenus open away from their parent item. */
+  &[data-slot$="sub-content"][data-side="right"] {
+    animation-name: craft-menu-reveal-right, craft-menu-fade;
+  }
+  &[data-slot$="sub-content"][data-side="left"] {
+    animation-name: craft-menu-reveal-left, craft-menu-fade;
   }
   &[data-state="closed"] {
-    animation: craft-menu-out 0.14s var(--motion-ease-accelerate) forwards;
+    animation: craft-menu-out var(--motion-duration-fast)
+      var(--motion-ease-accelerate) forwards;
+  }
+  &[data-state="closed"][data-side="top"],
+  &[data-state="closed"][data-align="end"]:not([data-side="bottom"]) {
+    animation-name: craft-menu-out-up;
   }
 }
 
@@ -324,66 +340,72 @@
   }
 }
 
-@keyframes craft-menu-scale {
-  from {
-    transform: scale(0.9);
-  }
-  to {
-    transform: scale(1);
-  }
-}
 @keyframes craft-menu-fade {
   from {
     opacity: 0;
-    filter: blur(6px);
   }
   to {
     opacity: 1;
-    filter: blur(0);
   }
 }
-@keyframes craft-menu-unfold-down {
+@keyframes craft-menu-reveal-down {
   from {
-    clip-path: inset(0 0 68% 0 round 1rem);
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-4px);
   }
   to {
-    clip-path: inset(0 0 0 0 round 0);
+    clip-path: inset(0 0 0 0);
+    transform: none;
   }
 }
-@keyframes craft-menu-unfold-up {
+@keyframes craft-menu-reveal-up {
   from {
-    clip-path: inset(68% 0 0 0 round 1rem);
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(4px);
   }
   to {
-    clip-path: inset(0 0 0 0 round 0);
+    clip-path: inset(0 0 0 0);
+    transform: none;
   }
 }
-@keyframes craft-menu-unfold-right {
+@keyframes craft-menu-reveal-right {
   from {
-    clip-path: inset(0 60% 0 0 round 1rem);
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-4px);
   }
   to {
-    clip-path: inset(0 0 0 0 round 0);
+    clip-path: inset(0 0 0 0);
+    transform: none;
   }
 }
-@keyframes craft-menu-unfold-left {
+@keyframes craft-menu-reveal-left {
   from {
-    clip-path: inset(0 0 0 60% round 1rem);
+    clip-path: inset(0 0 0 100%);
+    transform: translateX(4px);
   }
   to {
-    clip-path: inset(0 0 0 0 round 0);
+    clip-path: inset(0 0 0 0);
+    transform: none;
   }
 }
 @keyframes craft-menu-out {
   from {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
+    transform: none;
   }
   to {
     opacity: 0;
-    transform: scale(0.94);
-    filter: blur(4px);
+    transform: translateY(-4px);
+  }
+}
+@keyframes craft-menu-out-up {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
 

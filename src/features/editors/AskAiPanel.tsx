@@ -8,6 +8,7 @@ import {
   IconMessageForward,
   IconPlayerStopFilled,
   IconReplace,
+  IconRowInsertBottom,
   IconSparkles,
   IconX,
 } from "@tabler/icons-react";
@@ -31,6 +32,14 @@ import { EASE_ACCELERATE, enter, pop, quick } from "@/lib/motion";
 import { askAiAboutSelection, createAtPath, openFile } from "@/store/actions";
 import { askAiSystemPrompt } from "@/system-prompts";
 import { AiPicker } from "@/features/editors/AiPicker";
+import {
+  appendSpoken,
+  DictateButton,
+  DictationError,
+  DictationOverlay,
+  isFromDictation,
+  useDictation,
+} from "@/features/editors/Dictation";
 import { useAiSetup } from "@/features/editors/use-ai-key";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { ChatMarkdown } from "@/features/editors/ChatMarkdown";
@@ -229,7 +238,9 @@ function placement(
  * Inline "Ask AI" for any editor: a floating card next to the selection (or
  * at the pane's top right for the whole file). Questions stream back as
  * Markdown; follow-ups keep the thread. The answer can be copied, swapped
- * in for the selection (code editors), or carried on in a chat.
+ * in for the selection ("Replace selection"), put at the cursor when the
+ * whole file was asked about ("Insert", where the editor can take text), or
+ * carried on in a chat. A microphone dictates the question.
  *
  * Opens by growing out of the Ask AI button (a jelly spring, an accent
  * glow, then header / chips / form rising in turn); shrinks back on close
@@ -281,6 +292,7 @@ export default function AskAiPanel({
   const [busy, setBusy] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   const [replaced, setReplaced] = React.useState(false);
+  const [inserted, setInserted] = React.useState(false);
   const abortRef = React.useRef<AbortController | null>(null);
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
   const answerRef = React.useRef<HTMLDivElement>(null);
@@ -294,6 +306,8 @@ export default function AskAiPanel({
   React.useEffect(() => () => abortRef.current?.abort(), []);
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // A running dictation takes its own Escape (it throws the words away).
+      if (e.key === "Escape" && isFromDictation(e)) return;
       if (e.key === "Escape") {
         e.preventDefault();
         if (pickingRef.current) {
@@ -351,6 +365,17 @@ export default function AskAiPanel({
     else dispatch(createAtPath(null, `keys.${extension}`, "file"));
     onClose();
   };
+  // Speech to text on the same key: the words are asked right away, or
+  // left in the box to check when the OpenRouter rewrite failed.
+  const voice = useDictation({
+    aiKey,
+    getContext: () => ({ messages: thread, draft: question }),
+    // Fills the box only; the question is sent by hand.
+    onText: (spoken) => {
+      setQuestion(appendSpoken(question, spoken));
+      inputRef.current?.focus();
+    },
+  });
   const last = thread.at(-1);
   const answer = last?.role === "assistant" && !last.error ? last.content : "";
 
@@ -361,6 +386,7 @@ export default function AskAiPanel({
     setQuestion("");
     setCopied(false);
     setReplaced(false);
+    setInserted(false);
     // The context rides on the first question only.
     const user: ChatMessage = {
       id: newMessageId(),
@@ -538,7 +564,7 @@ export default function AskAiPanel({
                   </m.p>
                 ) : msg.content ? (
                   <m.div key={msg.id} {...POP_IN}>
-                    <ChatMarkdown text={msg.content} />
+                    <ChatMarkdown text={msg.content} compact />
                   </m.div>
                 ) : (
                   <m.p
@@ -615,6 +641,25 @@ export default function AskAiPanel({
                   {replaced ? "Replaced" : "Replace selection"}
                 </button>
               ) : null}
+              {request.insert && !request.replace ? (
+                <button
+                  type="button"
+                  className="ask-ai-panel__action"
+                  data-testid="ask-ai-panel-insert-button"
+                  title="Put this answer at the cursor in the file (undo with ⌘Z)"
+                  onClick={() => {
+                    request.insert!(answerBody(answer));
+                    setInserted(true);
+                  }}
+                >
+                  {inserted ? (
+                    <IconCheck aria-hidden />
+                  ) : (
+                    <IconRowInsertBottom aria-hidden />
+                  )}
+                  {inserted ? "Inserted" : "Insert"}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="ask-ai-panel__action"
@@ -641,28 +686,41 @@ export default function AskAiPanel({
               void ask(question);
             }}
           >
-            <textarea
-              ref={inputRef}
-              rows={1}
-              value={question}
-              disabled={aiKey === null}
-              placeholder={
-                thread.length ? "Ask a follow-up…" : "Ask about this…"
-              }
-              className="ask-ai-panel__input"
-              data-testid="ask-ai-panel-input"
-              onChange={(e) => setQuestion(e.target.value)}
-              onKeyDown={(e) => {
-                // Enter asks; Shift+Enter breaks the line.
-                if (
-                  e.key === "Enter" &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing
-                ) {
-                  e.preventDefault();
-                  void ask(question);
+            <div className="ask-ai-panel__field">
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={question}
+                disabled={aiKey === null || voice.status !== null}
+                placeholder={
+                  thread.length ? "Ask a follow-up…" : "Ask about this…"
                 }
-              }}
+                className="ask-ai-panel__input"
+                data-testid="ask-ai-panel-input"
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter asks; Shift+Enter breaks the line.
+                  if (
+                    e.key === "Enter" &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault();
+                    void ask(question);
+                  }
+                }}
+              />
+              <DictationOverlay
+                voice={voice}
+                className="ask-ai-panel__voice-input"
+                onCancel={() => inputRef.current?.focus()}
+              />
+            </div>
+            <DictateButton
+              voice={voice}
+              testId="ask-ai-panel-voice-button"
+              label="Dictate a question in English"
+              disabled={busy}
             />
             {busy ? (
               <button
@@ -686,6 +744,10 @@ export default function AskAiPanel({
               </button>
             )}
           </m.form>
+          <DictationError
+            voice={voice}
+            testId="ask-ai-panel-voice-error-message"
+          />
           {aiKey ? (
             <m.div className="ask-ai-panel__footer" variants={PART}>
               <button

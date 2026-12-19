@@ -187,6 +187,21 @@ body {
   z-index: 300;
 }
 
+/* MDXEditor's own drop-downs (the block-type select, table "⋯" menus) reveal
+   out of their trigger like the app's (`menu-morph`, src/styles/craft.css). */
+.mdxeditor-popup-container [class*="_selectContent_"],
+.mdxeditor-popup-container [class*="_toolbarNodeKindSelectContainer_"],
+.mdxeditor-popup-container [role="menu"] {
+  animation:
+    craft-menu-reveal-down var(--motion-duration-base)
+      var(--motion-ease-standard),
+    craft-menu-fade var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.mdxeditor-popup-container [class*="_selectContent_"][data-side="top"],
+.mdxeditor-popup-container [role="menu"][data-side="top"] {
+  animation-name: craft-menu-reveal-up, craft-menu-fade;
+}
+
 /* ---- Markdown content typography --------------------------------------- */
 /* Full-width column. Positioned on the wrapper, not on the editable block, so
    MDXEditor's absolutely-positioned placeholder shares the same box as the text. */

@@ -4,11 +4,15 @@
  *
  * The zoomable Mermaid preview (react-zoom-pan-pinch): wheel / pinch to
  * zoom, drag to pan, and a floating control bar (zoom out, level, zoom in,
- * fit). Imported by MermaidPane, so it ships in the lazy pane chunk. */
+ * fit). Imported by MermaidZoom.tsx (Mermaid pane and chat replies). */
 
 @layer components {
   .mermaid-zoom {
     @apply relative min-h-0 flex-1 overflow-hidden;
+  }
+  /* In a chat reply: height set inline from the diagram (clamped). */
+  .mermaid-zoom--inline {
+    @apply bg-app-bg flex-none;
   }
   /* Size comes from the library's inline wrapperStyle (100% × 100%).
    * `touch-none`: one finger pans, two pinch — the library's own touch

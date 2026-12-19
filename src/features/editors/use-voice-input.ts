@@ -2,13 +2,12 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 
 import { runAi } from "@/lib/ai-run";
+import { dictateInBrowser, type Dictation } from "@/lib/browser-speech";
 import {
-  deferred,
-  dictateInBrowser,
-  type Dictation,
-} from "@/lib/browser-speech";
-import { type ChatMessage, type ChatProvider, providerInfo } from "@/lib/chat-doc";
-import { transcribeWithGemini } from "@/lib/gemini-transcribe";
+  type ChatMessage,
+  type ChatProvider,
+  providerInfo,
+} from "@/lib/chat-doc";
 import { dictationPrompt } from "@/system-prompts";
 
 export type VoiceStatus = "recording" | "transcribing";
@@ -32,43 +31,6 @@ function messageOf(error: unknown) {
     return "No microphone was found.";
   }
   return error instanceof Error ? error.message : "Dictation failed.";
-}
-
-/** Records `stream`; Gemini turns the recording into text once stopped. */
-function dictateWithGemini(
-  stream: MediaStream,
-  options: { apiKey: string; model: string },
-  onStopped: () => void,
-): Dictation {
-  const type = ["audio/webm;codecs=opus", "audio/mp4"].find((t) =>
-    MediaRecorder.isTypeSupported(t),
-  );
-  const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
-  const chunks: BlobPart[] = [];
-  const { promise, resolve, reject } = deferred<string>();
-  recorder.ondataavailable = (event) => {
-    if (event.data.size) chunks.push(event.data);
-  };
-  recorder.onerror = () => reject(new Error("The recording could not be read."));
-  // Also when the recorder stops by itself (microphone unplugged).
-  recorder.onstop = () => {
-    onStopped();
-    const audio = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
-    transcribeWithGemini({ ...options, audio }).then(resolve, reject);
-  };
-  recorder.start();
-  const stop = () => {
-    if (recorder.state !== "inactive") recorder.stop();
-  };
-  return {
-    text: promise,
-    stop,
-    discard: () => {
-      recorder.onstop = null;
-      stop();
-      reject(new DOMException("Discarded", "AbortError"));
-    },
-  };
 }
 
 /** What the dictation is about, to tell misheard words from meant ones. */
@@ -103,58 +65,63 @@ function contextBlocks({ messages, draft }: DictationContext) {
 async function rewrite(
   raw: string,
   context: DictationContext,
+  provider: ChatProvider,
   apiKey: string,
   signal: AbortSignal,
 ) {
   const text = await runAi({
-    key: { provider: "openrouter", key: apiKey, name: "" },
-    // Always auto, whatever the chat's model: OpenRouter picks one that fits.
-    model: providerInfo("openrouter").defaultModel,
+    key: { provider, key: apiKey, name: "" },
+    // Always the provider's default (`openrouter/free`, `gemini-2.5-flash`),
+    // whatever model the chat or feature uses.
+    model: providerInfo(provider).defaultModel,
     system: await dictationPrompt(),
     turns: [
       ...contextBlocks(context),
       `<dictation>\n${raw}\n</dictation>`,
     ].join("\n\n"),
-    reasoning: "medium",
+    // OpenRouter only: think first. Gemini's flash model thinks on its own.
+    ...(provider === "openrouter" ? { reasoning: "medium" as const } : {}),
     signal,
   });
   return text.replace(/<\/?dictation>/g, "").trim();
 }
 
 /**
- * English dictation for the chat's message box, on the chat's own key. With Gemini
- * the recording itself is transcribed; with OpenRouter the browser's speech
- * recognition writes the words and `openrouter/auto` works out what was meant
- * and rewrites them (if that fails, the words are used as they were
- * recognized and `error` says so).
+ * English dictation on the chat's (or feature's) own key, the same way for
+ * both providers: the browser's speech recognition writes the words, then
+ * the provider's default model (`openrouter/free`, or Gemini's flash model)
+ * works out what was meant and rewrites them. No audio is sent to the AI.
+ * If the rewrite fails, the words are used as they were recognized and
+ * `error` says so.
  *
  * Changing the provider or key, or leaving the chat, throws a running
  * dictation away and frees the microphone.
  *
  * @param options.apiKey - The chosen key; without one `available` is false.
- * @param options.model - The chat's model, which transcribes for Gemini.
  * @param options.getContext - Read when the words are in, for the rewrite.
  * @param options.onText - Called with the finished text, after `status` is
- *   back to null, so the message box can take focus again.
+ *   back to null, so the message box can take focus again. `needsCheck` is
+ *   true when the rewrite failed and the words are only as recognized.
  */
 export function useVoiceInput({
   provider,
   apiKey,
-  model,
   getContext,
   onText,
 }: {
   provider: ChatProvider;
   apiKey: string | undefined;
-  model: string;
   getContext: () => DictationContext;
-  onText: (text: string) => void;
+  onText: (text: string, needsCheck: boolean) => void;
 }) {
   const [status, setStatus] = React.useState<VoiceStatus | null>(null);
   /** What the voice line draws; null where it can't be had (see `start`). */
   const [stream, setStream] = React.useState<MediaStream | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const runRef = React.useRef<Run | null>(null);
+  // A dictation outlives the render it began in; it ends with the newest.
+  const latestRef = React.useRef({ getContext, onText });
+  latestRef.current = { getContext, onText };
 
   const cancel = React.useCallback(() => {
     const run = runRef.current;
@@ -179,19 +146,13 @@ export function useVoiceInput({
     const run: Run = { abort: new AbortController() };
     runRef.current = run;
     const { signal } = run.abort;
-    const isGemini = provider === "gemini";
     setError(null);
     try {
-      // Phones give the microphone to one user at a time, and the browser's
-      // recognizer needs it, so there the voice line stays flat.
+      // The stream only draws the voice line. Phones give the microphone to
+      // one user at a time, and the browser's recognizer needs it, so there
+      // the line stays flat.
       const shared = !window.matchMedia("(pointer: coarse)").matches;
-      if (isGemini || shared) {
-        if (
-          !navigator.mediaDevices?.getUserMedia ||
-          (isGemini && !window.MediaRecorder)
-        ) {
-          throw new Error("Audio recording is not supported in this browser.");
-        }
+      if (shared && navigator.mediaDevices?.getUserMedia) {
         const opened = await navigator.mediaDevices.getUserMedia({
           audio: true,
         });
@@ -202,25 +163,23 @@ export function useVoiceInput({
         }
         run.stream = opened;
       }
-      run.dictation =
-        isGemini && run.stream
-          ? dictateWithGemini(run.stream, { apiKey, model }, () => {
-              stopTracks(run.stream);
-              setStatus("transcribing");
-            })
-          : dictateInBrowser();
+      run.dictation = dictateInBrowser();
       setStream(run.stream ?? null);
       setStatus("recording");
 
       let text = await run.dictation.text;
       let problem: string | null = null;
       if (!text.trim()) throw new Error("No speech was heard. Try again.");
-      if (!isGemini) {
-        try {
-          text = await rewrite(text, getContext(), apiKey, signal);
-        } catch (cause) {
-          problem = `Not rewritten, check the text: ${messageOf(cause)}`;
-        }
+      try {
+        text = await rewrite(
+          text,
+          latestRef.current.getContext(),
+          provider,
+          apiKey,
+          signal,
+        );
+      } catch (cause) {
+        problem = `Not rewritten, check the text: ${messageOf(cause)}`;
       }
       if (signal.aborted) return;
       runRef.current = null;
@@ -228,7 +187,7 @@ export function useVoiceInput({
         setStatus(null);
         setError(problem);
       });
-      onText(text);
+      latestRef.current.onText(text, problem !== null);
     } catch (cause) {
       if (signal.aborted) return;
       runRef.current = null;
@@ -245,8 +204,7 @@ export function useVoiceInput({
     if (!run?.dictation) return;
     setStatus("transcribing");
     run.dictation.stop();
-    // Gemini's recorder still needs the stream until it has stopped.
-    if (provider !== "gemini") stopTracks(run.stream);
+    stopTracks(run.stream);
   };
 
   return {

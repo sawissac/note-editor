@@ -146,3 +146,9 @@ const highlight = HighlightStyle.define([
  * One shared array: MDXEditor rebuilds its editors when the list changes.
  */
 export const CODE_MIRROR_THEME = [chrome, syntaxHighlighting(highlight)];
+
+/**
+ * The token colours on their own, for code drawn without an editor (chat
+ * replies). Its stylesheet is mounted by whoever uses it outside CodeMirror.
+ */
+export const CODE_HIGHLIGHT = highlight;

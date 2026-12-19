@@ -15,6 +15,13 @@ import { Button } from "@/components/ui/button";
 import { estimateTokens, formatTokens, runAi } from "@/lib/ai-run";
 import { cn } from "@/lib/cn";
 import { promptWriterPrompt } from "@/system-prompts";
+import {
+  appendSpoken,
+  DictateButton,
+  DictationError,
+  DictationOverlay,
+  useDictation,
+} from "@/features/editors/Dictation";
 import { useAiKey } from "@/features/editors/use-ai-key";
 import type { PromptChoice, PromptDraft } from "@/features/editors/use-prompts";
 
@@ -266,7 +273,8 @@ export function PromptChips({
  * usually shorter (streaming into the box, with the size before → after and
  * Undo); with an empty text but a name it reads "Write it" and drafts one
  * from the name. Nothing is saved until Save. Uses the workspace's first
- * key (`useAiKey`); hidden when there is none.
+ * key (`useAiKey`); hidden when there is none. The microphone beside it
+ * dictates into the text (speech to text on the same key).
  *
  * Styles: BEM block `prompt-editor` (`src/styles/prompt-picker.css`).
  *
@@ -276,7 +284,8 @@ export function PromptChips({
  * @param props.onDone - Leave the form (after saving, deleting or Cancel).
  * @param props.testIdPrefix - Prefix for the form's test ids. AI ids:
  *   `<prefix>-prompt-ai-button`, `-prompt-ai-undo-button`,
- *   `-prompt-ai-stop-button`, `-prompt-ai-message`.
+ *   `-prompt-ai-stop-button`, `-prompt-ai-message`, `-prompt-voice-button`,
+ *   `-prompt-voice-error-message`.
  */
 export function PromptEditor({
   prompt,
@@ -301,6 +310,17 @@ export function PromptEditor({
   const [writing, setWriting] = React.useState(false);
   const aiAbort = React.useRef<AbortController | null>(null);
   React.useEffect(() => () => aiAbort.current?.abort(), []);
+  const textRef = React.useRef<HTMLTextAreaElement>(null);
+  // Speech to text: the words join the prompt text (never saved on their own).
+  const voice = useDictation({
+    aiKey,
+    getContext: () => ({ messages: [], draft: text }),
+    onText: (spoken) => {
+      setText((current) => appendSpoken(current, spoken));
+      setBefore(null);
+      textRef.current?.focus();
+    },
+  });
 
   const improve = async () => {
     if (!aiKey || writing || (!text.trim() && !name.trim())) return;
@@ -381,28 +401,42 @@ export function PromptEditor({
         data-testid={`${testIdPrefix}-prompt-name-input`}
         onChange={(e) => setName(e.target.value)}
       />
-      <textarea
-        autoFocus={Boolean(prompt)}
-        className="prompt-editor__text"
-        aria-label="System prompt"
-        placeholder="How the assistant should behave…"
-        value={text}
-        readOnly={writing}
-        data-testid={`${testIdPrefix}-prompt-text-input`}
-        onChange={(e) => {
-          setText(e.target.value);
-          if (before !== null && !writing) setBefore(null);
-        }}
-        onKeyDown={(e) => {
-          // ⌘/Ctrl+Enter saves from the text box.
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
-          }
-        }}
-      />
+      <div className="prompt-editor__field">
+        <textarea
+          ref={textRef}
+          autoFocus={Boolean(prompt)}
+          className="prompt-editor__text"
+          aria-label="System prompt"
+          placeholder="How the assistant should behave…"
+          value={text}
+          readOnly={writing || voice.status !== null}
+          data-testid={`${testIdPrefix}-prompt-text-input`}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (before !== null && !writing) setBefore(null);
+          }}
+          onKeyDown={(e) => {
+            // ⌘/Ctrl+Enter saves from the text box.
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        <DictationOverlay
+          voice={voice}
+          className="prompt-editor__voice-input"
+          onCancel={() => textRef.current?.focus()}
+        />
+      </div>
       {aiKey ? (
         <div className="prompt-editor__ai">
+          <DictateButton
+            voice={voice}
+            testId={`${testIdPrefix}-prompt-voice-button`}
+            label="Dictate the prompt in English"
+            disabled={writing}
+          />
           {writing ? (
             <button
               type="button"
@@ -460,6 +494,10 @@ export function PromptEditor({
           ) : null}
         </div>
       ) : null}
+      <DictationError
+        voice={voice}
+        testId={`${testIdPrefix}-prompt-voice-error-message`}
+      />
       {error ? (
         <p
           role="alert"

@@ -83,7 +83,12 @@ import { uiActions } from "@/store/ui-slice";
 import { FileBarSlotProvider } from "@/features/editors/file-bar-slot";
 import { ScrollRow } from "@/components/scroll-row";
 import { AskAiSelection } from "@/features/editors/AskAiSelection";
-import { type AskAiRequest, openMermaidAi } from "@/lib/ask-ai";
+import { useLastCaret } from "@/features/editors/use-last-caret";
+import {
+  type AskAiRequest,
+  captureInsert,
+  openMermaidAi,
+} from "@/lib/ask-ai";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import { PaneSkeleton } from "@/features/editors/PaneSkeleton";
 import { renderPane } from "@/features/editors/pane-registry";
@@ -529,10 +534,18 @@ function FilePane({
   const store = useAppStore();
   const [askAi, setAskAi] = React.useState<AskAiRequest | null>(null);
   const [askAiError, setAskAiError] = React.useState<string | null>(null);
+  const lastCaret = useLastCaret(bodyRef);
 
-  /** Ask AI about the whole file (toolbar button). */
+  /**
+   * Ask AI about the whole file (toolbar button). The answer can go back in
+   * at the cursor ("Insert"): the editor's own inserter (code editors, the
+   * Markdown note), else the last caret in a text box of the pane. Taken
+   * now, before focus and the cursor move on.
+   */
   const askAboutFile = async () => {
     setAskAiError(null);
+    const body = bodyRef.current;
+    const insert = body ? (captureInsert(body) ?? lastCaret()) : undefined;
     try {
       await Promise.resolve(save()).catch(() => undefined);
       const [{ fileAsText }, content] = await Promise.all([
@@ -553,6 +566,7 @@ function FilePane({
             : text,
         where: "whole file",
         anchor: null,
+        insert,
       });
     } catch (error) {
       setAskAiError(error instanceof Error ? error.message : String(error));

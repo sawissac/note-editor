@@ -16,6 +16,9 @@ function blobBase64(blob: Blob) {
   });
 }
 
+/** What Gemini answers for silence, so it does not make words up. */
+const NO_SPEECH = "[no speech]";
+
 /** Transcribe one browser recording with the user's own Gemini API key. */
 export async function transcribeWithGemini({
   apiKey,
@@ -37,7 +40,7 @@ export async function transcribeWithGemini({
         role: "user",
         parts: [
           {
-            text: "Transcribe the English speech in this audio accurately. Return only the spoken words, without commentary or quotation marks.",
+            text: `Transcribe the English speech in this audio accurately. Return only the spoken words, without commentary or quotation marks. If nobody speaks, return exactly ${NO_SPEECH}`,
           },
           { inlineData: { mimeType, data } },
         ],
@@ -47,5 +50,8 @@ export async function transcribeWithGemini({
   });
   const text = response.text?.trim();
   if (!text) throw new Error("Gemini did not return a transcript.");
+  if (text.toLowerCase().startsWith(NO_SPEECH)) {
+    throw new Error("No speech was heard. Try again.");
+  }
   return text;
 }

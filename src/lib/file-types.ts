@@ -12,7 +12,13 @@ import {
   sniffImageFormat,
 } from "@/lib/image-formats";
 
-import { type FileKind, KIND_IDS, KINDS, type KindDef } from "@/lib/kind-registry";
+import { AGENT_FILE_NAME, isAgentFileName } from "@/lib/agent-file";
+import {
+  type FileKind,
+  KIND_IDS,
+  KINDS,
+  type KindDef,
+} from "@/lib/kind-registry";
 
 export type { FileKind } from "@/lib/kind-registry";
 
@@ -91,11 +97,11 @@ export function suggestFileNames(
   const typed = rawName.trim().toLowerCase();
   const appFiles =
     typed.length >= 3
-      ? Object.values(APP_FILES).filter(
+      ? [...Object.values(APP_FILES), AGENT_FILE_NAME].filter(
           (name) => name.startsWith(typed) && name !== typed,
         )
       : [];
-  if (isAppFileName(typed)) return [];
+  if (isAppFileName(typed) || isAgentFileName(typed)) return [];
   return [...appFiles, ...completeName(rawName, creatableExtensions(disabled))];
 }
 

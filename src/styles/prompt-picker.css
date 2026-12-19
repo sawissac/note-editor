@@ -104,6 +104,13 @@
   .prompt-editor__name {
     @apply border-app-border-mid bg-app-bg text-app-bright placeholder:text-app-dim hover:border-app-border-accent focus-visible:border-app-accent focus-visible:ring-app-accent/30 h-8 w-full min-w-0 shrink-0 rounded-md border px-2 text-[12px] transition-colors duration-150 outline-none focus-visible:ring-2 pointer-coarse:h-10 pointer-coarse:text-[14px];
   }
+  /* The text box, with the dictation line laid over it. */
+  .prompt-editor__field {
+    @apply relative flex min-h-20 flex-1 flex-col;
+  }
+  .prompt-editor__voice-input {
+    @apply absolute inset-x-0 top-0 z-10 h-10;
+  }
   .prompt-editor__text {
     @apply border-app-border-mid bg-app-bg text-app-bright placeholder:text-app-dim hover:border-app-border-accent focus-visible:border-app-accent focus-visible:ring-app-accent/30 min-h-20 w-full min-w-0 flex-1 resize-none rounded-md border px-2 py-1.5 text-[12px] leading-relaxed transition-colors duration-150 outline-none focus-visible:ring-2 pointer-coarse:text-[14px];
   }

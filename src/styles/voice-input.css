@@ -5,7 +5,7 @@
 
 @layer components {
   .voice-input {
-    @apply border-app-accent bg-app-bg ring-app-accent/30 flex items-center gap-1.5 overflow-hidden rounded-md border pr-1 pl-3 ring-2;
+    @apply border-app-accent bg-app-bg ring-app-accent/30 flex items-center gap-1.5 overflow-hidden rounded-md border pr-1 pl-3 ring-2 outline-none;
   }
   .voice-input__wave {
     @apply text-app-accent h-7 min-w-0 flex-1 transition-opacity duration-300;
@@ -26,6 +26,16 @@
   .voice-input__label {
     @apply pr-2 text-[12px];
   }
+  /* One-line boxes (Ask AI, Mermaid AI bar, prompt form). */
+  .voice-input--compact {
+    @apply gap-1 pr-0.5 pl-2;
+  }
+  .voice-input--compact .voice-input__wave {
+    @apply h-5;
+  }
+  .voice-input--compact .voice-input__time {
+    @apply text-[11px];
+  }
   .voice-input__status {
     @apply sr-only;
   }
@@ -34,4 +44,9 @@
 /* Button sizes itself with utilities, which outrank `@layer components`. */
 .voice-input__button {
   @apply shrink-0 rounded-full;
+}
+/* After the base rule: a small button and a thin ring that stay inside a
+ * one-line box (Done takes focus on open, so its ring always shows). */
+.voice-input--compact .voice-input__button {
+  @apply size-6 focus-visible:ring-2 [&_svg]:size-3;
 }

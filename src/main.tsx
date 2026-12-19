@@ -20,8 +20,9 @@ import { installNoteLinkSync } from "@/lib/note-link-sync";
 import { installTouchDrag } from "@/lib/touch-drag";
 import { keepStorageInMemory } from "@/lib/storage";
 import { installViewportReset } from "@/lib/viewport-reset";
+import { OPEN_APP_PARAM } from "@/lib/open-app";
 import { createAppStore } from "@/store";
-import { purgeExpiredTrash, seedWorkspace } from "@/store/actions";
+import { purgeExpiredTrash } from "@/store/actions";
 
 /**
  * In production the entry stylesheet loads without blocking first paint
@@ -66,12 +67,51 @@ function retireServiceWorker() {
   }
 }
 
+/** Set for the tab's session once the visitor presses "Open Bento", so a
+ *  reload keeps them in the app instead of the landing page. */
+const ENTERED_KEY = "bento:entered";
+
+/**
+ * The landing page is the default screen: `/` shows it until the visitor
+ * presses "Open Bento" (a link to `/?app`, see src/lib/open-app.ts),
+ * which boots the workspace and remembers that for the rest of the tab's
+ * session.
+ * `/welcome` always shows it; the desktop app (Electron) never does.
+ */
+function shouldShowWelcome(): boolean {
+  const { pathname, search, hash } = window.location;
+  if (/^\/welcome\/?$/.test(pathname)) return true;
+  if (/\bElectron\//.test(navigator.userAgent)) return false;
+  const params = new URLSearchParams(search);
+  if (params.has(OPEN_APP_PARAM)) {
+    try {
+      sessionStorage.setItem(ENTERED_KEY, "1");
+    } catch {
+      // Storage blocked: the app still opens for this load.
+    }
+    params.delete(OPEN_APP_PARAM);
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${pathname}${query ? `?${query}` : ""}${hash}`,
+    );
+    return false;
+  }
+  try {
+    return sessionStorage.getItem(ENTERED_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
 async function boot() {
   retireServiceWorker();
 
-  // Dedicated landing page route: renders on all viewports immediately
-  // without initializing the IndexedDB workspace store or 2s boot splash.
-  if (/^\/welcome\/?$/.test(window.location.pathname)) {
+  // Landing page (the default screen, see shouldShowWelcome): renders on
+  // all viewports immediately without initializing the IndexedDB
+  // workspace store or 2s boot splash.
+  if (shouldShowWelcome()) {
     // The page's live preview runs the real editors on sample files: their
     // saves, and a `.theme` applied there, stay in this page load only.
     keepStorageInMemory();
@@ -121,8 +161,9 @@ async function boot() {
   installTouchDrag();
   // iPadOS leaves the page scrolled after the keyboard closes; undo that.
   installViewportReset();
-  const { store, isFirstRun } = await createAppStore();
-  if (isFirstRun) await store.dispatch(seedWorkspace());
+  // First run starts empty: the landing page already introduces Bento, so
+  // no Welcome.md is seeded.
+  const { store } = await createAppStore();
   // Trash entries older than 30 days are deleted for good.
   void store.dispatch(purgeExpiredTrash());
   // `.link` files re-write their targets whenever their source changes.

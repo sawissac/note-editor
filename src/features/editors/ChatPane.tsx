@@ -74,6 +74,7 @@ import {
 } from "@/features/editors/ChatComposer";
 import { ChatMarkdown } from "@/features/editors/ChatMarkdown";
 import { ChatSetup } from "@/features/editors/ChatPickers";
+import { useAgentFiles } from "@/features/editors/use-agent-files";
 import { ChatSaveDialog } from "@/features/editors/ChatSaveDialog";
 import { linkedTranscript } from "@/features/editors/chat-save";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
@@ -244,18 +245,20 @@ export default function ChatPane({
 
   const { options, keyFiles } = useKeyOptions(doc.provider);
   const promptLibrary = usePromptLibrary();
+  // The chat's agent rules: the picked `agent.md`, while it still exists.
+  const agentFiles = useAgentFiles();
+  const agent = doc.agentRef
+    ? agentFiles.agents?.find((a) => a.fileId === doc.agentRef!.fileId)
+    : undefined;
+  // Read at send time, like `docRef`, so a reply uses the latest rules.
+  const agentRef = React.useRef(agent);
+  agentRef.current = agent;
   const prompts = promptLibrary.prompts;
   // Prompt form above the message box: `undefined` closed, `null` a new
   // prompt, else the one being edited.
   const [editingPrompt, setEditingPrompt] = React.useState<
     PromptChoice | null | undefined
   >();
-  const prompt = doc.promptRef
-    ? prompts?.find(
-        (p) =>
-          p.fileId === doc.promptRef!.fileId && p.name === doc.promptRef!.name,
-      )
-    : undefined;
   const mentionFiles = useMentionFiles();
   const draftContextFiles = React.useMemo(
     () => mentionFiles.filter((file) => draftContextIds.includes(file.id)),
@@ -283,14 +286,9 @@ export default function ChatPane({
   const voice = useVoiceInput({
     provider: doc.provider,
     apiKey: selected?.key,
-    model: doc.model,
     getContext: () => ({ messages: docRef.current.messages, draft }),
-    onText: (text) => composerRef.current?.appendText(text),
+    onText: (text) => fillDictation(text),
   });
-  // Read at send time, like `docRef`, so a reply uses the prompt's latest text.
-  const promptRef = React.useRef(prompt);
-  promptRef.current = prompt;
-
   // Pick the first key when none is chosen (or the chosen one is gone).
   React.useEffect(() => {
     if (!options?.length || selected) return;
@@ -361,7 +359,7 @@ export default function ChatPane({
     const sent = unfoldedMessages({ messages: history, memory });
     try {
       const system = await chatSystemPrompt(
-        promptRef.current?.text,
+        agentRef.current,
         sent.flatMap((m) => m.attachments ?? []),
         sent,
       );
@@ -476,10 +474,9 @@ export default function ChatPane({
   React.useEffect(() => () => compactAbort.current?.abort(), []);
   const foldable = foldableMessages(doc);
   const sendTokens = React.useMemo(
-    () => replyTokens(doc, promptRef.current?.text ?? ""),
-    // The prompt text only nudges the estimate; messages drive it.
+    () => replyTokens(doc, agent?.text ?? ""),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc.messages, doc.memory],
+    [doc.messages, doc.memory, agent?.text],
   );
   const compact = async () => {
     if (!aiKey || compacting || streamingId || !foldable.length) return;
@@ -529,8 +526,7 @@ export default function ChatPane({
 
   /** Sends `raw` as the next user message, with any pending references. */
   const sendText = async (raw: string) => {
-    // The rich-text editor can serialize a trailing space as `&#x20;`.
-    const text = raw.replace(/(?:\s|&#x20;|&#32;)+$/, "").trim();
+    const text = trimMessage(raw);
     if (!text || streamingId || !selected || !docRef.current.model.trim())
       return;
     const attachments = [
@@ -573,6 +569,14 @@ export default function ChatPane({
   };
 
   /**
+   * Dictated text is in: it goes after whatever is typed in the message box
+   * and waits there to be checked and sent by hand. Never sent on its own.
+   */
+  const fillDictation = (spoken: string) => {
+    composerRef.current?.appendText(spoken);
+  };
+
+  /**
    * A prompt chip was pressed: sends its text followed by whatever is typed
    * in the message box (then clears the box), or the prompt alone if empty.
    */
@@ -588,13 +592,9 @@ export default function ChatPane({
     void sendText(`${promptText.trim()}\n\n${draft}`);
   };
 
-  /** Removes a prompt; a chat using it as its system prompt drops it too. */
+  /** Removes a prompt from its `.prompt` file. */
   const deletePrompt = async (p: PromptChoice) => {
     await promptLibrary.remove(p);
-    const ref = docRef.current.promptRef;
-    if (ref?.fileId === p.fileId && ref.name === p.name) {
-      update((d) => ({ ...d, promptRef: null }));
-    }
   };
 
   /** Asks again for the last reply (or answers a trailing question). */
@@ -658,8 +658,8 @@ export default function ChatPane({
           model={doc.model}
           models={models}
           modelsLoading={modelsLoading}
-          prompts={prompts}
-          promptValue={prompt}
+          agents={agentFiles.agents}
+          agentId={agent?.fileId}
           temperature={doc.temperature}
           busy={Boolean(streamingId)}
           onProvider={setProvider}
@@ -671,14 +671,15 @@ export default function ChatPane({
           }
           onManageKeys={openKeys}
           onModel={(model) => update((d) => ({ ...d, model }))}
-          onPrompt={(p) =>
-            update((d) => ({
-              ...d,
-              promptRef: p ? { fileId: p.fileId, name: p.name } : null,
-            }))
+          onAgent={(fileId) =>
+            update((d) => ({ ...d, agentRef: fileId ? { fileId } : null }))
           }
-          onSavePrompt={promptLibrary.save}
-          onDeletePrompt={deletePrompt}
+          onOpenAgent={(fileId) => dispatch(openFile(fileId))}
+          onNewAgent={() =>
+            void agentFiles
+              .create()
+              .then((fileId) => update((d) => ({ ...d, agentRef: { fileId } })))
+          }
           onTemperature={(temperature) =>
             update((d) => ({ ...d, temperature }))
           }
@@ -1439,6 +1440,11 @@ function Pending({ since }: { since: number }) {
 
 /** Whether the composer's formatting toolbar shows (hidden by default) — one choice for every chat. */
 const SHOW_TOOLS_KEY = "chat-composer-tools";
+
+/** The rich-text editor can serialize a trailing space as `&#x20;`. */
+function trimMessage(text: string) {
+  return text.replace(/(?:\s|&#x20;|&#32;)+$/, "").trim();
+}
 
 function readShowTools() {
   try {

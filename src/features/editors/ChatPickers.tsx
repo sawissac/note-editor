@@ -1,6 +1,8 @@
 import {
   IconCheck,
   IconChevronDown,
+  IconPencil,
+  IconPlus,
   IconSettings,
   IconSparkles,
 } from "@tabler/icons-react";
@@ -23,8 +25,13 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { type ChatProvider, PROVIDERS } from "@/lib/chat-doc";
 import { cn } from "@/lib/cn";
-import { PromptEditor, PromptList } from "@/features/editors/PromptPicker";
-import type { PromptChoice, PromptDraft } from "@/features/editors/use-prompts";
+import type { AgentChoice } from "@/features/editors/use-agent-files";
+
+/** Short label of an agent file: its folder, or "Workspace" at the root. */
+function agentLabel(path: string) {
+  const parts = path.split("/");
+  return parts.length > 1 ? (parts.at(-2) ?? path) : "Workspace";
+}
 
 export type KeyChoice = { fileId: string; name: string; path: string };
 const keyId = (k: { fileId: string; name: string }) => `${k.fileId}/${k.name}`;
@@ -32,10 +39,9 @@ const keyId = (k: { fileId: string; name: string }) => `${k.fileId}/${k.name}`;
 /**
  * Everything a chat is set up with, behind one file-bar button that reads
  * `Provider · model`. The popover has two panes — provider, API key and
- * system prompt as radio lists on the left, the searchable model list on the
- * right — over a slim footer with the temperature. Prompts live in `.prompt`
- * files: a prompt's pencil, or "New prompt", swaps the model list for a
- * {@link PromptEditor} that writes the file.
+ * agent (an `agent.md` file whose rules the chat follows) as radio lists on
+ * the left, the searchable model list on the right — over a slim footer
+ * with the temperature.
  *
  * Styles: BEM block `chat-setup` (`src/styles/chat-pane.css`).
  *
@@ -45,26 +51,27 @@ const keyId = (k: { fileId: string; name: string }) => `${k.fileId}/${k.name}`;
  * @param props.model - Current model id (any id may be typed).
  * @param props.models - Listed model ids, as suggestions.
  * @param props.modelsLoading - The model list is being fetched.
- * @param props.prompts - Entries of the workspace's `.prompt` files; `null`
- *   while reading.
- * @param props.promptValue - The chosen prompt, if any.
+ * @param props.agents - The workspace's `agent.md` files; `null` while read.
+ * @param props.agentId - File id of the picked agent, if any.
  * @param props.temperature - Sampling temperature, 0–2.
  * @param props.busy - A reply is streaming: provider and key are locked.
  * @param props.onProvider - Provider picked.
  * @param props.onKey - Key picked.
  * @param props.onManageKeys - Open (or create) the key file.
  * @param props.onModel - Model picked or typed.
- * @param props.onPrompt - Prompt picked; `null` for none.
- * @param props.onSavePrompt - Writes a prompt draft into its `.prompt` file.
- * @param props.onDeletePrompt - Removes a prompt from its file.
+ * @param props.onAgent - Agent picked (a file id), or `null` for none.
+ * @param props.onOpenAgent - Open an `agent.md` to edit it.
+ * @param props.onNewAgent - Create `agent.md` at the root (offered while
+ *   the workspace has none).
  * @param props.onTemperature - Temperature moved.
  *
  * Test ids: `chat-setup-trigger`, `chat-setup-content`,
  * `chat-setup-provider-<value>-item`, `chat-setup-key-<fileId>-<name>-item`,
  * `chat-setup-manage-keys-button`, `chat-setup-model-search-input`,
  * `chat-setup-model-list`, `chat-setup-model-custom-item`,
- * `chat-setup-temperature-input`; the prompt list and editor use the
- * `chat-setup-prompt-*` ids of {@link PromptList} / {@link PromptEditor}.
+ * `chat-setup-agent-none-item`, `chat-setup-agent-<fileId>-item`,
+ * `chat-setup-agent-<fileId>-edit-button`, `chat-setup-agent-new-button`,
+ * `chat-setup-temperature-input`.
  */
 export function ChatSetup({
   provider,
@@ -73,17 +80,17 @@ export function ChatSetup({
   model,
   models,
   modelsLoading,
-  prompts,
-  promptValue,
+  agents,
+  agentId,
   temperature,
   busy,
   onProvider,
   onKey,
   onManageKeys,
   onModel,
-  onPrompt,
-  onSavePrompt,
-  onDeletePrompt,
+  onAgent,
+  onOpenAgent,
+  onNewAgent,
   onTemperature,
 }: {
   provider: ChatProvider;
@@ -92,27 +99,26 @@ export function ChatSetup({
   model: string;
   models: string[];
   modelsLoading: boolean;
-  prompts: PromptChoice[] | null;
-  promptValue: { fileId: string; name: string } | undefined;
+  agents: AgentChoice[] | null;
+  agentId: string | undefined;
   temperature: number;
   busy: boolean;
   onProvider: (provider: ChatProvider) => void;
   onKey: (choice: KeyChoice) => void;
   onManageKeys: () => void;
   onModel: (model: string) => void;
-  onPrompt: (choice: PromptChoice | null) => void;
-  onSavePrompt: (draft: PromptDraft) => Promise<PromptChoice>;
-  onDeletePrompt: (prompt: PromptChoice) => Promise<unknown>;
+  onAgent: (fileId: string | null) => void;
+  onOpenAgent: (fileId: string) => void;
+  onNewAgent: () => void;
   onTemperature: (temperature: number) => void;
 }) {
   const [open, setOpen] = React.useState(false);
-  // `undefined`: the model list; `null`: a new prompt; else the prompt edited.
-  const [editing, setEditing] = React.useState<PromptChoice | null>();
   const [query, setQuery] = React.useState("");
   const searchRef = React.useRef<HTMLInputElement>(null);
   const typed = query.trim();
   const current = PROVIDERS.find((p) => p.value === provider) ?? PROVIDERS[0];
   const key = keys?.find((k) => keyValue && keyId(k) === keyId(keyValue));
+  const agent = agents?.find((a) => a.fileId === agentId);
   const summary = `${current.label} · ${key?.name ?? "no key"} · ${model || "no model"}`;
 
   const pickModel = (next: string) => {
@@ -168,7 +174,6 @@ export function ChatSetup({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setEditing(undefined);
       }}
     >
       <PopoverTrigger asChild>
@@ -247,90 +252,112 @@ export function ChatSetup({
                 onManageKeys,
               )}
             </div>
-            <div className="chat-setup__group">
-              <span className="chat-setup__heading">Prompt</span>
-              <PromptList
-                prompts={prompts}
-                value={promptValue}
-                testIdPrefix="chat-setup"
-                onSelect={onPrompt}
-                onEdit={setEditing}
-                onNew={() => setEditing(null)}
-              />
+            <div
+              role="radiogroup"
+              aria-label="Agent rules"
+              className="chat-setup__group"
+            >
+              <span className="chat-setup__heading">Agent</span>
+              {radio(!agent, "None", () => onAgent(null), {
+                testId: "chat-setup-agent-none-item",
+              })}
+              {agents === null ? (
+                <span className="chat-setup__hint">Reading agent.md…</span>
+              ) : (
+                agents.map((a) => (
+                  <div key={a.fileId} className="chat-setup__row">
+                    {radio(
+                      a === agent,
+                      agentLabel(a.path),
+                      () => onAgent(a.fileId),
+                      {
+                        testId: `chat-setup-agent-${a.fileId}-item`,
+                        title: a.path,
+                      },
+                    )}
+                    <button
+                      type="button"
+                      className="chat-setup__edit"
+                      aria-label={`Edit ${a.path}`}
+                      title={`Edit ${a.path}`}
+                      data-testid={`chat-setup-agent-${a.fileId}-edit-button`}
+                      onClick={() => {
+                        setOpen(false);
+                        onOpenAgent(a.fileId);
+                      }}
+                    >
+                      <IconPencil
+                        aria-hidden
+                        className="chat-setup__manage-icon"
+                      />
+                    </button>
+                  </div>
+                ))
+              )}
+              {agents?.length === 0 ? (
+                <button
+                  type="button"
+                  className="chat-setup__manage"
+                  title="Create agent.md at the workspace root and open it"
+                  data-testid="chat-setup-agent-new-button"
+                  onClick={() => {
+                    setOpen(false);
+                    onNewAgent();
+                  }}
+                >
+                  <IconPlus aria-hidden className="chat-setup__manage-icon" />
+                  New agent.md
+                </button>
+              ) : null}
             </div>
           </div>
 
-          {editing !== undefined ? (
-            <PromptEditor
-              key={editing ? keyId(editing) : "new"}
-              prompt={editing}
-              testIdPrefix="chat-setup"
-              onSave={async (draft) => {
-                const saved = await onSavePrompt(draft);
-                // A new prompt is the one to use; a renamed chosen one stays.
-                if (
-                  !editing ||
-                  (promptValue && keyId(editing) === keyId(promptValue))
-                ) {
-                  onPrompt(saved);
-                }
-              }}
-              onDelete={onDeletePrompt}
-              onDone={() => setEditing(undefined)}
+          <Command className="chat-setup__models">
+            <CommandInput
+              ref={searchRef}
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search or type a model id…"
+              data-testid="chat-setup-model-search-input"
             />
-          ) : (
-            <Command className="chat-setup__models">
-              <CommandInput
-                ref={searchRef}
-                value={query}
-                onValueChange={setQuery}
-                placeholder="Search or type a model id…"
-                data-testid="chat-setup-model-search-input"
-              />
-              <CommandList
-                className="chat-setup__list"
-                data-testid="chat-setup-model-list"
-              >
-                <CommandEmpty className="chat-setup__empty">
-                  {modelsLoading
-                    ? "Loading models…"
-                    : "No listed model matches."}
-                </CommandEmpty>
-                {models.length ? (
-                  <CommandGroup className="chat-setup__options">
-                    {models.map((m) => (
-                      <CommandItem
-                        key={m}
-                        value={m}
-                        className="chat-setup__option"
-                        onSelect={() => pickModel(m)}
-                      >
-                        <span className="chat-setup__option-text">{m}</span>
-                        {m === model ? (
-                          <IconCheck
-                            aria-hidden
-                            className="chat-setup__check"
-                          />
-                        ) : null}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                ) : null}
-                {typed && !models.includes(typed) ? (
-                  <CommandGroup className="chat-setup__options">
+            <CommandList
+              className="chat-setup__list"
+              data-testid="chat-setup-model-list"
+            >
+              <CommandEmpty className="chat-setup__empty">
+                {modelsLoading ? "Loading models…" : "No listed model matches."}
+              </CommandEmpty>
+              {models.length ? (
+                <CommandGroup className="chat-setup__options">
+                  {models.map((m) => (
                     <CommandItem
-                      value={`__custom__${typed}`}
+                      key={m}
+                      value={m}
                       className="chat-setup__option"
-                      data-testid="chat-setup-model-custom-item"
-                      onSelect={() => pickModel(typed)}
+                      onSelect={() => pickModel(m)}
                     >
-                      Use “{typed}”
+                      <span className="chat-setup__option-text">{m}</span>
+                      {m === model ? (
+                        <IconCheck aria-hidden className="chat-setup__check" />
+                      ) : null}
                     </CommandItem>
-                  </CommandGroup>
-                ) : null}
-              </CommandList>
-            </Command>
-          )}
+                  ))}
+                </CommandGroup>
+              ) : null}
+              {typed && !models.includes(typed) ? (
+                <CommandGroup className="chat-setup__options">
+                  <CommandItem
+                    value={`__custom__${typed}`}
+                    className="chat-setup__option"
+                    data-testid="chat-setup-model-custom-item"
+                    onSelect={() => pickModel(typed)}
+                  >
+                    Use “{typed}”
+                  </CommandItem>
+                </CommandGroup>
+              ) : null}
+            </CommandList>
+          </Command>
         </div>
 
         <div className="chat-setup__footer">

@@ -1,7 +1,7 @@
 {
   "name": "bento",
   "private": true,
-  "version": "3.1.0",
+  "version": "3.3.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,7 @@
   "packageManager": "pnpm@10.8.1+sha512.c50088ba998c67b8ca8c99df8a5e02fd2ae2e2b29aaf238feaa9e124248d3f48f9fb6db2424949ff901cffbb5e0f0cc1ad6aedb602cd29450751d11c35023677",
   "dependencies": {
     "@codemirror/language": "^6.13.1",
+    "@codemirror/language-data": "^6.5.2",
     "@codemirror/view": "^6.43.15",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
@@ -56,6 +57,7 @@
     "@jridgewell/trace-mapping": "^0.3.31",
     "@lexical/extension": "0.48.0",
     "@lexical/history": "0.48.0",
+    "@lexical/markdown": "0.48.0",
     "@lexical/rich-text": "0.48.0",
     "@lezer/highlight": "^1.2.5",
     "@mdxeditor/editor": "^4.5.0",
@@ -90,6 +92,7 @@
     "lucide-react": "^1.72.0",
     "mafs": "^0.21.0",
     "mathjs": "^15.3.0",
+    "mdast-util-math": "^3.0.0",
     "mediabunny": "^1.66.7",
     "mermaid": "^12.3.0",
     "modern-screenshot": "^4.7.0",
@@ -116,6 +119,7 @@
     "remark-gfm": "4.0.1",
     "smol-toml": "^1.9.1",
     "sql.js": "^1.16.0",
+    "style-mod": "^4.1.2",
     "tailwind-merge": "^3.7.0",
     "utif": "^3.1.0",
     "wavesurfer.js": "^8.1.2",
@@ -132,6 +136,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/sql.js": "^1.4.11",
     "@vitejs/plugin-react": "^6.3.0",
+    "micromark-util-types": "^2.0.0",
     "prettier": "^3.10.0",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",

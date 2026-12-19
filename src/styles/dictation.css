@@ -1,0 +1,17 @@
+@reference "../index.css";
+
+/* Dictation (`Dictation.tsx`) — BEM blocks `dictate-button` (the
+ * microphone that starts speech to text in an AI feature) and
+ * `dictation-error` (what went wrong). The recording line itself is the
+ * `voice-input` block. */
+
+@layer components {
+  .dictation-error {
+    @apply text-app-error m-0 px-2.5 pb-1 text-xs;
+  }
+}
+
+/* Button sizes itself with utilities, which outrank `@layer components`. */
+.dictate-button {
+  @apply text-app-dim hover:text-app-bright shrink-0 rounded-full;
+}

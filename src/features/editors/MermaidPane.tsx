@@ -1,21 +1,13 @@
-import "@/styles/mermaid-zoom.css";
 import {
   IconAlertTriangle,
   IconFileTypePng,
   IconFileTypeSvg,
   IconLoader2,
-  IconMaximize,
   IconSparkles,
   IconZoomIn,
-  IconZoomOut,
 } from "@tabler/icons-react";
 import { AnimatePresence, m } from "motion/react";
 import * as React from "react";
-import {
-  type ReactZoomPanPinchRef,
-  TransformComponent,
-  TransformWrapper,
-} from "react-zoom-pan-pinch";
 
 import { DiagramArt } from "@/components/empty-art";
 import { EmptyState } from "@/components/empty-state";
@@ -42,6 +34,7 @@ import { useAppDispatch } from "@/store";
 import type { TabMode } from "@/store/tabs-slice";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
+import { MermaidZoom } from "@/features/editors/MermaidZoom";
 import type { CodeEditorApi } from "@/features/editors/CodeEditor";
 import {
   MermaidAiBar,
@@ -97,138 +90,6 @@ function useMermaidSvg(source: string, isDark: boolean, delay = 250) {
   return state;
 }
 
-/** The diagram's own size, from the SVG's viewBox (zoom 100%). */
-function svgSize(svg: string) {
-  const box = svg.match(
-    /viewBox="(-?[\d.]+)[ ,]+(-?[\d.]+)[ ,]+(-?[\d.]+)[ ,]+(-?[\d.]+)"/,
-  );
-  const width = box ? Number(box[3]) : 0;
-  const height = box ? Number(box[4]) : 0;
-  return width > 0 && height > 0
-    ? { width, height }
-    : { width: 800, height: 600 };
-}
-
-const MIN_ZOOM = 0.1;
-const MAX_ZOOM = 8;
-/** Room kept around the diagram when fitting it to the pane. */
-const FIT_PADDING = 32;
-
-/**
- * Pan / zoom stage for the rendered SVG: wheel or pinch to zoom at the
- * cursor, drag (one finger on touch) to pan, double-click / double-tap to
- * zoom in. Opens fitted to the pane
- * (never above 100%); the transform survives re-renders while editing.
- */
-function MermaidZoom({ svg }: { svg: string }) {
-  const zoom = React.useRef<ReactZoomPanPinchRef>(null);
-  const stage = React.useRef<HTMLDivElement>(null);
-  const [scale, setScale] = React.useState(1);
-  const size = svgSize(svg);
-
-  const fit = React.useCallback(
-    (animate = true) => {
-      const box = stage.current?.getBoundingClientRect();
-      if (!zoom.current || !box?.width || !box.height) return;
-      const s = Math.max(
-        MIN_ZOOM,
-        Math.min(
-          1,
-          (box.width - FIT_PADDING * 2) / size.width,
-          (box.height - FIT_PADDING * 2) / size.height,
-        ),
-      );
-      zoom.current.centerView(s, animate ? 200 : 0);
-    },
-    [size.width, size.height],
-  );
-
-  // Open fitted once the stage and the zoom instance exist (the wrapper's
-  // onInit fires before its ref is attached). Later edits keep the view.
-  const fitted = React.useRef(false);
-  React.useEffect(() => {
-    if (fitted.current) return;
-    const frame = requestAnimationFrame(() => {
-      fitted.current = true;
-      fit(false);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [fit]);
-
-  return (
-    <div ref={stage} className="mermaid-zoom" data-testid="mermaid-pane-zoom">
-      <TransformWrapper
-        ref={zoom}
-        minScale={MIN_ZOOM}
-        maxScale={MAX_ZOOM}
-        limitToBounds={false}
-        wheel={{ step: 0.002 }}
-        doubleClick={{ step: 0.7 }}
-        onTransform={(_, state) => setScale(state.scale)}
-      >
-        <TransformComponent
-          wrapperClass="mermaid-zoom__viewport"
-          wrapperStyle={{ width: "100%", height: "100%" }}
-        >
-          <div
-            className="mermaid-zoom__diagram"
-            style={{ width: size.width, height: size.height }}
-            // Mermaid output, sanitized by securityLevel "strict".
-            dangerouslySetInnerHTML={{ __html: svg }}
-          />
-        </TransformComponent>
-      </TransformWrapper>
-      <div
-        className="mermaid-zoom__controls"
-        role="toolbar"
-        aria-label="Zoom"
-        data-testid="mermaid-pane-zoom-controls"
-      >
-        <button
-          type="button"
-          className="mermaid-zoom__button"
-          aria-label="Zoom out"
-          title="Zoom out"
-          data-testid="mermaid-pane-zoom-out-button"
-          onClick={() => zoom.current?.zoomOut(0.25)}
-        >
-          <IconZoomOut />
-        </button>
-        <button
-          type="button"
-          className="mermaid-zoom__level"
-          aria-label="Reset zoom to 100%"
-          title="Reset to 100%"
-          data-testid="mermaid-pane-zoom-reset-button"
-          onClick={() => zoom.current?.centerView(1, 200)}
-        >
-          {Math.round(scale * 100)}%
-        </button>
-        <button
-          type="button"
-          className="mermaid-zoom__button"
-          aria-label="Zoom in"
-          title="Zoom in"
-          data-testid="mermaid-pane-zoom-in-button"
-          onClick={() => zoom.current?.zoomIn(0.25)}
-        >
-          <IconZoomIn />
-        </button>
-        <button
-          type="button"
-          className="mermaid-zoom__button"
-          aria-label="Fit to view"
-          title="Fit to view"
-          data-testid="mermaid-pane-zoom-fit-button"
-          onClick={() => fit()}
-        >
-          <IconMaximize />
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /**
  * The drawn diagram (zoomable), with the parse error under it. `overlay`
  * floats over the drawing (the AI's streaming lines); `draft` frames it as
@@ -278,7 +139,7 @@ function MermaidPreview({
               transition: { ...pop, opacity: quick, filter: enter },
             }}
           >
-            <MermaidZoom svg={svg} />
+            <MermaidZoom svg={svg} testId="mermaid-pane-zoom" />
           </m.div>
         ) : state.status === "idle" && source.trim() ? (
           // Mermaid is still loading or drawing the first frame.

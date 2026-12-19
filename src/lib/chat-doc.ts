@@ -1,3 +1,5 @@
+import { normalizeMath } from "@/lib/markdown-math";
+
 /**
  * `.chat` files: one conversation with an AI model, stored as JSON. The API
  * key is never written here — only a reference to an entry in a `.gemini` or
@@ -44,6 +46,8 @@ export type ChatKeyRef = {
 
 /** An entry of a `.prompt` file, by file id and entry name. */
 export type ChatPromptRef = ChatKeyRef;
+/** An `agent.md` file picked as a chat's agent rules. */
+export type ChatAgentRef = { fileId: string };
 
 /**
  * Older messages folded into a summary ("Compact"): replies after it send
@@ -65,8 +69,13 @@ export type ChatDoc = {
   provider: ChatProvider;
   model: string;
   keyRef: ChatKeyRef | null;
-  /** System prompt from a `.prompt` file; `null` for none. */
+  /** System prompt from a `.prompt` file; `null` for none. No longer sent. */
   promptRef: ChatPromptRef | null;
+  /**
+   * The `agent.md` file whose rules this chat follows, by workspace id so it
+   * survives a move; `null` for none.
+   */
+  agentRef: ChatAgentRef | null;
   temperature: number;
   messages: ChatMessage[];
   /** Summary of older messages; absent when nothing is folded. */
@@ -103,7 +112,7 @@ export const PROVIDERS: {
     value: "openrouter",
     label: "OpenRouter",
     extension: "openrouter",
-    defaultModel: "openrouter/auto",
+    defaultModel: "openrouter/free",
   },
 ];
 
@@ -122,6 +131,7 @@ export function emptyChat(): ChatDoc {
     model: providerInfo("gemini").defaultModel,
     keyRef: null,
     promptRef: null,
+    agentRef: null,
     temperature: 1,
     messages: [],
   };
@@ -143,6 +153,7 @@ export function parseChat(text: string): ChatDoc {
     obj.provider === "openrouter" ? "openrouter" : "gemini";
   const ref = obj.keyRef as Record<string, unknown> | null | undefined;
   const promptRef = obj.promptRef as Record<string, unknown> | null | undefined;
+  const agentRef = obj.agentRef as Record<string, unknown> | null | undefined;
   const messages: ChatMessage[] = [];
   for (const item of Array.isArray(obj.messages) ? obj.messages : []) {
     if (typeof item !== "object" || item === null) continue;
@@ -178,6 +189,12 @@ export function parseChat(text: string): ChatDoc {
       typeof promptRef.fileId === "string" &&
       typeof promptRef.name === "string"
         ? { fileId: promptRef.fileId, name: promptRef.name }
+        : null,
+    agentRef:
+      agentRef &&
+      typeof agentRef === "object" &&
+      typeof agentRef.fileId === "string"
+        ? { fileId: agentRef.fileId }
         : null,
     temperature:
       typeof obj.temperature === "number" && Number.isFinite(obj.temperature)
@@ -312,8 +329,7 @@ function demoteHeadings(markdown: string) {
   lines.forEach((line, i) => {
     const mark = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence) {
-      const closes =
-        mark && mark[1].startsWith(fence) && mark[2].trim() === "";
+      const closes = mark && mark[1].startsWith(fence) && mark[2].trim() === "";
       if (closes) fence = "";
     } else if (mark) {
       fence = mark[1];
@@ -323,7 +339,8 @@ function demoteHeadings(markdown: string) {
     }
   });
   const shift =
-    MESSAGE_HEADING - Math.min(MESSAGE_HEADING, ...headings.map((h) => h.level));
+    MESSAGE_HEADING -
+    Math.min(MESSAGE_HEADING, ...headings.map((h) => h.level));
   for (const { line, level } of headings) {
     lines[line] = lines[line].replace(
       /#+/,
@@ -344,8 +361,9 @@ function mdLink(label: string, href: string) {
  * and a small bold line says who is speaking and when: the date only when it
  * differs from the line above, the model only when it is not the header's.
  * Files a message referenced are listed as links. Failed replies are kept as
- * quoted errors. A summary made by "Compact" is left out — the
- * messages it folded are all still here.
+ * quoted errors. Math is written with dollars, the form notes read
+ * (`\(…\)` and `\[…\]` are converted). A summary made by "Compact" is
+ * left out — the messages it folded are all still here.
  */
 export function chatToMarkdown(doc: ChatDoc, options: ChatMarkdownOptions) {
   const header = [
@@ -391,7 +409,9 @@ export function chatToMarkdown(doc: ChatDoc, options: ChatMarkdownOptions) {
           .join("\n"),
       );
     } else {
-      parts.push(body ? demoteHeadings(body) : "*(empty reply)*");
+      parts.push(
+        body ? demoteHeadings(normalizeMath(body)) : "*(empty reply)*",
+      );
     }
   });
   if (!doc.messages.length) parts.push("*No messages yet.*");

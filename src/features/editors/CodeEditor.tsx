@@ -5,7 +5,12 @@ import JsonWorker from "monaco-editor/language/json/json.worker?worker";
 import TsWorker from "monaco-editor/language/typescript/ts.worker?worker";
 import * as React from "react";
 
-import { CODE_SELECTION_EVENT, type CodeSelection } from "@/lib/ask-ai";
+import {
+  CODE_SELECTION_EVENT,
+  type CodeSelection,
+  INSERT_CAPTURE_EVENT,
+  offerInsert,
+} from "@/lib/ask-ai";
 import {
   type ColorTheme,
   getActiveTheme,
@@ -395,6 +400,39 @@ export default function CodeEditor({
     });
     editor.onDidScrollChange(() => reportSelection());
     editor.onDidBlurEditorWidget(() => clearTimeout(selectionTimer));
+    // Ask AI on the whole file: "Insert" puts the answer at the cursor (after
+    // the selection, if any; at the end before the editor was ever focused),
+    // on lines of its own.
+    let focusedAt = editor.hasTextFocus() ? performance.now() : 0;
+    editor.onDidFocusEditorText(() => {
+      focusedAt = performance.now();
+    });
+    const onInsertCapture = (event: Event) =>
+      offerInsert(event, editor.getDomNode(), focusedAt, (text) => {
+        const model = editor.getModel();
+        if (!model) return;
+        const sel = editor.getSelection();
+        // Never clicked into: the cursor is a default 1:1, so add at the end.
+        const at =
+          sel && focusedAt
+            ? sel.getEndPosition()
+            : model.getPositionAt(model.getValueLength());
+        const line = model.getLineContent(at.lineNumber);
+        const before = line.slice(0, at.column - 1).trim() ? "\n" : "";
+        const after = line.slice(at.column - 1).trim() ? "\n" : "";
+        const body = `${before}${text.replace(/\n+$/, "")}${after}`;
+        editor.pushUndoStop();
+        editor.executeEdits("ai", [
+          { range: monaco.Range.fromPositions(at, at), text: body },
+        ]);
+        editor.pushUndoStop();
+        editor.revealPositionInCenterIfOutsideViewport(at);
+        editor.focus();
+      });
+    window.addEventListener(INSERT_CAPTURE_EVENT, onInsertCapture);
+    editor.onDidDispose(() =>
+      window.removeEventListener(INSERT_CAPTURE_EVENT, onInsertCapture),
+    );
     // Touch has no hover, and a marker's message only shows in the hover:
     // tapping an underlined problem opens it instead.
     if (isCoarsePointer()) {

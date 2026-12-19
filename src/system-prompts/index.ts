@@ -15,6 +15,7 @@
  * They load on demand (one small chunk per kind), so none of them sit in the
  * boot bundle.
  */
+import { agentRulesText } from "@/lib/agent-file";
 import { extensionOf, type FileKind, kindOf } from "@/lib/file-types";
 import { KIND_IDS, kindDef } from "@/lib/kind-registry";
 import {
@@ -27,6 +28,7 @@ type PromptLoader = () => Promise<{ default: string }>;
 
 const SHARED: PromptLoader = () => import("./shared/system.md?raw");
 const CHAT_PANE: PromptLoader = () => import("./chat-pane/system.md?raw");
+const CHAT_AGENT: PromptLoader = () => import("./chat-agent/system.md?raw");
 const MERMAID_WRITER: PromptLoader = () => import("./mermaid/generate.md?raw");
 const CHAT_COMPACT: PromptLoader = () => import("./chat-compact/system.md?raw");
 const CHAT_TITLE: PromptLoader = () => import("./chat-title/system.md?raw");
@@ -291,10 +293,12 @@ function chatMermaidTypes(
  *    conversation (`attachments`), once per type;
  * 3. Mermaid syntax, only when the conversation is about a diagram (see
  *    {@link chatMermaidTypes});
- * 4. the user's own prompt from a `.prompt` file, when one is picked.
+ * 4. the chat's agent rules from an `agent.md` file, when one is picked:
+ *    last, fenced and framed by `chat-agent/system.md`, so they shape the
+ *    answers but cannot replace the rules above.
  */
 export async function chatSystemPrompt(
-  userPrompt?: string,
+  agent?: { path: string; text: string },
   attachments: readonly { path: string; content?: string }[] = [],
   history: readonly { role: string; content: string }[] = [],
 ): Promise<string> {
@@ -304,8 +308,10 @@ export async function chatSystemPrompt(
     types.set(id, load);
   }
   const diagramTypes = chatMermaidTypes(attachments, history);
-  const [base, syntax, ...rules] = await Promise.all([
+  const rulesText = agent ? agentRulesText(agent.text) : null;
+  const [base, agentFrame, syntax, ...rules] = await Promise.all([
     CHAT_PANE(),
+    rulesText?.text ? CHAT_AGENT() : Promise.resolve(null),
     diagramTypes ? mermaidSyntax(diagramTypes) : Promise.resolve(""),
     ...[...types.values()].map((load) => load()),
   ]);
@@ -321,7 +327,16 @@ export async function chatSystemPrompt(
       `# Mermaid diagrams\nWrite each diagram as one \`\`\`mermaid block; the chat draws it. These rules are for the Mermaid version Bento runs and win over what you remember.\n\n${syntax.replace(/^(#+) /gm, "#$1 ")}`,
     );
   }
-  const own = userPrompt?.trim();
-  if (own) parts.push(`# The user's instructions\n${own}`);
+  if (agent && rulesText?.text && agentFrame) {
+    parts.push(
+      fill(agentFrame.default, {
+        path: agent.path,
+        rules: rulesText.text,
+        truncated: rulesText.truncated
+          ? "The file was longer than Bento sends; only its beginning is below."
+          : "",
+      }),
+    );
+  }
   return parts.join("\n\n");
 }

@@ -21,7 +21,7 @@ const GROW_MS = 220;
 /**
  * The message box while dictating: the voice as a line of bars gliding right
  * to left, the time, and cancel / done. Once done the line stands still
- * beside "Transcribing…" until the text is in.
+ * beside "Transcribing…" until the text is in and sent; cancel still works.
  *
  * @remarks
  * Status: stable — Type: feature
@@ -30,7 +30,8 @@ const GROW_MS = 220;
  * unmounts this when the text is in. Fades in and out, so render it inside
  * an `AnimatePresence`.
  *
- * Accessibility: focus moves to Done on open; Escape cancels. "Recording"
+ * Accessibility: focus moves to Done on open, then to the box itself once
+ * Done is gone; Escape cancels throughout. "Recording"
  * and "Transcribing" are announced. The bars are decorative.
  *
  * Test ids: `voice-input`, `voice-input-cancel-button`,
@@ -52,6 +53,7 @@ export function VoiceInput({
   transcribing,
   onCancel,
   onDone,
+  compact = false,
   className,
 }: {
   /**
@@ -59,16 +61,27 @@ export function VoiceInput({
    * flat. The caller stops its tracks.
    */
   stream: MediaStream | null;
-  /** Recording is over and the text is on its way: no buttons, no timer. */
+  /** Recording is over and the text is on its way: no Done, no timer. */
   transcribing: boolean;
-  /** Fires on the X or Escape while recording: throw the recording away. */
+  /** Fires on the X or Escape: throw the recording, or its text, away. */
   onCancel: () => void;
-  /** Fires on the check mark: stop recording and write the text. */
+  /** Fires on the check mark: stop recording, write the text and send it. */
   onDone: () => void;
+  /**
+   * Fits a one-line box (Ask AI, the Mermaid AI bar, the prompt form):
+   * smaller buttons and line, a quieter focus ring.
+   */
+  compact?: boolean;
   /** Mixed onto the root; the parent places the box. */
   className?: string;
 }) {
   const [seconds, setSeconds] = React.useState(0);
+  const rootRef = React.useRef<HTMLDivElement>(null);
+
+  /** Done had the focus and is gone; keep Escape working. */
+  React.useEffect(() => {
+    if (transcribing) rootRef.current?.focus();
+  }, [transcribing]);
 
   React.useEffect(() => {
     const start = performance.now();
@@ -81,9 +94,12 @@ export function VoiceInput({
 
   return (
     <m.div
+      ref={rootRef}
+      tabIndex={-1}
       className={cn(
         "voice-input",
         transcribing && "voice-input--transcribing",
+        compact && "voice-input--compact",
         className,
       )}
       role="group"
@@ -93,7 +109,7 @@ export function VoiceInput({
       animate={{ opacity: 1, transition: enter }}
       exit={{ opacity: 0, transition: exit }}
       onKeyDown={(event) => {
-        if (event.key !== "Escape" || transcribing) return;
+        if (event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
         onCancel();
@@ -112,35 +128,35 @@ export function VoiceInput({
           <ShimmerText>Transcribing…</ShimmerText>
         </span>
       ) : (
-        <>
-          <span className="voice-input__time" aria-hidden>
-            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="voice-input__button"
-            aria-label="Cancel recording"
-            title="Cancel (Esc)"
-            data-testid="voice-input-cancel-button"
-            onClick={onCancel}
-          >
-            <IconX aria-hidden className="pane-icon" />
-          </Button>
-          <Button
-            type="button"
-            size="icon-sm"
-            className="voice-input__button"
-            autoFocus
-            aria-label="Finish recording"
-            title="Done"
-            data-testid="voice-input-done-button"
-            onClick={onDone}
-          >
-            <IconCheck aria-hidden className="pane-icon" />
-          </Button>
-        </>
+        <span className="voice-input__time" aria-hidden>
+          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+        </span>
+      )}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        className="voice-input__button"
+        aria-label={transcribing ? "Cancel, do not send" : "Cancel recording"}
+        title={transcribing ? "Don't send (Esc)" : "Cancel (Esc)"}
+        data-testid="voice-input-cancel-button"
+        onClick={onCancel}
+      >
+        <IconX aria-hidden className="pane-icon" />
+      </Button>
+      {transcribing ? null : (
+        <Button
+          type="button"
+          size="icon-sm"
+          className="voice-input__button"
+          autoFocus
+          aria-label="Finish recording and send"
+          title="Done, send it"
+          data-testid="voice-input-done-button"
+          onClick={onDone}
+        >
+          <IconCheck aria-hidden className="pane-icon" />
+        </Button>
       )}
     </m.div>
   );
@@ -263,8 +279,7 @@ function VoiceWave({
       const loudness = meter?.read() ?? 0;
       /** Quick to rise, slower to fall, so syllables read as soft peaks. */
       level +=
-        (loudness - level) *
-        (1 - Math.exp(-dt / (loudness > level ? 25 : 90)));
+        (loudness - level) * (1 - Math.exp(-dt / (loudness > level ? 25 : 90)));
       wave.sinceBar += dt;
       while (wave.sinceBar >= barMs) {
         wave.sinceBar -= barMs;

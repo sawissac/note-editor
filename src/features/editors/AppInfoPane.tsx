@@ -162,12 +162,14 @@ export default function AppInfoPane({ id, registerSave }: PaneProps) {
             <p className="app-info-pane__lead">
               Every type below opens in its own editor, built on the libraries
               listed beside it. Switch off the ones you never use: they leave
-              the &ldquo;new file&rdquo; suggestions, and files you already
-              have still open. Create{" "}
+              the &ldquo;new file&rdquo; suggestions, and files you already have
+              still open. Create{" "}
               <code className="app-info-pane__code">app.state</code> to watch
               the live store, or{" "}
               <code className="app-info-pane__code">app.keymap</code> to rebind
-              shortcuts.
+              shortcuts, or{" "}
+              <code className="app-info-pane__code">agent.md</code> to give a
+              chat your own agent rules.
             </p>
             <p className="app-info-pane__count" role="status">
               {TOGGLEABLE_KINDS.length - disabled.size} of{" "}

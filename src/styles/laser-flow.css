@@ -1,0 +1,14 @@
+@reference "../index.css";
+
+/* LaserFlow (src/features/welcome/LaserFlow.tsx) — BEM block `laser-flow`.
+ * Fills its positioned parent; the parent's own element class places it.
+ * Decorative only: never takes the pointer. */
+
+@layer components {
+  .laser-flow {
+    @apply pointer-events-none relative size-full;
+  }
+  .laser-flow__canvas {
+    @apply absolute inset-0 block size-full;
+  }
+}

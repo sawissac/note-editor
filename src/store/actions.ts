@@ -55,6 +55,8 @@ import {
 } from "@/lib/file-history";
 import { saveOpenEditors } from "@/features/editors/pane-context";
 
+import { AGENT_STARTER, isAgentFileName } from "@/lib/agent-file";
+
 // Lazy: the blank templates pull in the diff / calendar / kanban / qr doc
 // modules, which only matter once someone creates such a file.
 const blankContent = (kind: FileKind) =>
@@ -242,7 +244,12 @@ function addEntry(
       } else {
         // Every other type starts from its starter document (see
         // `blank-documents.ts`), or empty with the caret in it.
-        void blankContent(kind).then(async (content) => {
+        // `agent.md` is Markdown, but starts from the agent rules template.
+        void (
+          isAgentFileName(name)
+            ? Promise.resolve(AGENT_STARTER)
+            : blankContent(kind)
+        ).then(async (content) => {
           await storage.setContent(node.id, content);
           const empty =
             typeof content === "string" ? !content : !content.byteLength;
@@ -452,7 +459,10 @@ export function commitRename(rawName: string): AppThunk<boolean> {
  * Renames `id` straight away (no inline editor), with the same checks as
  * the explorer. Returns the problem, or null once renamed.
  */
-export function renameNode(id: string, rawName: string): AppThunk<string | null> {
+export function renameNode(
+  id: string,
+  rawName: string,
+): AppThunk<string | null> {
   return (dispatch, getState) => {
     const { nodes } = getState().fs;
     const node = nodes[id];
@@ -1366,72 +1376,6 @@ export function saveContent(
       console.error(error);
       dispatch(uiActions.saveStateSet({ id, state: "error" }));
     }
-  };
-}
-
-export const WELCOME_MARKDOWN = `# Welcome to Bento
-
-Everything you write here is saved in this browser (IndexedDB), automatically.
-
-## Getting around
-
-- **Explorer** (left): click a file to open it, double-click or press **F2** to rename, **Delete** to remove. Drag files onto folders to move them.
-- **Right-click** any row for more actions — new file, duplicate, download.
-- **Tabs** (top): scroll them with the mouse wheel, middle-click to close, drag to reorder.
-- **⌘/Ctrl + P** quick-opens any file — or type a name / path (\`notes/todo\`) to create it. Start with **>** for commands (**⌘/Ctrl + Shift + P**) or **#** to search inside files (**⌘/Ctrl + Shift + F**). Every file saves automatically as you type. In code editors, **Control + S** (macOS) or **Ctrl + Space** shows autocomplete.
-
-## File types
-
-| Type | Opens in |
-| --- | --- |
-| \`.md\` | Markdown editor |
-| \`.csv\` | Table viewer + raw editor; **Fake data** fills it with generated rows (names, emails, numbers, dates, your own lists…) |
-| \`.pdf\` | PDF editor / viewer |
-| \`.docx\` | Word editor |
-| \`.xlsx\` | Excel editor / viewer |
-| \`.schema\` | JSON Schema builder + raw editor |
-| \`.mermaid\` | Mermaid diagram preview + live editor |
-| \`.calendar\` | Calendar — day, week, month and year views |
-| \`.kanban\` | Board — drag cards between columns |
-| \`.json\` \`.yaml\` \`.toml\` | Editor with error checking + Format |
-| \`.sql\` | SQL editor — runs in an in-browser SQLite |
-| \`.tsp\` | TypeScript playground — autocomplete, live type errors, run it and see the console |
-| \`.env\` | Environment variables editor with error checking |
-| \`.regex\` | Regex tester — live matches, explanation, autocomplete |
-| \`.diff\` | Compare two files of the same type side by side |
-| \`.link\` | Keep files generated from one source, automatically — \`.json\` / \`.yaml\` / \`.yml\` / \`.toml\` / \`.env\` from one another, \`.md\` from a \`.math\` sheet or another \`.md\`, \`.md\` / \`.csv\` / \`.mermaid\` from a \`.calendar\` |
-| \`.qr\` | QR code designer — download as PNG, SVG, JPEG or WebP |
-| \`.img\` | Image editor — import any image, crop, resize, adjust, convert |
-| \`.timer\` | Multiple timers — run them together or as a queue |
-| \`.random\` | Random picker — list values (CSV), draw any number of them |
-| \`.bookmark\` | Bookmark manager — links with tags, folders, descriptions and website previews |
-| \`.pptx\` | Slide editor — text, shapes, pictures and colours; present, or export to .pptx / PDF |
-| \`.canvas\` | Whiteboard — pen, shapes, arrows, text and pictures on an endless board; export as PNG |
-| \`.moodboard\` | Moodboard — pictures, colour swatches, words, quotes and links on a wall you arrange by dragging; pull a palette, export as PNG |
-| \`.chart\` | Charts — drag bar, line, histogram, scatter and pie charts onto a board; each reads a workspace \`.csv\` with the X and Y columns you pick |
-| \`.chat\` | Chat with Gemini or OpenRouter, using a key from a \`.gemini\` / \`.openrouter\` file |
-
-Create any of these from the explorer — type a name and pick the type — or use **Import** to bring in files you already have. Open \`app.info\` to switch off types you never use.
-
-## Safety net
-
-- **Deleted by mistake?** Deletes go to the **Trash** for 30 days — hit **Undo** on the toast, or open Trash from the status bar.
-- **Version history:** the clock button in the file bar (**⌘/Ctrl + Shift + H**) compares a file with earlier versions and restores one.
-
-## Linking notes
-
-Type **[[** in a note to link to any file. **⌘/Ctrl-click** a link to open it; links follow files when you rename or move them, and each note lists the notes that link to it at the bottom.
-
-Press **?** (or **⌘/Ctrl + Alt + /**) for every keyboard shortcut. Rebind them in \`app.keymap\`.
-`;
-
-/** First run: only the welcome note, opened. */
-export function seedWorkspace(): AppThunk<Promise<void>> {
-  return async (dispatch) => {
-    const welcome = makeNode("Welcome.md", "file", null);
-    await storage.setContent(welcome.id, WELCOME_MARKDOWN);
-    dispatch(fsActions.nodesAdded([welcome]));
-    dispatch(openFile(welcome.id));
   };
 }
 

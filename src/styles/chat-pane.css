@@ -5,7 +5,7 @@
  *
  * Imported from `src/index.css`, so `@apply` resolves the app-* theme.
  * The chat-setup button (provider · key · model) is portalled into the
- * file bar; its popover also holds the system prompt and temperature. */
+ * file bar; its popover also holds the agent (agent.md) and temperature. */
 
 @layer components {
   /* ── chat-setup: provider · key · model button and its popover ── */
@@ -63,6 +63,13 @@
   }
   .chat-setup__manage-icon {
     @apply size-3 shrink-0;
+  }
+  /* An agent row: its radio, then a pencil that opens the file. */
+  .chat-setup__row {
+    @apply flex min-w-0 items-center gap-0.5;
+  }
+  .chat-setup__edit {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-accent focus-visible:ring-app-accent/40 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent opacity-60 transition-[opacity,color] duration-150 outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 pointer-coarse:size-10 pointer-coarse:opacity-100;
   }
   .chat-setup__empty {
     @apply font-description text-app-dim px-3 py-4 text-center text-[11px];
@@ -215,67 +222,33 @@
     @apply font-description text-app-dim pointer-events-none absolute top-0 left-0 truncate px-3 py-2 text-[13px] leading-normal select-none pointer-coarse:py-2.5 pointer-coarse:text-[14px];
   }
 
-  /* ── chat-markdown ────────────────────────────────────────────────── */
+  /* ── chat-markdown ──────────────────────────────────────────────────
+   * Mixed with `md-content`, the note stylesheet (src/index.css), which
+   * styles the bare tags, so a reply reads like a Markdown note. Only the
+   * size, the formulas and the tables are set here. */
   .chat-markdown {
-    @apply font-description text-app-text flex min-w-0 flex-col gap-1.5 text-[13px] leading-[1.45] break-words;
+    @apply font-description text-app-text min-w-0 text-[14px] leading-[1.65] break-words;
   }
-  .chat-markdown__paragraph {
-    @apply m-0;
+  .chat-markdown--compact {
+    @apply text-[13px] leading-[1.55];
   }
-  .chat-markdown__heading {
-    @apply font-title text-app-bright m-0 mt-1 text-[14px] font-semibold;
+  .chat-markdown__math {
+    @apply py-1 text-center;
   }
-  .chat-markdown__list {
-    @apply m-0 flex list-disc flex-col gap-0.5 pl-5;
-  }
-  .chat-markdown__list--ordered {
-    @apply list-decimal;
-  }
-  .chat-markdown__item {
-    @apply pl-0.5;
-  }
-  .chat-markdown__link {
-    @apply text-app-accent underline underline-offset-2;
-  }
-  .chat-markdown__strong {
-    @apply text-app-bright font-semibold;
-  }
-  .chat-markdown__quote {
-    @apply border-app-border-mid text-app-dim m-0 border-l-2 pl-3;
-  }
-  .chat-markdown__code {
-    @apply bg-app-hover text-app-bright rounded-sm px-1 py-px font-mono text-[12px];
-  }
-  .chat-markdown__code--block {
-    @apply block bg-transparent p-0 leading-snug;
-  }
-  .chat-markdown__code-frame {
-    @apply border-app-border bg-app-panel relative rounded-md border;
-  }
-  /* Right padding keeps short code clear of the copy button. */
-  .chat-markdown__pre {
-    @apply m-0 overflow-x-auto py-3 pr-11 pl-3;
-  }
-  .chat-markdown__copy {
-    @apply absolute top-1.5 right-1.5;
-  }
-  .chat-markdown__copy-icon {
-    @apply size-3.5;
+  .chat-markdown__math-source {
+    @apply text-app-dim m-0 font-mono text-[12px] whitespace-pre-wrap;
   }
   .chat-markdown__table-frame {
-    @apply border-app-border overflow-x-auto rounded-md border;
+    @apply max-w-full overflow-x-auto;
   }
   .chat-markdown__table {
-    @apply w-full border-collapse text-[12px];
+    @apply w-full border-collapse text-[0.93em] leading-normal;
   }
   .chat-markdown__th {
-    @apply bg-app-sidebar font-title text-app-dim border-app-border border-b px-2.5 py-1.5 text-left text-[11px] font-semibold;
+    @apply bg-app-sidebar font-title text-app-bright border-app-border border px-2.5 py-1.5 text-left font-semibold;
   }
   .chat-markdown__td {
-    @apply border-app-border border-t px-2.5 py-1.5 align-top;
-  }
-  .chat-markdown__rule {
-    @apply border-app-border my-1 border-0 border-t;
+    @apply border-app-border bg-app-bg border px-2.5 py-1.5 text-left align-top;
   }
 }
 

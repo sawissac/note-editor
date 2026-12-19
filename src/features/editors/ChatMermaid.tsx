@@ -9,11 +9,11 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
-import { cn } from "@/lib/cn";
 import { renderMermaidSvg } from "@/lib/mermaid-render";
 import { useActiveTheme } from "@/lib/use-active-theme";
 import { addFileWithContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
+import { MermaidZoom } from "@/features/editors/MermaidZoom";
 
 /** File name for a saved diagram: its frontmatter title, else "diagram". */
 function diagramFileName(code: string) {
@@ -37,12 +37,14 @@ type Drawn =
  * reply still streaming in does not flash errors; a block that does not
  * parse falls back to its code with a short note. Toolbar: Diagram / Code,
  * Copy, and Save as a `.mermaid` file (opens it, ready to edit with the
- * Mermaid pane's AI).
+ * Mermaid pane's AI). The diagram pans and zooms (`MermaidZoom`, inline:
+ * drag to pan, pinch or Ctrl + wheel to zoom, a bar to zoom / reset / fit).
  *
  * CSS: BEM block `chat-mermaid` (`src/styles/chat-mermaid.css`).
  *
  * Test ids: `chat-mermaid-view-button`, `chat-mermaid-copy-button`,
- * `chat-mermaid-save-button`, `chat-mermaid-error-message`.
+ * `chat-mermaid-save-button`, `chat-mermaid-error-message`, and the zoom
+ * stage's `chat-mermaid-zoom-*`.
  *
  * @param props.code - The block's Mermaid source.
  */
@@ -143,13 +145,13 @@ export default function ChatMermaid({ code }: { code: string }) {
       {codeView ? (
         <pre className="chat-mermaid__code">{code}</pre>
       ) : (
-        <div
-          className={cn("chat-mermaid__canvas")}
-          // Mermaid output, sanitized by securityLevel "strict".
-          dangerouslySetInnerHTML={{
-            __html: drawn.status === "ok" ? drawn.svg : "",
-          }}
-        />
+        drawn.status === "ok" && (
+          <MermaidZoom
+            svg={drawn.svg}
+            testId="chat-mermaid-zoom"
+            variant="inline"
+          />
+        )
       )}
       {drawn.status === "error" ? (
         <figcaption

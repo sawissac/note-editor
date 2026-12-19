@@ -20,9 +20,6 @@
   .chat-mermaid__button {
     @apply text-app-dim hover:bg-app-hover hover:text-app-accent focus-visible:ring-app-accent/30 flex h-6 cursor-pointer items-center gap-1 rounded border-0 bg-transparent px-1.5 text-[11px] outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-9 pointer-coarse:px-2.5;
   }
-  .chat-mermaid__canvas {
-    @apply bg-app-bg flex max-h-[28rem] justify-center overflow-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full;
-  }
   .chat-mermaid__code {
     @apply text-app-text m-0 max-h-[28rem] overflow-auto p-3 font-mono text-[12px] leading-[1.5];
   }

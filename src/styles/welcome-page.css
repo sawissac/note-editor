@@ -1,18 +1,15 @@
 @reference "../index.css";
 
-/* Welcome landing page (/welcome) — BEM blocks:
- *   `welcome-page`, `welcome-nav`, `welcome-hero`, `welcome-desk`,
- *   `welcome-pillars`, `welcome-formats`, `welcome-workflow`,
- *   `welcome-cta`, `welcome-footer`.
+/* Welcome landing page (/welcome) — one centred hero. BEM blocks:
+ *   `welcome-page`, `welcome-corners`, `welcome-hero`, `welcome-desk`.
  *
  * compacto surface language: `--app-*` tokens only, so every shade stays in
  * the active palette's hue; tone and hairlines over depth; concentric radii
  * (`--radius-panel`, frame = panel + `--app-gap`); colour-only hover.
  *
  * Page-wide rules this file keeps:
- * - One left edge. The hero, section heads and grids share the container's
- *   left edge, and every three-column grid uses the same gap, so columns
- *   line up from section to section.
+ * - One axis. Pill, title, copy, actions, proof row and the desk preview
+ *   all centre on the same line, so nothing competes for a left edge.
  * - Few lines. Nested chips and inner cards are told apart by fill, not by
  *   another border.
  * - Focus is never removed: `focus-visible:outline-hidden` (which still
@@ -32,9 +29,9 @@
   .welcome-page {
     /* svh, not 100% / vh: a stable height that doesn't jump when the mobile
        browser's toolbars show or hide. */
-    @apply bg-app-bg text-app-text relative h-svh w-full overflow-x-hidden overflow-y-auto scroll-smooth;
-    /* In-page anchors (#features, …) land below the sticky nav, not under it. */
-    scroll-padding-top: calc(3.5rem + env(safe-area-inset-top));
+    /* Desktop: exactly one screen, never scrolls — the desk preview is cut
+       off at the bottom edge. Smaller screens still scroll. */
+    @apply bg-app-bg text-app-text relative flex h-svh w-full flex-col overflow-x-hidden overflow-y-auto scroll-smooth lg:[scrollbar-gutter:auto] lg:overflow-hidden;
     scrollbar-gutter: stable;
     /* Landscape phones: keep content clear of the notch. */
     padding-right: env(safe-area-inset-right);
@@ -42,124 +39,145 @@
     /* Shadow tint, resolved here from the PAGE accent: a custom property is
        inherited with its var() already substituted, so the desk preview
        (which re-themes its own --app-* vars) still casts the page's hue. */
-    --welcome-shadow: color-mix(in oklab, var(--app-accent) 28%, transparent);
+    --welcome-shadow: color-mix(in oklab, var(--app-accent) 30%, transparent);
   }
   .welcome-page__skip {
     @apply border-app-border-mid bg-app-panel font-title text-app-accent focus-visible:border-app-accent focus-visible:ring-app-accent/30 fixed top-2 left-2 z-50 -translate-y-[200%] rounded-md border px-3 py-2 text-[12px] font-semibold whitespace-nowrap no-underline focus-visible:translate-y-0 focus-visible:ring-3 focus-visible:outline-hidden;
   }
-  .welcome-page__nav {
-    @apply sticky top-0 z-30;
-  }
-  .welcome-page__footer {
-    @apply mt-8;
-  }
-  .welcome-page__section {
-    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
-  }
-  .welcome-page__section-head {
-    @apply mb-8 flex max-w-2xl flex-col items-start gap-2 sm:mb-10;
-  }
-  .welcome-page__eyebrow {
-    @apply font-title text-app-dim text-[11px] font-semibold tracking-[0.14em] uppercase;
-  }
-  .welcome-page__heading {
-    @apply font-display text-app-bright m-0 text-2xl font-semibold tracking-[-0.02em] text-balance sm:text-3xl;
-  }
-  .welcome-page__lead {
-    @apply font-description text-app-dim m-0 text-[15px] leading-relaxed text-pretty;
-  }
-
-  /* ---- welcome-nav ---------------------------------------------------- */
-  /* Solid, not frosted: a backdrop blur re-renders on every scrolled frame
-     and is the cheapest way to drop below 24 FPS on a phone. */
-  .welcome-nav {
-    @apply border-app-border bg-app-bg border-b;
+  /* Floats over the top of the hero and scrolls away with it. */
+  .welcome-page__corners {
+    @apply absolute inset-x-0 top-0 z-30;
+    /* Clear the notch / status bar on phones. */
     padding-top: env(safe-area-inset-top);
   }
-  .welcome-nav__inner {
-    @apply mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8;
+  .welcome-page__main {
+    @apply flex min-h-0 flex-1 flex-col;
   }
-  .welcome-nav__brand {
-    @apply focus-visible:ring-app-accent flex shrink-0 items-center gap-2.5 rounded-lg py-1 pr-2 no-underline focus-visible:ring-2 focus-visible:outline-hidden;
+
+  /* ---- welcome-corners ------------------------------------------------ */
+  /* No bar, border or fill: just the logo top-left and the actions
+     top-right, each at the page's edge padding. */
+  .welcome-corners {
+    @apply flex h-16 items-center justify-between gap-4 px-4 sm:h-20 sm:px-6 lg:px-8;
   }
-  .welcome-nav__logo {
-    @apply size-7 shrink-0;
+  .welcome-corners__brand {
+    @apply focus-visible:ring-app-accent flex shrink-0 items-center rounded-lg p-1 no-underline focus-visible:ring-2 focus-visible:outline-hidden;
   }
-  .welcome-nav__name {
-    @apply font-display text-app-bright text-base font-semibold tracking-[-0.015em];
+  .welcome-corners__logo {
+    @apply size-8 shrink-0;
   }
-  .welcome-nav__links {
-    @apply hidden items-center gap-1 md:flex;
-  }
-  .welcome-nav__link {
-    @apply font-title text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent rounded-md px-3 py-1.5 text-[13px] font-medium whitespace-nowrap no-underline transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-visible:ring-2 focus-visible:outline-hidden;
-  }
-  .welcome-nav__actions {
-    @apply flex shrink-0 items-center gap-2;
-  }
-  /* Wrapper, not a class on the Button: Button's own `inline-flex` utility
-     would beat a `hidden` from this layer. */
-  .welcome-nav__repo {
-    @apply hidden sm:block;
+  .welcome-corners__actions {
+    @apply flex shrink-0 items-center gap-1.5;
   }
 
   /* ---- welcome-hero --------------------------------------------------- */
   .welcome-hero {
-    @apply relative overflow-hidden pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24;
+    /* Top padding clears the floating corners (h-16 / sm:h-20). On desktop
+       the pill sits level with them instead: the corners hold only the
+       sides, so the centre is free. */
+    @apply relative flex min-h-0 flex-1 flex-col overflow-hidden pt-24 sm:pt-28 lg:pt-6;
+    /* Clear the home indicator on phones. */
+    padding-bottom: max(1.5rem, calc(1rem + env(safe-area-inset-bottom)));
   }
+  /* Desktop: the desk runs on past the bottom edge and is cut off there —
+     the page never scrolls to it. */
+  @media (width >= 64rem) {
+    .welcome-hero {
+      padding-bottom: 0;
+    }
+  }
+  /* Dot grid hangs from the top centre and eases out (ease-in-out stops)
+     before it reaches the sides or the desk preview. */
   .welcome-hero__backdrop {
-    @apply pointer-events-none absolute inset-0 opacity-65;
-    /* Eased (ease-in-out) fade around the copy instead of a linear ramp. */
+    @apply pointer-events-none absolute inset-0 opacity-70;
     mask-image: radial-gradient(
-      ellipse 85% 75% at 22% 18%,
-      rgb(0 0 0 / 1) 15%,
-      rgb(0 0 0 / 0.976) 23.5%,
-      rgb(0 0 0 / 0.905) 32%,
-      rgb(0 0 0 / 0.794) 40.5%,
-      rgb(0 0 0 / 0.655) 49%,
-      rgb(0 0 0 / 0.5) 57.5%,
-      rgb(0 0 0 / 0.345) 66%,
-      rgb(0 0 0 / 0.206) 74.5%,
-      rgb(0 0 0 / 0.095) 83%,
-      rgb(0 0 0 / 0.024) 91.5%,
+      ellipse 70% 55% at 50% 0%,
+      rgb(0 0 0 / 1) 10%,
+      rgb(0 0 0 / 0.976) 19%,
+      rgb(0 0 0 / 0.905) 28%,
+      rgb(0 0 0 / 0.794) 37%,
+      rgb(0 0 0 / 0.655) 46%,
+      rgb(0 0 0 / 0.5) 55%,
+      rgb(0 0 0 / 0.345) 64%,
+      rgb(0 0 0 / 0.206) 73%,
+      rgb(0 0 0 / 0.095) 82%,
+      rgb(0 0 0 / 0.024) 91%,
       rgb(0 0 0 / 0) 100%
     );
   }
-  .welcome-hero__inner {
-    @apply relative mx-auto flex max-w-6xl flex-col items-start px-4 sm:px-6 lg:px-8;
+  /* Laser canvas: the whole hero, behind the copy and the desk. */
+  .welcome-hero__laser {
+    @apply pointer-events-none absolute inset-0;
   }
+  .welcome-hero__inner {
+    @apply relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center px-4 sm:px-6 lg:px-8;
+  }
+  /* Page-coloured halo behind the big type: it keeps the title and
+     subtitle legible where the laser's glow sits behind them, and is
+     invisible on the plain background. */
   .welcome-hero__copy {
-    @apply flex max-w-3xl flex-col items-start;
+    @apply flex max-w-4xl shrink-0 flex-col items-center text-center;
+    --welcome-halo:
+      0 0 2px var(--app-bg), 0 0 12px var(--app-bg), 0 0 32px var(--app-bg);
   }
   .welcome-hero__pill {
-    @apply border-app-border bg-app-panel font-title text-app-accent mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[12px] font-medium;
+    @apply border-app-border bg-app-panel font-title text-app-accent mb-6 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap lg:mb-5;
   }
   .welcome-hero__pill-dot {
-    @apply bg-app-success size-1.5 shrink-0 rounded-full;
+    @apply bg-app-success ring-app-success/25 size-1.5 shrink-0 rounded-full ring-4;
+  }
+  .welcome-hero__pill-sep {
+    @apply text-app-dim;
   }
   .welcome-hero__title {
-    @apply font-display text-app-bright m-0 text-3xl leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-5xl lg:text-6xl;
+    @apply font-display text-app-bright m-0 text-4xl leading-[1.04] font-semibold tracking-[-0.035em] text-balance sm:text-6xl lg:text-[clamp(3rem,7.5svh,4.5rem)];
+    text-shadow: var(--welcome-halo);
   }
-  /* Marker highlight: a band over the lower half of the letters that sticks
-     out past the first and last glyph (padding, cancelled by an equal
-     negative margin so the words don't move). `clone` repeats the overhang
-     on every line the phrase wraps onto. The same-colour gradient is only a
-     way to size a solid fill — there is no colour ramp in it. */
+  /* The accent phrase with a hand-drawn double stroke under it. The stroke
+     overhangs the first and last glyph a little (negative inset), and the
+     phrase never wraps from `sm` up, so the scribble always spans one line.
+     On phones the phrase may wrap, so the scribble is left out there. */
   .welcome-hero__mark {
-    @apply text-app-accent -mx-[0.12em] box-decoration-clone px-[0.12em];
-    background-image: linear-gradient(var(--app-selected), var(--app-selected));
-    background-repeat: no-repeat;
-    background-position: 0 68%;
-    background-size: 100% 0.36em;
+    @apply text-app-accent relative sm:inline-block sm:whitespace-nowrap;
+  }
+  .welcome-hero__scribble {
+    @apply pointer-events-none absolute -right-[0.06em] -bottom-[0.2em] -left-[0.06em] hidden h-[0.32em] w-[calc(100%+0.12em)] overflow-visible sm:block;
+  }
+  .welcome-hero__scribble-line {
+    @apply stroke-app-accent fill-none;
+    stroke-width: 0.07em;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.85;
   }
   .welcome-hero__subtitle {
-    @apply font-description text-app-text mt-5 mb-0 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg;
+    @apply font-description text-app-text mx-auto mt-6 mb-0 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg lg:mt-5;
+    text-shadow: var(--welcome-halo);
   }
   .welcome-hero__actions {
-    @apply mt-7 flex flex-wrap items-center gap-3;
+    @apply mt-8 flex flex-wrap items-center justify-center gap-3 lg:mt-6;
+  }
+  /* Kinds avatar group, a hairline, then the at-a-glance facts — one row on
+     wide screens, stacked and still centred on narrow ones. */
+  /* A solid page-coloured bar, so the small text stays readable where the
+     laser's glow washes over it. */
+  .welcome-hero__proof {
+    @apply border-app-border bg-app-bg mt-9 flex flex-col items-center gap-x-5 gap-y-3 rounded-2xl border px-4 py-3 sm:flex-row sm:flex-wrap sm:justify-center sm:rounded-full sm:py-2 sm:pr-5 sm:pl-2 lg:mt-6;
+  }
+  .welcome-hero__kinds {
+    @apply flex items-center gap-3;
+  }
+  .welcome-hero__kinds-label {
+    @apply font-title text-app-dim text-[12px] font-medium whitespace-nowrap;
+  }
+  .welcome-hero__kinds-count {
+    @apply text-app-bright font-mono font-semibold slashed-zero tabular-nums;
+  }
+  .welcome-hero__proof-rule {
+    @apply bg-app-border hidden h-5 w-px sm:block;
   }
   .welcome-hero__meta {
-    @apply font-description text-app-dim mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px];
+    @apply font-description text-app-dim m-0 flex list-none flex-wrap items-center justify-center gap-x-5 gap-y-1.5 p-0 text-[12px];
   }
   .welcome-hero__meta-item {
     @apply inline-flex items-center gap-1.5 whitespace-nowrap;
@@ -170,7 +188,7 @@
   /* Desktop-only notice: the words carry the urgency ("Heads up"), the
      colour stays in the accent family — no red. */
   .welcome-hero__notice {
-    @apply bg-app-accent-faint font-description text-app-text mt-5 mb-0 flex max-w-xl items-start gap-2 rounded-lg px-3 py-2.5 text-[12px] leading-snug text-pretty;
+    @apply bg-app-accent-faint font-description text-app-text mt-6 mb-0 flex max-w-xl items-start gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] leading-snug text-pretty;
   }
   .welcome-hero__notice-icon {
     @apply text-app-accent mt-px size-4 shrink-0;
@@ -178,19 +196,28 @@
   .welcome-hero__notice-lead {
     @apply font-title text-app-bright font-semibold;
   }
+  /* Desktop: a clear gap between the copy and the desk, scaled to the
+     screen's height so the beam has room to fall through it. */
   .welcome-hero__stage {
-    @apply mt-10 w-full sm:mt-14;
+    @apply mt-14 w-full sm:mt-20 lg:mt-[clamp(3.5rem,9svh,6.5rem)];
+  }
+  /* What the laser lands on: same outer radius as the desk frame, so the
+     light hugs the frame's rounded top corners. */
+  .welcome-hero__surface {
+    @apply rounded-[calc(var(--radius-panel)+var(--app-gap))];
   }
 
   /* ---- welcome-desk (interactive workspace preview) ------------------- */
   .welcome-desk {
     /* Frame radius = panel radius + the gap around the panels (concentric). */
     @apply border-app-border-mid bg-app-canvas flex flex-col overflow-hidden rounded-[calc(var(--radius-panel)+var(--app-gap))] border p-1.5 text-left;
-    box-shadow: 0 24px 64px -28px var(--welcome-shadow);
+    box-shadow: 0 32px 80px -32px var(--welcome-shadow);
   }
-  /* A fixed height: the real editors size to their box and scroll inside. */
+  /* A fixed height: the real editors size to their box and scroll inside.
+     On desktop it is taller than the room left under the copy, so the
+     one-screen hero cuts the desk off at the bottom edge. */
   .welcome-desk__body {
-    @apply flex h-[460px] gap-1.5 sm:h-[540px];
+    @apply flex h-[460px] gap-1.5 sm:h-[540px] lg:h-[max(36rem,64svh)];
   }
   .welcome-desk__sidebar {
     @apply border-app-border bg-app-sidebar rounded-panel hidden w-56 shrink-0 flex-col overflow-hidden border md:flex;
@@ -315,236 +342,5 @@
   }
   .welcome-desk__editor-message {
     @apply font-description text-app-error m-0 p-4 text-[12px];
-  }
-
-  /* ---- welcome-pillars ------------------------------------------------ */
-  .welcome-pillars {
-    @apply py-14 sm:py-20;
-  }
-  /* The kinds avatar group and its "See all" link, under the lead. */
-  .welcome-pillars__kinds {
-    @apply mt-3 flex flex-wrap items-center gap-x-4 gap-y-2;
-  }
-  .welcome-pillars__grid {
-    @apply grid grid-cols-1 gap-4 md:grid-cols-6;
-  }
-  .welcome-pillars__card {
-    @apply border-app-border bg-app-panel rounded-panel flex flex-col justify-between gap-5 border p-5 md:col-span-2;
-  }
-  .welcome-pillars__card--wide {
-    @apply md:col-span-3;
-  }
-  .welcome-pillars__card--featured {
-    @apply bg-app-sidebar/60 md:col-span-3;
-  }
-  .welcome-pillars__icon-wrap {
-    @apply bg-app-accent-faint text-app-accent flex size-10 items-center justify-center rounded-lg;
-  }
-  .welcome-pillars__icon {
-    @apply size-5;
-  }
-  .welcome-pillars__title {
-    @apply font-display text-app-bright mt-4 mb-0 text-base font-semibold tracking-[-0.01em];
-  }
-  .welcome-pillars__body {
-    @apply font-description text-app-text mt-1.5 mb-0 text-[13px] leading-relaxed text-pretty;
-  }
-  .welcome-pillars__detail {
-    @apply text-app-dim font-mono text-[11px] slashed-zero;
-  }
-
-  /* ---- welcome-formats ------------------------------------------------ */
-  .welcome-formats {
-    @apply py-14 sm:py-20;
-  }
-  .welcome-formats__controls {
-    @apply mb-6 flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between;
-  }
-  /* No border on the group: its 40px matches the search field's height. */
-  .welcome-formats__filters {
-    @apply bg-app-sidebar flex flex-wrap items-center gap-1 rounded-lg p-1;
-  }
-  .welcome-formats__filter {
-    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-8 items-center gap-1.5 rounded-sm px-3 text-[12px] font-medium whitespace-nowrap transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-visible:ring-2 focus-visible:outline-hidden;
-  }
-  .welcome-formats__filter--active {
-    @apply text-app-bright;
-  }
-  .welcome-formats__filter-pill {
-    @apply border-app-border bg-app-panel absolute inset-0 rounded-sm border;
-  }
-  .welcome-formats__filter-label {
-    @apply font-title relative z-10;
-  }
-  .welcome-formats__filter-count {
-    @apply text-app-dim relative z-10 font-mono text-[11px] slashed-zero tabular-nums;
-  }
-  .welcome-formats__search {
-    @apply border-app-border-mid bg-app-panel hover:border-app-border-accent focus-within:border-app-accent focus-within:ring-app-accent/30 flex h-10 w-full items-center gap-2 rounded-lg border px-3 transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-within:ring-3 lg:w-64;
-  }
-  .welcome-formats__search-icon {
-    @apply text-app-dim size-4 shrink-0;
-  }
-  /* The field's own outline is hidden because the ring moves to the whole
-     search box (focus-within above) — focus stays visible. */
-  .welcome-formats__search-input {
-    @apply font-description text-app-bright placeholder:text-app-dim min-w-0 flex-1 bg-transparent text-[13px] focus-visible:outline-hidden;
-  }
-  .welcome-formats__status {
-    @apply sr-only;
-  }
-  .welcome-formats__grid {
-    @apply grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3;
-  }
-  .welcome-formats__card {
-    @apply border-app-border bg-app-panel rounded-panel flex flex-col gap-3 border p-5;
-  }
-  .welcome-formats__card-top {
-    @apply flex items-start gap-3;
-  }
-  .welcome-formats__icon-tile {
-    @apply bg-app-accent-faint text-app-accent flex size-9 shrink-0 items-center justify-center rounded-lg;
-  }
-  .welcome-formats__glyph {
-    @apply size-5;
-  }
-  .welcome-formats__card-head {
-    @apply flex min-w-0 flex-1 flex-col gap-1;
-  }
-  .welcome-formats__name {
-    @apply font-title text-app-bright m-0 text-[13px] font-semibold;
-  }
-  .welcome-formats__exts {
-    @apply text-app-dim flex flex-wrap gap-1 font-mono text-[11px] slashed-zero;
-  }
-  .welcome-formats__ext {
-    @apply bg-app-bg rounded-xs px-1.5 py-0.5 leading-none;
-  }
-  .welcome-formats__summary {
-    @apply font-description text-app-text m-0 text-[12px] leading-snug text-pretty;
-  }
-  .welcome-formats__libs {
-    @apply flex flex-wrap gap-1.5;
-  }
-  .welcome-formats__lib {
-    @apply bg-app-bg font-description text-app-dim rounded-full px-2 py-0.5 text-[11px];
-  }
-  /* Search match: overhangs the matched letters by its own padding. */
-  .welcome-formats__mark {
-    @apply bg-app-selected text-app-bright -mx-[0.12em] rounded-xs box-decoration-clone px-[0.12em];
-  }
-  .welcome-formats__empty {
-    @apply border-app-border bg-app-panel font-description text-app-dim rounded-panel m-0 border py-12 text-center text-[13px];
-  }
-
-  /* ---- welcome-workflow ----------------------------------------------- */
-  .welcome-workflow {
-    @apply py-14 sm:py-20;
-  }
-  .welcome-workflow__grid {
-    @apply grid grid-cols-1 gap-4 md:grid-cols-3;
-  }
-  .welcome-workflow__step {
-    @apply border-app-border bg-app-panel rounded-panel flex flex-col items-start gap-3 border p-5;
-  }
-  .welcome-workflow__num {
-    @apply bg-app-accent-faint text-app-accent flex size-7 items-center justify-center rounded-md font-mono text-[12px] font-semibold slashed-zero tabular-nums;
-  }
-  .welcome-workflow__title {
-    @apply font-display text-app-bright m-0 text-base font-semibold;
-  }
-  .welcome-workflow__desc {
-    @apply font-description text-app-text m-0 text-[13px] leading-relaxed text-pretty;
-  }
-  .welcome-workflow__hint {
-    @apply bg-app-bg font-description text-app-dim mt-auto flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-[12px];
-  }
-
-  /* ---- welcome-cta ---------------------------------------------------- */
-  .welcome-cta {
-    @apply py-10 sm:py-16;
-  }
-  .welcome-cta__box {
-    @apply border-app-border-mid bg-app-sidebar relative overflow-hidden rounded-[calc(var(--radius-panel)+var(--app-gap))] border p-6 sm:p-10 lg:p-12;
-  }
-  .welcome-cta__texture {
-    @apply pointer-events-none absolute inset-0 opacity-60;
-    /* Grid shows behind the platform cards and eases out (ease-in-out
-       stops) before it reaches the copy. */
-    mask-image: linear-gradient(
-      to left,
-      rgb(0 0 0 / 1) 0%,
-      rgb(0 0 0 / 0.976) 7%,
-      rgb(0 0 0 / 0.905) 14%,
-      rgb(0 0 0 / 0.794) 21%,
-      rgb(0 0 0 / 0.655) 28%,
-      rgb(0 0 0 / 0.5) 35%,
-      rgb(0 0 0 / 0.345) 42%,
-      rgb(0 0 0 / 0.206) 49%,
-      rgb(0 0 0 / 0.095) 56%,
-      rgb(0 0 0 / 0.024) 63%,
-      rgb(0 0 0 / 0) 70%
-    );
-  }
-  .welcome-cta__content {
-    @apply relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12;
-  }
-  .welcome-cta__copy {
-    @apply flex flex-col items-start gap-3 lg:col-span-7;
-  }
-  .welcome-cta__title {
-    @apply font-display text-app-bright m-0 text-2xl font-semibold tracking-[-0.02em] text-balance sm:text-3xl;
-  }
-  .welcome-cta__desc {
-    @apply font-description text-app-text m-0 max-w-xl text-[15px] leading-relaxed text-pretty;
-  }
-  .welcome-cta__actions {
-    @apply mt-2 flex flex-wrap items-center gap-3;
-  }
-  .welcome-cta__platforms {
-    @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1;
-  }
-  .welcome-cta__platform {
-    @apply bg-app-panel flex flex-col gap-1.5 rounded-lg p-5;
-  }
-  .welcome-cta__platform-head {
-    @apply flex items-center gap-2;
-  }
-  .welcome-cta__platform-icon {
-    @apply text-app-accent size-4 shrink-0;
-  }
-  .welcome-cta__platform-name {
-    @apply font-title text-app-bright text-[13px] font-semibold;
-  }
-  .welcome-cta__platform-detail {
-    @apply font-description text-app-dim m-0 text-[12px] leading-snug text-pretty;
-  }
-  .welcome-cta__platform-link {
-    @apply mt-1.5 self-start;
-  }
-
-  /* ---- welcome-footer ------------------------------------------------- */
-  .welcome-footer {
-    @apply border-app-border border-t py-8;
-    /* Clear of the home indicator on phones. */
-    padding-bottom: max(2rem, env(safe-area-inset-bottom));
-  }
-  .welcome-footer__inner {
-    @apply mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8;
-  }
-  .welcome-footer__brand {
-    @apply flex items-center gap-2.5;
-  }
-  .welcome-footer__logo {
-    @apply size-6 shrink-0;
-  }
-  .welcome-footer__copy {
-    @apply font-description text-app-dim text-[12px];
-  }
-  .welcome-footer__links {
-    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
-  }
-  .welcome-footer__link {
-    @apply font-title text-app-dim hover:text-app-bright focus-visible:ring-app-accent focus-visible:ring-offset-app-bg rounded-xs text-[12px] font-medium whitespace-nowrap no-underline transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-standard) focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden;
   }
 }

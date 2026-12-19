@@ -16,7 +16,7 @@ A **`.chat` conversation** sends a different system prompt:
 1. [`chat-pane/system.md`](chat-pane/system.md): what Bento is, its file types, and the ground rules.
 2. For every file type attached in the conversation: the title, first line and `## Format` section of that type's `system.md`, under "Attached file types". Each type is sent once.
 3. When the conversation is about a diagram: the Mermaid syntax cards (see [`mermaid/syntax/`](mermaid/syntax/README.md)), under "Mermaid diagrams".
-4. Then, if the user picked one, their own prompt from a `.prompt` file, under "The user's instructions".
+4. Then, if the user picked one, their own `agent.md` rules, fenced and framed by [`chat-agent/system.md`](chat-agent/system.md) so they shape the answers but cannot replace the rules above.
 
 If the user pressed "Compact", the older messages are not sent. Their summary is added at the end, under "Earlier in this conversation".
 
@@ -28,6 +28,7 @@ There is one folder per file type (the ids in [`kind-registry.ts`](../lib/kind-r
 
 - `shared/` — Ask AI rules for every file type. Always sent first.
 - `chat-pane/` — the base prompt of every `.chat` conversation.
+- `chat-agent/` — the frame around a chat's `agent.md` rules.
 - `log/` — `.log` files open as plain text but get their own rules.
 
 Built-in AI actions (one small call each, the provider's fast default model, see [`ai-run.ts`](../lib/ai-run.ts)):
@@ -35,7 +36,7 @@ Built-in AI actions (one small call each, the provider's fast default model, see
 - `mermaid/generate.md` + `mermaid/syntax/` — the Mermaid pane's AI bar (draw, change, fix a diagram). `syntax/` holds one checked syntax card per diagram type.
 - `chat-compact/` — "Compact" in a chat: folds older messages into a summary.
 - `chat-title/` — names a chat whose file still has a generic name.
-- `dictation/` — rewrites text spoken into an OpenRouter chat as a clear message.
+- `dictation/` — rewrites dictated text (chat and every AI feature, both providers) as a clear message.
 - `prompt-writer/` — "Improve" / "Write it" in the prompt form.
 
 Some file types do not offer Ask AI yet (for example pictures and audio). Their prompts are ready for when they do.

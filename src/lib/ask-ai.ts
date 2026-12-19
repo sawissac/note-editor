@@ -30,7 +30,54 @@ export type AskAiRequest = {
   anchor: DOMRect | null;
   /** Present when the context is a selection the editor can replace. */
   replace?: (text: string) => void;
+  /**
+   * Present when the editor can take the answer at its cursor (the whole
+   * file was asked about, nothing selected): "Insert" in the panel.
+   */
+  insert?: (text: string) => void;
 };
+
+/**
+ * Window event EditorArea fires when Ask AI opens on the whole file: an
+ * editor inside `container` (a code editor, a Markdown note) answers with
+ * `insert`, which puts text at its cursor — or, where it has none yet, at
+ * the end. The editor focused most recently wins (a pane can hold two).
+ */
+export const INSERT_CAPTURE_EVENT = "app:ask-ai-insert-capture";
+
+/** `detail` of {@link INSERT_CAPTURE_EVENT}. */
+export type InsertCapture = {
+  /** The pane body: only editors inside it answer. */
+  container: HTMLElement;
+  insert?: (text: string) => void;
+  /** When the answering editor last had the focus (0: never). */
+  focusedAt?: number;
+};
+
+/** Asks the editors inside `container` for an inserter at their cursor. */
+export function captureInsert(container: HTMLElement) {
+  const detail: InsertCapture = { container };
+  window.dispatchEvent(new CustomEvent(INSERT_CAPTURE_EVENT, { detail }));
+  return detail.insert;
+}
+
+/**
+ * Answers an {@link INSERT_CAPTURE_EVENT} for an editor whose root is
+ * `root`: sets `insert` unless an editor focused more recently already did.
+ * `focusedAt` is a `performance.now()` time, 0 when never focused.
+ */
+export function offerInsert(
+  event: Event,
+  root: Element | null,
+  focusedAt: number,
+  insert: (text: string) => void,
+) {
+  const detail = (event as CustomEvent<InsertCapture>).detail;
+  if (!root || !detail.container.contains(root)) return;
+  if (detail.insert && (detail.focusedAt ?? 0) >= focusedAt) return;
+  detail.insert = insert;
+  detail.focusedAt = focusedAt;
+}
 
 /**
  * The code inside an answer that is one fenced block (what a "rewrite

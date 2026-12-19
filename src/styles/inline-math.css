@@ -1,0 +1,38 @@
+@reference "../index.css";
+
+/* Math plugin — BEM block `inline-math`: a `$…$` formula in a note's text,
+ * and the small panel that edits its LaTeX. */
+
+@layer components {
+  .inline-math {
+    @apply inline;
+  }
+  .inline-math--display {
+    @apply block;
+  }
+  .inline-math__formula {
+    @apply text-app-bright hover:bg-app-hover focus-visible:ring-app-accent data-[state=open]:bg-app-accent-faint cursor-pointer rounded-sm px-0.5 outline-none transition-colors duration-150 focus-visible:ring-2;
+    font: inherit;
+  }
+  .inline-math--display .inline-math__formula {
+    @apply block w-full py-1 text-center;
+  }
+  .inline-math__empty {
+    @apply text-app-dim text-[0.85em] italic;
+  }
+  .inline-math__source {
+    @apply bg-app-editor text-app-text border-app-border-mid focus-visible:border-app-accent field-sizing-content block max-h-48 min-h-12 w-full resize-none rounded-md border px-2.5 py-2 font-mono text-[13px] leading-relaxed outline-none;
+  }
+  .inline-math__bar {
+    @apply mt-2 flex items-center gap-2;
+  }
+  .inline-math__toggle {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright border-app-border inline-flex h-6 cursor-pointer items-center rounded-md border px-2 text-[11px] font-medium transition-colors duration-150 pointer-coarse:h-9;
+  }
+  .inline-math__toggle--on {
+    @apply text-app-accent border-app-border-accent bg-app-accent-faint hover:text-app-accent;
+  }
+  .inline-math__hint {
+    @apply text-app-dim ml-auto text-[11px];
+  }
+}

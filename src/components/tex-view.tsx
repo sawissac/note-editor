@@ -13,17 +13,21 @@ import { renderTex, useKatex } from "@/lib/katex";
  *
  * @param props.tex - The LaTeX source.
  * @param props.display - Display (block, centred) instead of inline math.
+ * @param props.as - Root element. Default `div` for display math, else
+ *   `span`; pass `span` for a display formula inside a paragraph.
  * @param props.className - Extra classes on the root.
  * @param props.data-testid - Test id on the root.
  */
 export function TexView({
   tex,
   display = false,
+  as,
   className,
   "data-testid": testId,
 }: {
   tex: string;
   display?: boolean;
+  as?: "div" | "span";
   className?: string;
   "data-testid"?: string;
 }) {
@@ -32,7 +36,7 @@ export function TexView({
     () => (katex ? renderTex(katex, tex, display) : null),
     [katex, tex, display],
   );
-  const Root = display ? "div" : "span";
+  const Root = as ?? (display ? "div" : "span");
   if (!result || !result.ok) {
     return (
       <Root

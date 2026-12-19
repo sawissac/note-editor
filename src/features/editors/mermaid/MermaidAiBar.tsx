@@ -38,6 +38,13 @@ import {
   type MermaidType,
   mermaidTypeById,
 } from "@/lib/mermaid-types";
+import {
+  appendSpoken,
+  DictateButton,
+  DictationError,
+  DictationOverlay,
+  useDictation,
+} from "@/features/editors/Dictation";
 import type { MermaidAiState } from "@/features/editors/mermaid/use-mermaid-ai";
 
 const isMac =
@@ -307,6 +314,18 @@ export function MermaidAiBar({
       });
     }
   };
+
+  // Speech to text on the bar's key: the words are sent at once, or left in
+  // the box to check when the OpenRouter rewrite failed.
+  const voice = useDictation({
+    aiKey,
+    getContext: () => ({ messages: [], draft: request }),
+    // Fills the box only; the request is sent by hand.
+    onText: (spoken) => {
+      setRequest(appendSpoken(request, spoken));
+      inputRef.current?.focus();
+    },
+  });
 
   const viewKey = aiKey === null ? "no-key" : state.status;
   let view: React.ReactNode;
@@ -631,7 +650,7 @@ export function MermaidAiBar({
                   : "Describe a diagram — e.g. password reset flow"
             }
             value={request}
-            disabled={!aiKey}
+            disabled={!aiKey || voice.status !== null}
             data-testid="mermaid-ai-bar-request-input"
             onChange={(e) => setRequest(e.target.value)}
             onKeyDown={(e) => {
@@ -648,6 +667,11 @@ export function MermaidAiBar({
               }
             }}
           />
+          <DictateButton
+            voice={voice}
+            testId="mermaid-ai-bar-voice-button"
+            label="Describe it aloud, in English"
+          />
           <m.button
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.88 }}
@@ -660,7 +684,16 @@ export function MermaidAiBar({
           >
             <IconArrowUp aria-hidden />
           </m.button>
+          <DictationOverlay
+            voice={voice}
+            className="mermaid-ai__voice-input"
+            onCancel={() => inputRef.current?.focus()}
+          />
         </m.form>
+        <DictationError
+          voice={voice}
+          testId="mermaid-ai-bar-voice-error-message"
+        />
       </>
     );
   }

@@ -1,7 +1,7 @@
 @reference "../index.css";
 
 /* CodeBlockEditor — BEM block `code-block`: a fenced code block in the
- * Markdown editor and chat composer. The code's own colours are in
+ * Markdown editor and chat composer, and (ChatCodeBlock) in chat replies. The code's own colours are in
  * `src/features/editors/code-mirror-theme.ts`. */
 
 @layer components {
@@ -47,6 +47,13 @@
   .code-block--folded .code-block__body {
     @apply max-h-80 overflow-hidden;
     mask-image: linear-gradient(to bottom, black 70%, transparent);
+  }
+  /* Code drawn without an editor (chat replies): CodeMirror's metrics. */
+  .code-block__pre {
+    @apply text-app-text m-0 overflow-x-auto px-4 py-2 font-mono text-[13px] leading-[1.6] break-words whitespace-pre-wrap;
+  }
+  .code-block--unwrapped .code-block__pre {
+    @apply break-normal whitespace-pre;
   }
   .code-block__fold {
     @apply border-app-border text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-8 w-full items-center justify-center gap-1 border-t font-sans text-[12px] font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset pointer-coarse:h-11;
