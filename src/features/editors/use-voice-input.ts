@@ -2,7 +2,11 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 
 import { runAi } from "@/lib/ai-run";
-import { dictateInBrowser, type Dictation } from "@/lib/browser-speech";
+import {
+  assertSpeechAvailable,
+  dictateInBrowser,
+  type Dictation,
+} from "@/lib/browser-speech";
 import {
   type ChatMessage,
   type ChatProvider,
@@ -148,6 +152,8 @@ export function useVoiceInput({
     const { signal } = run.abort;
     setError(null);
     try {
+      // Before asking for the microphone: no prompt where dictation can't work.
+      assertSpeechAvailable();
       // The stream only draws the voice line. Phones give the microphone to
       // one user at a time, and the browser's recognizer needs it, so there
       // the line stays flat.

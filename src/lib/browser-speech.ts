@@ -48,7 +48,8 @@ const ERRORS: Record<string, string> = {
   "not-allowed": "Allow the microphone for this site to dictate.",
   "service-not-allowed": "Speech recognition is turned off in this browser.",
   "audio-capture": "No microphone was found.",
-  network: "Speech recognition could not reach its service. Check your connection.",
+  network:
+    "Speech recognition could not reach its service. Check your connection.",
   "language-not-supported":
     "This browser can't recognize English speech. Try Chrome or Edge, or a Gemini chat.",
 };
@@ -56,6 +57,27 @@ const ERRORS: Record<string, string> = {
 function recognizer(): (new () => Recognizer) | undefined {
   const w = window as unknown as Record<string, new () => Recognizer>;
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
+}
+
+/** The web app, where dictation works; the desktop app sends users there. */
+const WEB_APP = "https://note.wauxstudio.men";
+
+/**
+ * Throws, with a message for the user, where dictation can't work. Electron
+ * has the recognizer but not Google's key for its service, so it would only
+ * fail with a `network` error once listening.
+ */
+export function assertSpeechAvailable() {
+  if (/\bElectron\//.test(navigator.userAgent)) {
+    throw new Error(
+      `Speech to text isn't available in the desktop app. Please visit ${WEB_APP} to dictate.`,
+    );
+  }
+  if (!recognizer()) {
+    throw new Error(
+      "This browser has no speech recognition. Use Chrome, Edge or Safari, or a Gemini chat.",
+    );
+  }
 }
 
 /** Dictation is English only; the browser's own kind (en-GB…) if it has one. */
@@ -68,12 +90,8 @@ function englishTag() {
  * silence or about a minute, so a new one starts and the words add up.
  */
 export function dictateInBrowser(lang = englishTag()): Dictation {
-  const Recognition = recognizer();
-  if (!Recognition) {
-    throw new Error(
-      "This browser has no speech recognition. Use Chrome, Edge or Safari, or a Gemini chat.",
-    );
-  }
+  assertSpeechAvailable();
+  const Recognition = recognizer()!;
   const recognition = new Recognition();
   recognition.lang = lang;
   recognition.continuous = true;
