@@ -5,6 +5,7 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
+    "start:local": "BENTO_URL=http://localhost:5173/ electron .",
     "assets": "electron scripts/render-assets.cjs",
     "dist": "npm run assets && electron-builder",
     "dist:mac": "npm run assets && electron-builder --mac",
@@ -31,7 +32,13 @@
       "target": [
         "dmg"
       ],
-      "category": "public.app-category.productivity"
+      "category": "public.app-category.productivity",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Bento uses the microphone for dictation. Your voice is turned into text on this Mac."
+      }
     },
     "win": {
       "target": [

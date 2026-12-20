@@ -1,7 +1,11 @@
 const path = require("node:path");
 const { app, BrowserWindow, screen, shell } = require("electron");
 
-const APP_URL = "https://note.wauxstudio.men/";
+/**
+ * The web app the window shows. `BENTO_URL` points it elsewhere for testing,
+ * e.g. the dev server: `npm run start:local` (after `pnpm dev` in the root).
+ */
+const APP_URL = process.env.BENTO_URL || "https://note.wauxstudio.men/";
 const ERROR_PAGE = path.join(__dirname, "error.html");
 
 /** The window opens at this size and can't be made smaller... */

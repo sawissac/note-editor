@@ -21,6 +21,7 @@ import { installTouchDrag } from "@/lib/touch-drag";
 import { keepStorageInMemory } from "@/lib/storage";
 import { installViewportReset } from "@/lib/viewport-reset";
 import { OPEN_APP_PARAM } from "@/lib/open-app";
+import { VOICE_MODEL_CACHE } from "@/lib/voice-model-protocol";
 import { createAppStore } from "@/store";
 import { purgeExpiredTrash } from "@/store/actions";
 
@@ -51,7 +52,8 @@ const MIN_SPLASH_MS = 2000;
 /**
  * Earlier versions installed an offline service worker. Drop any that is
  * still registered and the caches it filled (`public/sw.js` does the same
- * from inside the worker, for tabs the old worker still serves).
+ * from inside the worker, for tabs the old worker still serves). The voice
+ * model's cache stays: it is a ~249 MB download.
  */
 function retireServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
@@ -62,7 +64,13 @@ function retireServiceWorker() {
   if ("caches" in window) {
     void caches
       .keys()
-      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== VOICE_MODEL_CACHE)
+            .map((key) => caches.delete(key)),
+        ),
+      )
       .catch(() => undefined);
   }
 }

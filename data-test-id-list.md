@@ -597,7 +597,8 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `chat-pane-empty-message` / `chat-pane-parse-error-message` — ChatPane / status text
 - `chat-pane-pending-message` — ChatPane / "Thinking · Ns" while a reply has not started
 - `chat-composer` — ChatComposer / rich-text message box root
-- `chat-pane-voice-button` — ChatPane / dictate a message (only with an API key)
+- `chat-pane-voice-button` — ChatPane / microphone toggle: dictate a message, press again to stop and transcribe; a spinner that cancels while transcribing / rewriting (only with an API key; hidden while the voice model downloads)
+- `chat-pane-voice-heard-message` — ChatPane / debug: Whisper's raw words before the rewrite (while `DEBUG_HIDE_VOICE_LINE`)
 - `chat-pane-voice-hint-message` — ChatPane / "English only" note while dictating
 - `chat-pane-send-button` / `chat-pane-stop-button` — ChatPane / composer actions (round, icon-only)
 - `chat-pane-prompt-chips` / `chat-pane-prompt-chips-scroll-left-button` / `chat-pane-prompt-chips-scroll-right-button` — ChatPane / scrolling prompt chip row (PromptChips `scroll`) and its arrows
@@ -854,7 +855,7 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 ## VoiceInput (chat dictation)
 - `voice-input` — VoiceInput / root, over the message box while recording and transcribing
 - `voice-input-cancel-button` — VoiceInput / throw the recording, or its text, away
-- `voice-input-done-button` — VoiceInput / finish, transcribe and send
+- `voice-input-done-button` — VoiceInput / finish, transcribe and send (only when the caller passes `onDone`; not in the chat)
 - `voice-input-status-message` — VoiceInput / "Recording" / "Transcribing" for screen readers
 
 ## CodeBlockEditor (Markdown code fence, chat composer)
@@ -972,6 +973,8 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 - `status-bar-trash-button` — StatusBar / Trash icon button, shown while the trash holds anything
 - `status-bar-trash-count` — StatusBar / count badge on the Trash button
 - `status-bar-shortcuts-button` — StatusBar / keyboard shortcuts
+- `status-bar-voice-model-progress` — StatusBar / voice model download progress, while it loads
+- `status-bar-voice-model-retry-button` — StatusBar / retry, after the voice model failed to load
 
 ## AppInfoPane (extensions)
 - `app-info-pane-toggle-<kind>` — AppInfoPane / switch: offer this type for new files

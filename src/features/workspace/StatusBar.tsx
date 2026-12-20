@@ -6,6 +6,7 @@ import {
   IconFolder,
   IconKeyboard,
   IconLoader2,
+  IconMicrophone,
   IconPointer,
   IconSearch,
   IconTrash,
@@ -23,10 +24,12 @@ import {
 } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import { Progress } from "@/components/ui/progress";
 import { FileIcon } from "@/lib/file-icons";
 import { KIND_LABEL, kindOf } from "@/lib/file-types";
 import { effectiveKeys, formatChord, GLOBAL_SHORTCUTS } from "@/lib/keymap";
 import { cn } from "@/lib/cn";
+import { loadVoiceModel, useVoiceModel } from "@/lib/voice-model";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getPath, selectNodeCounts } from "@/store/selectors";
 import { uiActions } from "@/store/ui-slice";
@@ -43,11 +46,63 @@ function Count({ n, one, many }: { n: number; one: string; many: string }) {
 }
 
 /**
+ * The speech-to-text model (Whisper small, `@/lib/voice-model`) while it
+ * downloads or opens, with its progress; a retry button when that failed.
+ * Nothing once it is ready or before the first dictation.
+ */
+function VoiceModelStatus() {
+  const model = useVoiceModel();
+  if (model.phase === "loading") {
+    const { progress } = model;
+    const downloading = progress !== null && progress < 1;
+    return (
+      <span
+        className="status-bar__item status-bar__voice-model"
+        role="status"
+        data-testid="status-bar-voice-model-progress"
+        title="Speech-to-text model (~249 MB): downloads once, then stays in this browser"
+      >
+        <IconMicrophone aria-hidden className="status-bar__icon" />
+        {downloading ? (
+          `Voice model ${Math.round(progress * 100)}%`
+        ) : (
+          <ShimmerText>Preparing voice model…</ShimmerText>
+        )}
+        <Progress
+          size="sm"
+          value={downloading ? progress * 100 : null}
+          aria-label="Voice model download"
+          className="status-bar__progress"
+        />
+      </span>
+    );
+  }
+  if (model.phase === "error") {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        data-testid="status-bar-voice-model-retry-button"
+        title={`The voice model didn't load: ${model.message} Click to try again.`}
+        className="status-bar__action status-bar__action--error"
+        onClick={() => void loadVoiceModel()}
+      >
+        <IconAlertTriangle aria-hidden className="status-bar__icon" />
+        Voice model failed · Retry
+      </Button>
+    );
+  }
+  return null;
+}
+
+/**
  * Bottom strip. Left, with a file open: its type, folder, save state and
  * last edit. With nothing open: the workspace's file / folder counts and
  * the item selected in the explorer, so the strip never sits empty.
- * Folder and last edit drop out below `md`. Right: Trash (while it holds
- * anything), the shortcuts cheat sheet and "Go to file" (quick open).
+ * Folder and last edit drop out below `md`. Right: the voice model's
+ * download (while it loads, or a retry when it failed), Trash (while it
+ * holds anything), the shortcuts cheat sheet and "Go to file" (quick open).
  *
  * Motion: counts pop their changed digits in (`NumberPop`); the save state
  * swaps icon and words, shimmers while saving, and draws a check when a
@@ -187,6 +242,7 @@ export function StatusBar() {
         </>
       )}
       <span className="status-bar__spacer" />
+      <VoiceModelStatus />
       {trashCount ? (
         <Button
           type="button"

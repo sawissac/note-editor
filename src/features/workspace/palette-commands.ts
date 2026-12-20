@@ -67,6 +67,7 @@ import {
 import { tabsActions } from "@/store/tabs-slice";
 import { type HubSection, uiActions } from "@/store/ui-slice";
 import { BUILTIN_SMART_FOLDERS } from "@/lib/smart-folders";
+import { redownloadVoiceModel } from "@/lib/voice-model";
 
 /** Hub sections the palette jumps to: section, label, extra keywords. */
 const HUB_PALETTE: [HubSection, string, string][] = [
@@ -291,6 +292,15 @@ export function buildCommands(
       keywords: "refresh restart page window reload app f5",
       // Pending edits flush on `beforeunload`, so nothing is lost.
       run: () => window.location.reload(),
+    },
+    {
+      id: "redownload-voice-model",
+      label: "Re-download voice model",
+      group: "Workspace",
+      icon: IconDownload,
+      keywords:
+        "speech to text dictation microphone whisper transformers model cache reset repair",
+      run: () => void redownloadVoiceModel(),
     },
     {
       id: "expand-all",

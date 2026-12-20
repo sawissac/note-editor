@@ -3,25 +3,63 @@ import { flushSync } from "react-dom";
 
 import { runAi } from "@/lib/ai-run";
 import {
-  assertSpeechAvailable,
-  dictateInBrowser,
-  type Dictation,
-} from "@/lib/browser-speech";
-import {
   type ChatMessage,
   type ChatProvider,
   providerInfo,
 } from "@/lib/chat-doc";
+import {
+  assertRecordingAvailable,
+  decodeSpeech,
+  loadVoiceModel,
+  preloadCachedVoiceModel,
+  recordSpeech,
+  speechSeconds,
+  type SpeechRecording,
+  transcribeSpeech,
+  useVoiceModel,
+} from "@/lib/voice-model";
 import { dictationPrompt } from "@/system-prompts";
 
-export type VoiceStatus = "recording" | "transcribing";
+/**
+ * `transcribing`: Whisper is writing the words (and may still be loading).
+ * `rewriting`: the AI is turning them into the message that was meant.
+ */
+export type VoiceStatus = "recording" | "transcribing" | "rewriting";
+
+/**
+ * The rewrite gives up after this long and the words are used as heard:
+ * free OpenRouter models can sit in a queue.
+ */
+const REWRITE_TIMEOUT_MS = 20_000;
+/** A failed or timed-out rewrite is tried again this many times. */
+export const REWRITE_RETRIES = 2;
+/** Pause before each retry. */
+const RETRY_PAUSE_MS = 1_000;
+
+/** Waits `ms`, or rejects at once when `signal` aborts. */
+function pause(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        reject(signal.reason);
+      },
+      { once: true },
+    );
+  });
+}
 
 /** One press of the microphone, from asking for it to the finished text. */
 type Run = {
   abort: AbortController;
   stream?: MediaStream;
-  dictation?: Dictation;
+  recording?: SpeechRecording;
 };
+
+/** Shorter than this, a recording is a slip of the finger, not speech. */
+const MIN_SPEECH_SECONDS = 0.3;
 
 function stopTracks(stream: MediaStream | undefined) {
   stream?.getTracks().forEach((track) => track.stop());
@@ -92,9 +130,11 @@ async function rewrite(
 
 /**
  * English dictation on the chat's (or feature's) own key, the same way for
- * both providers: the browser's speech recognition writes the words, then
- * the provider's default model (`openrouter/free`, or Gemini's flash model)
- * works out what was meant and rewrites them. No audio is sent to the AI.
+ * both providers: the microphone is recorded, Whisper small writes the words
+ * on the device (`@/lib/voice-model`, Transformers.js), then the provider's
+ * default model (`openrouter/free`, or Gemini's flash model) works out what
+ * was meant and rewrites them. No audio leaves the device. The first
+ * dictation downloads the model (~249 MB, once; the status bar shows it).
  * If the rewrite fails, the words are used as they were recognized and
  * `error` says so.
  *
@@ -102,6 +142,8 @@ async function rewrite(
  * dictation away and frees the microphone.
  *
  * @param options.apiKey - The chosen key; without one `available` is false.
+ *   `available` is also false while the model downloads, so no microphone
+ *   button shows until it can be used.
  * @param options.getContext - Read when the words are in, for the rewrite.
  * @param options.onText - Called with the finished text, after `status` is
  *   back to null, so the message box can take focus again. `needsCheck` is
@@ -122,7 +164,12 @@ export function useVoiceInput({
   /** What the voice line draws; null where it can't be had (see `start`). */
   const [stream, setStream] = React.useState<MediaStream | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  /** Whisper's own words, before the rewrite; for debugging. */
+  const [heard, setHeard] = React.useState<string | null>(null);
+  /** Which retry of the rewrite is running; 0 on the first try. */
+  const [retry, setRetry] = React.useState(0);
   const runRef = React.useRef<Run | null>(null);
+  const model = useVoiceModel();
   // A dictation outlives the render it began in; it ends with the newest.
   const latestRef = React.useRef({ getContext, onText });
   latestRef.current = { getContext, onText };
@@ -132,7 +179,7 @@ export function useVoiceInput({
     if (!run) return;
     runRef.current = null;
     run.abort.abort();
-    run.dictation?.discard();
+    run.recording?.discard();
     stopTracks(run.stream);
     setStatus(null);
   }, []);
@@ -147,45 +194,77 @@ export function useVoiceInput({
 
   const start = async () => {
     if (!apiKey || runRef.current) return;
+    // The microphone only opens once the model can transcribe. Until then a
+    // press downloads it (the status bar shows it, the button hides), and
+    // the user presses again when it is back.
+    if (model.phase !== "ready") {
+      setError(null);
+      void loadVoiceModel();
+      return;
+    }
     const run: Run = { abort: new AbortController() };
     runRef.current = run;
     const { signal } = run.abort;
     setError(null);
+    setHeard(null);
+    setRetry(0);
     try {
       // Before asking for the microphone: no prompt where dictation can't work.
-      assertSpeechAvailable();
-      // The stream only draws the voice line. Phones give the microphone to
-      // one user at a time, and the browser's recognizer needs it, so there
-      // the line stays flat.
-      const shared = !window.matchMedia("(pointer: coarse)").matches;
-      if (shared && navigator.mediaDevices?.getUserMedia) {
-        const opened = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-        });
-        // Cancelled while the browser asked for permission.
-        if (signal.aborted) {
-          stopTracks(opened);
-          return;
-        }
-        run.stream = opened;
+      assertRecordingAvailable();
+      const opened = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
+      });
+      // Cancelled while the browser asked for permission.
+      if (signal.aborted) {
+        stopTracks(opened);
+        return;
       }
-      run.dictation = dictateInBrowser();
-      setStream(run.stream ?? null);
+      run.stream = opened;
+      run.recording = recordSpeech(opened);
+      setStream(opened);
       setStatus("recording");
 
-      let text = await run.dictation.text;
-      let problem: string | null = null;
+      const audio = await decodeSpeech(await run.recording.audio);
+      if (signal.aborted) return;
+      if (speechSeconds(audio) < MIN_SPEECH_SECONDS) {
+        throw new Error("No speech was heard. Try again.");
+      }
+      let text = await transcribeSpeech(audio);
+      if (signal.aborted) return;
+      console.debug("[dictation] Whisper heard:", text);
+      setHeard(text);
       if (!text.trim()) throw new Error("No speech was heard. Try again.");
-      try {
-        text = await rewrite(
-          text,
-          latestRef.current.getContext(),
-          provider,
-          apiKey,
-          signal,
-        );
-      } catch (cause) {
-        problem = `Not rewritten, check the text: ${messageOf(cause)}`;
+      setStatus("rewriting");
+      let problem: string | null = null;
+      for (let attempt = 0; attempt <= REWRITE_RETRIES; attempt++) {
+        if (attempt) {
+          setRetry(attempt);
+          await pause(RETRY_PAUSE_MS, signal);
+        }
+        try {
+          text = await rewrite(
+            text,
+            latestRef.current.getContext(),
+            provider,
+            apiKey,
+            AbortSignal.any([signal, AbortSignal.timeout(REWRITE_TIMEOUT_MS)]),
+          );
+          problem = null;
+          break;
+        } catch (cause) {
+          if (signal.aborted) return;
+          const timedOut =
+            cause instanceof DOMException && cause.name === "TimeoutError";
+          console.debug(
+            `[dictation] rewrite attempt ${attempt + 1} failed:`,
+            cause,
+          );
+          problem = `Not rewritten after ${REWRITE_RETRIES + 1} tries, check the text: ${timedOut ? "the AI took too long." : messageOf(cause)}`;
+        }
       }
       if (signal.aborted) return;
       runRef.current = null;
@@ -207,17 +286,28 @@ export function useVoiceInput({
   /** Stops listening; the text follows through `onText`. */
   const finish = () => {
     const run = runRef.current;
-    if (!run?.dictation) return;
+    if (!run?.recording) return;
     setStatus("transcribing");
-    run.dictation.stop();
+    run.recording.stop();
     stopTracks(run.stream);
   };
 
+  // Downloaded before: open it from the cache now, so the microphone is
+  // ready to record on the first press.
+  React.useEffect(() => {
+    if (apiKey) void preloadCachedVoiceModel();
+  }, [apiKey]);
+
   return {
-    available: Boolean(apiKey),
+    // No microphone while the model downloads: the status bar shows it.
+    available: Boolean(apiKey) && model.phase !== "loading",
+    /** The model isn't loaded: a press downloads it instead of recording. */
+    needsModel: model.phase !== "ready",
     status,
     stream,
     error,
+    heard,
+    retry,
     start,
     finish,
     cancel,

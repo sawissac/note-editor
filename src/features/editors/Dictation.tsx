@@ -19,8 +19,8 @@ const NO_CONTEXT: DictationContext = { messages: [], draft: "" };
 /**
  * Speech to text for the small AI features (Ask AI, the Mermaid AI bar, the
  * prompt form), on the same key they run on: {@link useVoiceInput} with the
- * provider and key taken from `aiKey`. The browser writes what it heard;
- * the provider's default model (`openrouter/free`, Gemini's flash model)
+ * provider and key taken from `aiKey`. Whisper writes what it heard, on the
+ * device; the provider's default model (`openrouter/free`, Gemini's flash model)
  * rewrites it. Unavailable without a key.
  *
  * @param options.aiKey - The feature's key (`useAiKey` / `useAiSetup`).
@@ -69,14 +69,18 @@ export function DictateButton({
   label?: string;
 }) {
   if (!voice.available || voice.status) return null;
+  // First press downloads the model; the microphone opens on the next one.
+  const name = voice.needsModel
+    ? "Download the speech-to-text model (~249 MB, once) to dictate"
+    : label;
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon-sm"
       className="dictate-button"
-      aria-label={label}
-      title={label}
+      aria-label={name}
+      title={name}
       data-testid={testId}
       disabled={disabled}
       onClick={() => void voice.start()}
@@ -112,7 +116,7 @@ export function DictationOverlay({
           className={className}
           compact
           stream={voice.stream}
-          transcribing={voice.status === "transcribing"}
+          transcribing={voice.status !== "recording"}
           onCancel={() => {
             flushSync(voice.cancel);
             onCancel?.();

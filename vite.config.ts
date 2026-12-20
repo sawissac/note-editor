@@ -268,6 +268,25 @@ function bentoPreviewApi(): Plugin {
   };
 }
 
+/**
+ * Transformers.js (the voice model worker, src/lib/voice-model-worker.ts)
+ * bundles ONNX Runtime, which names its WASM with `new URL(…, import.meta.url)`,
+ * so Vite copies the 26 MB file into dist. That is over Cloudflare's 25 MiB
+ * per-asset limit, and never used: Transformers.js loads the runtime from
+ * jsDelivr instead (and keeps it in the voice model's cache). Drop it.
+ */
+function dropOnnxWasm(): Plugin {
+  return {
+    name: "bento-drop-onnx-wasm",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      for (const name of Object.keys(bundle)) {
+        if (/(^|\/)ort-wasm[^/]*\.wasm$/.test(name)) delete bundle[name];
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
   const rawUrl =
@@ -285,7 +304,9 @@ export default defineConfig(({ mode }) => {
       bentoSeo(siteUrl, indexable),
       nonBlockingEntryCss(),
       bentoPreviewApi(),
+      dropOnnxWasm(),
     ],
+    worker: { plugins: () => [dropOnnxWasm()] },
     resolve: {
       alias: { "@": path.resolve(import.meta.dirname, "src") },
     },

@@ -41,7 +41,7 @@ export const chatCompactPrompt = () =>
   CHAT_COMPACT().then((m) => m.default.trim());
 /** System prompt that names a chat from its first exchange. */
 export const chatTitlePrompt = () => CHAT_TITLE().then((m) => m.default.trim());
-/** System prompt that rewrites text from the browser's speech recognition. */
+/** System prompt that rewrites text from on-device speech to text (Whisper). */
 export const dictationPrompt = () => DICTATION().then((m) => m.default.trim());
 /** System prompt of the prompt form's Improve / Write it. */
 export const promptWriterPrompt = () =>

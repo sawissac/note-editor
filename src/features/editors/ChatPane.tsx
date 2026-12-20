@@ -10,6 +10,7 @@ import {
   IconKey,
   IconLanguage,
   IconMarkdown,
+  IconLoader2,
   IconMicrophone,
   IconPlayerStopFilled,
   IconArrowBackUp,
@@ -84,13 +85,23 @@ import {
   useSaveHandler,
 } from "@/features/editors/pane-context";
 import { useDebouncedSave } from "@/features/editors/use-file-content";
-import { useVoiceInput } from "@/features/editors/use-voice-input";
+import {
+  REWRITE_RETRIES,
+  useVoiceInput,
+} from "@/features/editors/use-voice-input";
 import { VoiceInput } from "@/features/editors/VoiceInput";
 import {
   type PromptChoice,
   useFileEntries,
   usePromptLibrary,
 } from "@/features/editors/use-prompts";
+
+/**
+ * Debugging on-device dictation: no voice line over the message box while
+ * dictating, and Whisper's own words (before the AI rewrite) under it.
+ * Set to false to bring the voice line back.
+ */
+const DEBUG_HIDE_VOICE_LINE = false;
 
 /** One entry of a `.gemini` / `.openrouter` file in the workspace. */
 type KeyOption = {
@@ -283,11 +294,19 @@ export default function ChatPane({
       )
     : undefined;
   // Only offered with a key: it runs on the chat's own provider.
+  /** Send was pressed while dictating: send once the words are in. */
+  const sendAfterDictationRef = React.useRef(false);
   const voice = useVoiceInput({
     provider: doc.provider,
     apiKey: selected?.key,
     getContext: () => ({ messages: docRef.current.messages, draft }),
-    onText: (text) => fillDictation(text),
+    onText: (text, needsCheck) => {
+      const autoSend = sendAfterDictationRef.current;
+      sendAfterDictationRef.current = false;
+      // A failed rewrite waits in the box to be checked, even after Send.
+      if (autoSend && !needsCheck) sendDictation(text);
+      else fillDictation(text);
+    },
   });
   // Pick the first key when none is chosen (or the chosen one is gone).
   React.useEffect(() => {
@@ -569,11 +588,43 @@ export default function ChatPane({
   };
 
   /**
-   * Dictated text is in: it goes after whatever is typed in the message box
-   * and waits there to be checked and sent by hand. Never sent on its own.
+   * Dictated text is in, stopped with the microphone: it goes after whatever
+   * is typed in the message box and waits there to be checked and sent.
    */
   const fillDictation = (spoken: string) => {
     composerRef.current?.appendText(spoken);
+  };
+
+  /**
+   * Send was pressed while dictating: the dictated text goes after whatever
+   * is typed in the message box and is sent at once.
+   */
+  const sendDictation = (spoken: string) => {
+    if (!canSend) {
+      fillDictation(spoken);
+      return;
+    }
+    const typed = draft.trim();
+    setDraft("");
+    composerRef.current?.clear();
+    void sendText(typed ? `${typed}\n\n${spoken}` : spoken);
+  };
+
+  /** The microphone toggle: starts a dictation, or stops it to transcribe. */
+  const toggleDictation = () => {
+    if (voice.status === "recording") {
+      voice.finish();
+      return;
+    }
+    sendAfterDictationRef.current = false;
+    void voice.start();
+  };
+
+  /** Throws the running dictation away and gives the box its focus back. */
+  const cancelDictation = () => {
+    sendAfterDictationRef.current = false;
+    flushSync(voice.cancel);
+    composerRef.current?.focus();
   };
 
   /**
@@ -1067,17 +1118,13 @@ export default function ChatPane({
               />
             </div>
             <AnimatePresence>
-              {voice.status ? (
+              {voice.status && !DEBUG_HIDE_VOICE_LINE ? (
                 <VoiceInput
                   key="voice"
                   className="chat-pane__voice-input"
                   stream={voice.stream}
-                  transcribing={voice.status === "transcribing"}
-                  onCancel={() => {
-                    flushSync(voice.cancel);
-                    composerRef.current?.focus();
-                  }}
-                  onDone={voice.finish}
+                  transcribing={voice.status !== "recording"}
+                  onCancel={cancelDictation}
                 />
               ) : null}
             </AnimatePresence>
@@ -1096,6 +1143,17 @@ export default function ChatPane({
                 onDelete={deletePrompt}
                 onDone={() => setEditingPrompt(undefined)}
               />
+            </div>
+          ) : null}
+          {DEBUG_HIDE_VOICE_LINE && voice.heard ? (
+            <div
+              className="chat-pane__voice-heard"
+              data-testid="chat-pane-voice-heard-message"
+            >
+              <strong className="chat-pane__voice-heard-label">
+                Whisper heard:
+              </strong>{" "}
+              {voice.heard}
             </div>
           ) : null}
           {voice.error ? (
@@ -1138,12 +1196,22 @@ export default function ChatPane({
                     aria-hidden
                     className="chat-pane__voice-hint-icon"
                   />
-                  <span>
-                    <strong className="chat-pane__voice-hint-title">
-                      English only
-                    </strong>{" "}
-                    for now. Please speak in English.
-                  </span>
+                  {voice.status === "recording" ? (
+                    <span>
+                      <strong className="chat-pane__voice-hint-title">
+                        English only
+                      </strong>{" "}
+                      for now. Please speak in English.
+                    </span>
+                  ) : (
+                    <ShimmerText>
+                      {voice.status === "transcribing"
+                        ? "Transcribing on this device…"
+                        : voice.retry
+                          ? `Rewriting with AI… retry ${voice.retry} of ${REWRITE_RETRIES}`
+                          : "Rewriting with AI…"}
+                    </ShimmerText>
+                  )}
                 </p>
               ) : editingPrompt === undefined ? (
                 <PromptChips
@@ -1206,19 +1274,58 @@ export default function ChatPane({
                 ) : null}
               </button>
             ) : null}
-            {voice.available && !voice.status ? (
+            {/* A toggle: press to dictate, press again to stop and transcribe.
+                Hidden while the voice model downloads (`voice.available`). */}
+            {voice.available || voice.status ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="chat-pane__voice"
-                aria-label="Dictate a message in English"
-                title="Dictate a message in English"
+                className={cn(
+                  "chat-pane__voice",
+                  voice.status && "chat-pane__voice--recording",
+                )}
+                aria-pressed={voice.status !== null}
+                aria-label={
+                  voice.status === "recording"
+                    ? "Stop dictating and transcribe"
+                    : voice.status
+                      ? "Cancel dictation"
+                      : voice.needsModel
+                        ? "Download the speech-to-text model (~249 MB) to dictate"
+                        : "Dictate a message in English"
+                }
+                title={
+                  voice.status === "recording"
+                    ? "Stop dictating (Esc to cancel)"
+                    : voice.status
+                      ? "Working on it… click to cancel (Esc)"
+                      : voice.needsModel
+                        ? "Download the speech-to-text model (~249 MB, once) to dictate"
+                        : "Dictate a message in English"
+                }
                 data-testid="chat-pane-voice-button"
                 disabled={Boolean(streamingId)}
-                onClick={() => void voice.start()}
+                onClick={
+                  voice.status && voice.status !== "recording"
+                    ? cancelDictation
+                    : toggleDictation
+                }
+                onKeyDown={(event) => {
+                  if (event.key !== "Escape" || !voice.status) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  cancelDictation();
+                }}
               >
-                <IconMicrophone aria-hidden className="pane-icon" />
+                {voice.status && voice.status !== "recording" ? (
+                  <IconLoader2
+                    aria-hidden
+                    className="pane-icon chat-pane__voice-spinner"
+                  />
+                ) : (
+                  <IconMicrophone aria-hidden className="pane-icon" />
+                )}
               </Button>
             ) : null}
             {streamingId ? (
@@ -1242,8 +1349,17 @@ export default function ChatPane({
                 aria-label="Send"
                 title={`Send (${isMac ? "⌘" : "Ctrl"} + Enter)`}
                 data-testid="chat-pane-send-button"
-                disabled={!draft.trim() || !canSend || voice.status !== null}
-                onClick={send}
+                // While dictating Send stays on: it stops the recording and
+                // sends the words once they are in.
+                disabled={!canSend || (!voice.status && !draft.trim())}
+                onClick={() => {
+                  if (!voice.status) {
+                    send();
+                    return;
+                  }
+                  sendAfterDictationRef.current = true;
+                  if (voice.status === "recording") voice.finish();
+                }}
               >
                 <IconArrowUp aria-hidden className="pane-icon" />
               </Button>

@@ -471,6 +471,21 @@
 .chat-pane__voice {
   @apply text-app-dim hover:text-app-bright shrink-0 rounded-full;
 }
+/* The microphone while dictating: lit, pressed again to stop. */
+.chat-pane__voice--recording {
+  @apply text-app-accent hover:text-app-accent bg-app-accent/10;
+}
+/* The microphone while the words are transcribed and rewritten. */
+.chat-pane__voice-spinner {
+  @apply motion-safe:animate-spin;
+}
+/* Debug: Whisper's own words before the rewrite (DEBUG_HIDE_VOICE_LINE). */
+.chat-pane__voice-heard {
+  @apply text-app-dim px-2 text-xs;
+}
+.chat-pane__voice-heard-label {
+  @apply text-app-bright font-semibold;
+}
 /* Takes the prompt chips' place while dictating, so nothing moves. */
 .chat-pane__voice-hint {
   @apply text-app-dim animate-in fade-in m-0 flex items-center gap-1.5 text-[12px] leading-snug duration-200;

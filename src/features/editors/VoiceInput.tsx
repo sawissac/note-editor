@@ -28,10 +28,11 @@ const GROW_MS = 220;
  *
  * State & behavior: owns the timer only; the caller owns the recording and
  * unmounts this when the text is in. Fades in and out, so render it inside
- * an `AnimatePresence`.
+ * an `AnimatePresence`. Without `onDone` there is no check mark: the caller
+ * stops the recording with its own control.
  *
- * Accessibility: focus moves to Done on open, then to the box itself once
- * Done is gone; Escape cancels throughout. "Recording"
+ * Accessibility: focus moves to Done on open (when there is one), then to
+ * the box itself once transcribing; Escape cancels throughout. "Recording"
  * and "Transcribing" are announced. The bars are decorative.
  *
  * Test ids: `voice-input`, `voice-input-cancel-button`,
@@ -65,8 +66,12 @@ export function VoiceInput({
   transcribing: boolean;
   /** Fires on the X or Escape: throw the recording, or its text, away. */
   onCancel: () => void;
-  /** Fires on the check mark: stop recording, write the text and send it. */
-  onDone: () => void;
+  /**
+   * Fires on the check mark: stop recording, write the text and send it.
+   * Leave out when something else stops the recording (the chat's
+   * microphone toggle or Send): then there is no check mark.
+   */
+  onDone?: () => void;
   /**
    * Fits a one-line box (Ask AI, the Mermaid AI bar, the prompt form):
    * smaller buttons and line, a quieter focus ring.
@@ -144,7 +149,7 @@ export function VoiceInput({
       >
         <IconX aria-hidden className="pane-icon" />
       </Button>
-      {transcribing ? null : (
+      {transcribing || !onDone ? null : (
         <Button
           type="button"
           size="icon-sm"
