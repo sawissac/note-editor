@@ -163,14 +163,24 @@ export async function preloadCachedVoiceModel() {
   }
 }
 
+/**
+ * The transcription running now; the next one waits for it. Whisper runs one
+ * at a time (a chat dictation and an `.audio` transcript can overlap).
+ */
+let queue: Promise<unknown> = Promise.resolve();
+
 /** The words in `audio` (mono, 16 kHz), loading the model first if needed. */
-export async function transcribeSpeech(audio: Float32Array) {
-  await loadVoiceModel();
-  const id = ++nextId;
-  return new Promise<string>((resolve, reject) => {
-    transcriptions.set(id, { resolve, reject });
-    send({ type: "transcribe", id, audio });
+export function transcribeSpeech(audio: Float32Array) {
+  const run = queue.then(async () => {
+    await loadVoiceModel();
+    const id = ++nextId;
+    return new Promise<string>((resolve, reject) => {
+      transcriptions.set(id, { resolve, reject });
+      send({ type: "transcribe", id, audio });
+    });
   });
+  queue = run.catch(() => undefined);
+  return run;
 }
 
 /**
@@ -266,6 +276,21 @@ export async function decodeSpeech(blob: Blob) {
     }
   }
   return mono;
+}
+
+/**
+ * A decoded sound as Whisper takes it: folded to mono and resampled to
+ * 16 kHz (an `.audio` clip's source, already decoded at its own rate).
+ */
+export async function speechFromBuffer(buffer: AudioBuffer) {
+  const length = Math.max(1, Math.ceil(buffer.duration * VOICE_SAMPLE_RATE));
+  // One output channel: Web Audio averages the channels into it.
+  const context = new OfflineAudioContext(1, length, VOICE_SAMPLE_RATE);
+  const node = context.createBufferSource();
+  node.buffer = buffer;
+  node.connect(context.destination);
+  node.start();
+  return (await context.startRendering()).getChannelData(0);
 }
 
 /** Seconds of audio in Whisper's input. */

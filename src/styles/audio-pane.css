@@ -1,7 +1,8 @@
 @reference "../index.css";
 
-/* AudioPane (`.audio` files) — BEM blocks `audio-pane`, `audio-block`,
- * `audio-panel`, `audio-strip`, `audio-recorder` and `audio-export`.
+/* AudioPane (`.audio` files) — BEM blocks `audio-shell`, `audio-pane`,
+ * `audio-block`, `audio-panel`, `audio-side`, `audio-strip`,
+ * `audio-recorder` and `audio-export`.
  *
  * Imported by `AudioPane.tsx`, so it ships with the pane's lazy chunk.
  * Clips sit side by side on a horizontally scrolling track, centred in
@@ -146,6 +147,73 @@
   }
   .audio-panel__fields {
     @apply grid grid-cols-2 gap-2 sm:grid-cols-4;
+  }
+
+  /* ── Shell: the clips, and the transcript panel on their right ──────── */
+  /* Holds the resizable split (clips ⇄ transcript panel). */
+  .audio-shell {
+    @apply h-full min-h-0;
+  }
+  .audio-shell__main {
+    @apply w-full min-w-0;
+  }
+
+  /* ── Side panel: the transcript in a Markdown editor ─────────────── */
+  /* Fills its resizable panel; the split's handle draws the rule. */
+  .audio-side {
+    @apply bg-app-bg flex h-full w-full min-w-0 flex-col;
+  }
+  .audio-side__head {
+    @apply border-app-border text-app-dim flex h-10 shrink-0 items-center gap-2 border-b px-3;
+  }
+  .audio-side__title {
+    @apply font-title text-app-dim flex-1 text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .audio-side__close {
+    @apply shrink-0;
+  }
+  .audio-side__body {
+    @apply flex min-h-0 flex-1 flex-col;
+  }
+  .audio-side__intro {
+    @apply flex flex-col items-start gap-3 p-4;
+  }
+  .audio-side__intro-text {
+    @apply font-description text-app-dim m-0 text-[12px] leading-relaxed;
+  }
+  .audio-side__status {
+    @apply font-description text-app-dim m-0 animate-pulse p-4 text-[12px] motion-reduce:animate-none;
+  }
+  .audio-side__bar {
+    @apply border-app-border flex shrink-0 flex-wrap items-center gap-1.5 border-b px-3 py-2;
+  }
+  /* The AI's corrected words as they stream in, newest kept in view. */
+  .audio-side__correction {
+    @apply font-description text-app-text m-0 min-h-0 flex-1 overflow-y-auto px-4 pb-4 text-[12px] leading-relaxed whitespace-pre-wrap opacity-80;
+  }
+  /* Asks once more before Clear removes the transcript. */
+  .audio-side__confirm {
+    @apply border-app-border bg-app-error/10 flex shrink-0 flex-wrap items-center gap-1.5 border-b px-3 py-2;
+  }
+  .audio-side__confirm-text {
+    @apply font-description text-app-error min-w-0 flex-1 text-[11px];
+  }
+  /* Whether the words are corrected by AI or as Whisper heard them. */
+  .audio-side__source {
+    @apply border-app-border font-description text-app-dim m-0 shrink-0 border-b px-3 py-1.5 text-[11px];
+  }
+  .audio-side__stale {
+    @apply border-app-border bg-app-warn/10 font-description text-app-warn m-0 flex shrink-0 items-center gap-1.5 border-b px-3 py-1.5 text-[11px];
+  }
+  .audio-side__silent {
+    @apply font-description text-app-dim m-0 p-4 text-[12px];
+  }
+  /* The Markdown editor fills what is left; it scrolls inside. */
+  .audio-side__editor {
+    @apply min-h-0 flex-1;
+  }
+  .audio-side__hint {
+    @apply border-app-border font-description text-app-dim m-0 shrink-0 border-t px-3 py-2 text-[11px];
   }
 
   /* ── Strip (thin waveform with trim handles) ──────────────────────── */

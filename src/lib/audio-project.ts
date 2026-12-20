@@ -19,6 +19,10 @@
  * | 16     | n    | manifest, UTF-8 JSON ({@link Manifest})         |
  * | 16 + n | …    | each sound's original bytes, in manifest order  |
  *
+ * The transcript (`AudioProject.transcript`) and the saved note's id
+ * (`AudioProject.note`) are optional manifest fields: files without them
+ * read as before, so the layout version stays 1.
+ *
  * A plain sound file (an import, or a file from before clip lists) reads as
  * one clip covering all of it, and stays a plain file until it is edited.
  */
@@ -59,6 +63,33 @@ export type AudioSource = {
   bytes: ArrayBuffer;
 };
 
+/**
+ * What the joined clips say, as Markdown: written by Whisper on the device
+ * ("Transcribe" in the side panel), corrected by AI when the workspace has
+ * a key, then edited by the user.
+ */
+export type AudioTranscript = {
+  /** Empty when no speech was heard. */
+  markdown: string;
+  /** Whisper's own words, before any AI correction; kept to correct again. */
+  heard?: string;
+  /** The model that corrected `markdown`; absent: as Whisper heard it. */
+  fixedBy?: string;
+  /**
+   * {@link clipsSignature} of the clips it was written from, to tell when
+   * they have changed since.
+   */
+  clips: string;
+  at: number;
+};
+
+/**
+ * The Markdown note the transcript was last saved to ("Save as
+ * Markdown"), by workspace id so it survives a rename or move; saving again
+ * updates it.
+ */
+export type AudioNoteRef = { fileId: string; at: number };
+
 /** The format downloads and exports of the joined audio use. */
 export type AudioOutput = { format: AudioFormat; bitrate: number };
 
@@ -66,12 +97,18 @@ export type AudioProject = {
   clips: AudioClip[];
   sources: AudioSource[];
   output: AudioOutput;
+  /** Absent until the joined clips are first transcribed. */
+  transcript?: AudioTranscript;
+  /** Absent until the transcript is first saved as a note. */
+  note?: AudioNoteRef;
 };
 
 /** The JSON part of the file: everything but the sounds' bytes. */
 type Manifest = {
   clips: AudioClip[];
   output: AudioOutput;
+  transcript?: AudioTranscript;
+  note?: AudioNoteRef;
   sources: (Omit<AudioSource, "bytes"> & { length: number })[];
 };
 
@@ -157,6 +194,8 @@ export function readProject(bytes: ArrayBuffer, name: string): AudioProject {
     clips: manifest.clips.filter((c) => known.has(c.sourceId)),
     sources,
     output: manifest.output ?? DEFAULT_OUTPUT,
+    transcript: manifest.transcript,
+    note: manifest.note,
   };
 }
 
@@ -167,6 +206,8 @@ export function writeProject(project: AudioProject): ArrayBuffer {
   const manifest: Manifest = {
     clips: project.clips,
     output: project.output,
+    transcript: project.transcript,
+    note: project.note,
     sources: sources.map(({ bytes, ...rest }) => ({
       ...rest,
       length: bytes.byteLength,
@@ -197,6 +238,15 @@ export function writeProject(project: AudioProject): ArrayBuffer {
 
 export const clipLength = (clip: AudioClip) =>
   Math.max(0, clip.end - clip.start);
+
+/**
+ * What the joined audio is made of — each clip's sound and kept part — as
+ * a short string: equal strings, same words. Volume and fades don't count.
+ */
+export const clipsSignature = (clips: readonly AudioClip[]) =>
+  clips
+    .map((c) => `${c.sourceId}:${c.start.toFixed(2)}-${c.end.toFixed(2)}`)
+    .join("|");
 
 /** Length of the joined audio, in seconds. */
 export const totalLength = (clips: readonly AudioClip[]) =>

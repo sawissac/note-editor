@@ -33,6 +33,8 @@ const MERMAID_WRITER: PromptLoader = () => import("./mermaid/generate.md?raw");
 const CHAT_COMPACT: PromptLoader = () => import("./chat-compact/system.md?raw");
 const CHAT_TITLE: PromptLoader = () => import("./chat-title/system.md?raw");
 const DICTATION: PromptLoader = () => import("./dictation/system.md?raw");
+const TRANSCRIPT_FIX: PromptLoader = () =>
+  import("./transcript-fix/system.md?raw");
 const PROMPT_WRITER: PromptLoader = () =>
   import("./prompt-writer/system.md?raw");
 
@@ -43,6 +45,9 @@ export const chatCompactPrompt = () =>
 export const chatTitlePrompt = () => CHAT_TITLE().then((m) => m.default.trim());
 /** System prompt that rewrites text from on-device speech to text (Whisper). */
 export const dictationPrompt = () => DICTATION().then((m) => m.default.trim());
+/** System prompt that corrects an `.audio` file's Whisper transcript. */
+export const transcriptFixPrompt = () =>
+  TRANSCRIPT_FIX().then((m) => m.default.trim());
 /** System prompt of the prompt form's Improve / Write it. */
 export const promptWriterPrompt = () =>
   PROMPT_WRITER().then((m) => m.default.trim());

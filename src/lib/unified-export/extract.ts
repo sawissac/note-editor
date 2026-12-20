@@ -37,6 +37,7 @@ import {
 } from "@/lib/unified-export/images";
 import { readZip } from "@/lib/unified-export/zip";
 import { IMAGE_FORMATS, sniffImageFormat } from "@/lib/image-formats";
+import { readProject } from "@/lib/audio-project";
 
 export type Block =
   /** Reflowed text. `indent` in points. */
@@ -184,9 +185,29 @@ export async function toBlocks(
     case "image":
       return bytes && bytes.byteLength ? imageFileBlocks(bytes) : [emptyNote()];
     case "audio":
-      // Not offered by the export dialog: sound has no place on a page.
-      return [{ type: "note", text: "Audio is not included in PDF exports." }];
+      // Sound has no place on a page; its transcripts do (Ask AI reads them).
+      return audioBlocks(bytes);
   }
+}
+
+/** An `.audio` file's transcript (Markdown), line by line. */
+function audioBlocks(bytes: ArrayBuffer | null): Block[] {
+  let markdown = "";
+  try {
+    markdown =
+      readProject(bytes ?? new ArrayBuffer(0), "").transcript?.markdown ?? "";
+  } catch {
+    // A damaged or newer file: treated as having no transcript.
+  }
+  if (!markdown.trim()) {
+    return [
+      {
+        type: "note",
+        text: "This audio has no transcript yet. Open Transcribe in the file bar and press Transcribe.",
+      },
+    ];
+  }
+  return textBlocks(markdown);
 }
 
 const emptyNote = (): Block => ({ type: "note", text: "This file is empty." });

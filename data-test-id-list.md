@@ -1389,6 +1389,7 @@ Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspa
 - `audio-editor-add-button` — AudioEditor / dock: add audio files
 - `audio-editor-workspace-trigger` — AudioEditor / dock: add clips from another `.audio` file
 - `audio-editor-workspace-<nodeId>-item` — AudioEditor / one workspace `.audio` file in that menu
+- `audio-editor-transcribe-button` — AudioEditor / file bar: show ⇄ hide the transcript panel
 
 ## AudioClipBlock (AudioEditor track, per clip)
 - `audio-clip-block-<clipId>-item` — AudioClipBlock / clip block (click selects + sets the cursor; drag reorders)
@@ -1407,6 +1408,25 @@ Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspa
 - `audio-clip-panel-start-input` / `audio-clip-panel-end-input` — AudioClipPanel / exact trim times
 - `audio-clip-panel-fade-in-input` / `audio-clip-panel-fade-out-input` — AudioClipPanel / fade lengths
 - `audio-clip-panel-volume-slider` — AudioClipPanel / clip volume in dB (thumb: `…-slider-thumb`)
+
+## AudioTranscriptPanel (AudioEditor, right side, opened by Transcribe)
+- `audio-transcript-panel` — AudioTranscriptPanel / root
+- `audio-transcript-panel-close-button` — AudioTranscriptPanel / close the panel
+- `audio-transcript-panel-transcribe-button` — AudioTranscriptPanel / first transcription of the joined clips
+- `audio-transcript-panel-again-button` — AudioTranscriptPanel / transcribe again (replaces the text)
+- `audio-transcript-panel-correct-button` — AudioTranscriptPanel / have AI correct Whisper's words (again)
+- `audio-transcript-panel-clear-button` — AudioTranscriptPanel / clear the transcript (asks first)
+- `audio-transcript-panel-clear-message` — AudioTranscriptPanel / inline "Clear the transcript?" confirm
+- `audio-transcript-panel-clear-confirm-button` / `audio-transcript-panel-clear-cancel-button` — AudioTranscriptPanel / confirm or cancel Clear
+- `audio-transcript-panel-source-message` — AudioTranscriptPanel / corrected by AI (model) or as Whisper heard it
+- `audio-transcript-panel-correction-message` — AudioTranscriptPanel / AI correction streaming in
+- `audio-transcript-panel-save-button` — AudioTranscriptPanel / save as a Markdown note (or update it)
+- `audio-transcript-panel-open-button` — AudioTranscriptPanel / open the saved note
+- `audio-transcript-panel-status-message` — AudioTranscriptPanel / downloading the model, transcribing or correcting with AI
+- `audio-transcript-panel-stale-message` — AudioTranscriptPanel / clips changed since the transcript was written
+- `audio-transcript-panel-silent-message` — AudioTranscriptPanel / no speech heard
+- `audio-transcript-panel-editor` — AudioTranscriptPanel / Markdown editor holding the transcript
+- `audio-transcript-panel-hint-message` — AudioTranscriptPanel / English-only and Ask AI hint
 
 ## AudioExportMenu (AudioEditor dock)
 - `audio-export-menu-trigger` — AudioExportMenu / Export button

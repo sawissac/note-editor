@@ -15,13 +15,20 @@ import {
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
   IconPlus,
+  IconSubtitles,
 } from "@tabler/icons-react";
 import * as React from "react";
 import { useDropzone } from "react-dropzone";
+import { useDefaultLayout } from "react-resizable-panels";
 
 import { AudioArt } from "@/components/empty-art";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import {
+  ResizableGroup,
+  ResizableHandle,
+  ResizablePanel,
+} from "@/components/ui/resizable";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   DropdownMenu,
@@ -38,15 +45,23 @@ import {
   isAudioProject,
   sniffAudioFormat,
 } from "@/lib/audio-formats";
-import { decodeSource, joinClips, stripPeaks } from "@/lib/audio-mix";
+import {
+  decodeSource,
+  joinClips,
+  renderMix,
+  stripPeaks,
+} from "@/lib/audio-mix";
 import {
   type AudioClip,
+  type AudioNoteRef,
   type AudioOutput,
   type AudioProject,
   type AudioSource,
+  type AudioTranscript,
   clipLength,
   clipOf,
   clipOffsets,
+  clipsSignature,
   DEFAULT_OUTPUT,
   fitFades,
   formatTime,
@@ -60,16 +75,30 @@ import {
   totalLength,
   writeProject,
 } from "@/lib/audio-project";
+import {
+  cleanCorrection,
+  transcriptNote,
+  transcriptToMarkdown,
+} from "@/lib/audio-transcript";
+import { runAi } from "@/lib/ai-run";
+import { providerInfo } from "@/lib/chat-doc";
+import { transcriptFixPrompt } from "@/system-prompts";
 import { cn } from "@/lib/cn";
+import * as ui from "@/lib/ui-styles";
 import { useDragSensors } from "@/lib/dnd-sensors";
 import { baseNameLength, kindOf } from "@/lib/file-types";
+import { hrefOf } from "@/lib/note-links";
 import { downloadFile, storage } from "@/lib/storage";
-import { addFileWithContent, saveContent } from "@/store/actions";
+import { speechFromBuffer, transcribeSpeech } from "@/lib/voice-model";
+import { addFileWithContent, openFile, saveContent } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
+import type { FsNode } from "@/store/fs-slice";
 import { getPath } from "@/store/selectors";
+import { uiActions } from "@/store/ui-slice";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
 import {
   type PaneProps,
+  saveOpenEditors,
   usePaneFocused,
   useSaveHandler,
 } from "@/features/editors/pane-context";
@@ -79,6 +108,11 @@ import { BarIconButton, errorText } from "@/features/editors/audio/audio-ui";
 import { AudioClipBlock } from "@/features/editors/audio/AudioClipBlock";
 import { AudioClipPanel } from "@/features/editors/audio/AudioClipPanel";
 import { AudioExportMenu } from "@/features/editors/audio/AudioExportMenu";
+import {
+  AudioTranscriptPanel,
+  type TranscriptPhase,
+} from "@/features/editors/audio/AudioTranscriptPanel";
+import { useAiSetup } from "@/features/editors/use-ai-key";
 import {
   ClipPlayer,
   playheadIn,
@@ -109,6 +143,11 @@ const ACCEPT = {
   "application/vnd.note-editor.audio": [".audio"],
 };
 const EMPTY: AudioClip[] = [];
+/** Panel ids of the clips ⇄ transcript split (its saved layouts use them). */
+const CLIPS_PANEL = "audio-clips";
+const TRANSCRIPT_PANEL = "audio-transcript";
+/** The AI correction gives up after this long; the words stay as heard. */
+const CORRECT_TIMEOUT_MS = 180_000;
 /** How long an info notice ("Added 1 clip.") stays up. Errors stay. */
 const NOTICE_MS = 5000;
 
@@ -154,6 +193,14 @@ function conform(clip: AudioClip, duration: number): AudioClip {
  * dock's position field shows where playback (or the cursor) is in the
  * joined clips; type a time there to move to it. While recording, the
  * recorder takes the bottom instead. Export joins the clips into one file.
+ * Transcribe in the file bar (beside Ask AI) opens
+ * {@link AudioTranscriptPanel} on the right: it runs Whisper (on the
+ * device) over the joined clips, has AI correct the words when the
+ * workspace has a key (`transcript-fix` prompt, Ask AI's key and model),
+ * and shows the result in the Markdown editor,
+ * where selected text can go to Ask AI; the file bar's Ask AI reads the
+ * whole transcript. Save as Markdown writes it into a note next to the
+ * file (saving again updates the same note).
  * No big waveform view. Mounted by {@link AudioPane}.
  *
  * @remarks
@@ -167,6 +214,11 @@ function conform(clip: AudioClip, duration: number): AudioClip {
  * encode them in the format picked under Export, which is stored in the
  * file so explorer downloads use it too. Playback schedules every clip on
  * one `AudioContext` ({@link ClipPlayer}) and stops on any edit.
+ * The transcript (Markdown, with a signature of the clips it came from)
+ * and the saved note's id live in the file (`@/lib/audio-project`); they
+ * autosave but are not undo steps; a new or corrected transcript (and
+ * Clear) is written at once, even if the file was closed meanwhile. The
+ * file opens with the panel showing when it has a transcript.
  *
  * Accessibility: the track is a labelled group of sortable blocks (a
  * focused block: Space lifts it, ← / → move it, Space drops); every
@@ -187,9 +239,12 @@ function conform(clip: AudioClip, duration: number): AudioClip {
  * `audio-editor-notice-message`, `audio-editor-busy-message`,
  * `audio-editor-record-button`, `audio-editor-add-button`,
  * `audio-editor-workspace-trigger`, `audio-editor-workspace-<nodeId>-item`,
- * `audio-editor-file-input`, `audio-editor-error-message`.
+ * `audio-editor-file-input`, `audio-editor-error-message`,
+ * `audio-editor-transcribe-button` (file bar: transcript panel toggle).
  *
- * CSS classes: `audio-pane` (`--drop`) and its `__scroll`, `__body`,
+ * CSS classes: `audio-shell` and its `__main` element (the clips beside
+ * the transcript panel, in a resizable split whose width is remembered
+ * for all `.audio` files); `audio-pane` (`--drop`) and its `__scroll`, `__body`,
  * `__track`, `__placeholder`, `__empty-status`, `__controls`, `__hint`,
  * `__dock`, `__dock-group`, `__position`, `__clock`, `__notice`
  * (`--error`), `__spacer`, `__message`, `__bar-icon` elements.
@@ -205,10 +260,15 @@ function conform(clip: AudioClip, duration: number): AudioClip {
  *   next edit; errors stay until the next edit.
  * - A typed position past the end puts the cursor at the end of the last
  *   clip; an unreadable one is ignored.
+ * - The first transcription downloads the speech model (~249 MB, once).
+ *   Closing the file mid-transcription drops that result.
+ * - Clips changed after transcribing → the panel says the transcript is
+ *   out of date and offers Transcribe again.
  *
  * Dependencies: dnd kit (reorder), react-dropzone (drop / pick files),
  * wavesurfer.js Record plugin (recorder), Mediabunny (decode fallback,
- * encode) — the last two load on first use.
+ * encode), Transformers.js (Whisper, `@/lib/voice-model`) — the last three
+ * load on first use.
  */
 export function AudioEditor({
   id,
@@ -246,6 +306,36 @@ export function AudioEditor({
   const [notice, setNotice] = React.useState<Notice | null>(null);
   const [player] = React.useState(() => new ClipPlayer());
   const dirty = React.useRef(false);
+  /** The transcript side panel (Transcribe in the file bar). */
+  const [panelOpen, setPanelOpen] = React.useState(false);
+  // The panel's width, as last dragged, for every `.audio` file.
+  const splitLayout = useDefaultLayout({
+    id: "audio-transcript-split",
+    panelIds: panelOpen ? [CLIPS_PANEL, TRANSCRIPT_PANEL] : [CLIPS_PANEL],
+    onlySaveAfterUserInteractions: true,
+  });
+  /** What the joined clips say, as Markdown; edits land here. */
+  const [transcript, setTranscriptState] = React.useState<
+    AudioTranscript | undefined
+  >();
+  const transcriptRef = React.useRef(transcript);
+  /** Bumped by each transcription, to reload the panel's editor. */
+  const [editorKey, bumpEditor] = React.useReducer((n: number) => n + 1, 0);
+  /** Whisper writing the words, then AI correcting them; null when idle. */
+  const [transcriptPhase, setTranscriptPhase] =
+    React.useState<TranscriptPhase>(null);
+  /** The AI's correction so far, shown while it streams. */
+  const [correction, setCorrection] = React.useState("");
+  /** Stops an AI correction when the file closes. */
+  const correctAbort = React.useRef<AbortController | null>(null);
+  // The key and model the app's small AI actions use (Ask AI's choice).
+  const { key: aiKey } = useAiSetup();
+  const aiKeyRef = React.useRef(aiKey);
+  aiKeyRef.current = aiKey;
+  /** The Markdown note the transcript was saved to ("Save as Markdown"). */
+  const [note, setNoteState] = React.useState<AudioNoteRef | undefined>();
+  const noteRef = React.useRef(note);
+  const mountedRef = React.useRef(true);
 
   const clips = history.stack[history.index];
   const clipsRef = React.useRef(clips);
@@ -265,6 +355,13 @@ export function AudioEditor({
   const total = totalLength(clips);
 
   React.useEffect(() => () => player.dispose(), [player]);
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      correctAbort.current?.abort();
+    };
+  }, []);
 
   // Info notices fade on their own, so "Added 1 clip." doesn't outlive
   // the clip. Errors stay until the next action.
@@ -303,6 +400,12 @@ export function AudioEditor({
       setHistoryState(start);
       outputRef.current = project.output;
       setOutputState(project.output);
+      transcriptRef.current = project.transcript;
+      setTranscriptState(project.transcript);
+      // A file with a transcript opens with it showing.
+      setPanelOpen(!!project.transcript);
+      noteRef.current = project.note;
+      setNoteState(project.note);
       setSelectedId(first[0]?.id ?? null);
       bumpSources();
       setPhase("ready");
@@ -333,6 +436,8 @@ export function AudioEditor({
     clips: historyRef.current.stack[historyRef.current.index],
     sources: [...sourcesRef.current.values()].map((l) => l.source),
     output: outputRef.current,
+    transcript: transcriptRef.current,
+    note: noteRef.current,
   });
 
   const save = async () => {
@@ -594,6 +699,184 @@ export function AudioEditor({
     await addFiles([{ name: nodeName, bytes }]);
   };
 
+  /* ── Transcript ───────────────────────────────────────────────────── */
+
+  /** Stores an edit of the transcript (autosaved; not an undo step). */
+  const setTranscript = (next: AudioTranscript) => {
+    transcriptRef.current = next;
+    setTranscriptState(next);
+    changed();
+  };
+
+  /**
+   * Makes `next` the transcript and writes the file now, not after the
+   * autosave pause: a transcription is too costly to lose. Still written
+   * when the file was closed meanwhile.
+   */
+  const commitTranscript = (next: AudioTranscript | undefined) => {
+    transcriptRef.current = next;
+    if (mountedRef.current) {
+      setTranscriptState(next);
+      dirty.current = true;
+      void save();
+    } else {
+      void dispatch(saveContent(id, writeProject(projectNow()))).catch(
+        () => undefined,
+      );
+    }
+  };
+
+  /** Whether AI can correct `from`: a key, and words that were heard. */
+  const willCorrect = (from: AudioTranscript) =>
+    !!aiKeyRef.current && !!from.heard?.trim();
+
+  /**
+   * Has AI correct Whisper's words (`from.heard`) with the transcript-fix
+   * prompt, streaming into the panel, and opens the result in the editor.
+   * On failure the words stay as heard and a notice says why.
+   */
+  const correct = async (from: AudioTranscript) => {
+    const key = aiKeyRef.current;
+    if (!key || !willCorrect(from)) return;
+    correctAbort.current?.abort();
+    const abort = new AbortController();
+    correctAbort.current = abort;
+    setTranscriptPhase("correcting");
+    setCorrection("");
+    setNotice(null);
+    try {
+      const reply = await runAi({
+        key,
+        system: await transcriptFixPrompt(),
+        turns: `<transcript>\n${from.heard}\n</transcript>`,
+        signal: AbortSignal.any([
+          abort.signal,
+          AbortSignal.timeout(CORRECT_TIMEOUT_MS),
+        ]),
+        onText: (text) => mountedRef.current && setCorrection(text),
+        fresh: true,
+      });
+      const markdown = cleanCorrection(reply);
+      if (!markdown) throw new Error("the AI sent back no text");
+      commitTranscript({
+        ...from,
+        markdown,
+        fixedBy: key.model || providerInfo(key.provider).defaultModel,
+        at: Date.now(),
+      });
+      if (mountedRef.current) bumpEditor();
+    } catch (error) {
+      if (!mountedRef.current || abort.signal.aborted) return;
+      const timedOut =
+        error instanceof DOMException && error.name === "TimeoutError";
+      setNotice({
+        tone: "error",
+        text: `Not corrected by AI (${timedOut ? "it took too long" : errorText(error)}). The transcript shows the words as heard.`,
+      });
+    } finally {
+      if (correctAbort.current === abort) correctAbort.current = null;
+      if (mountedRef.current) {
+        setTranscriptPhase(null);
+        setCorrection("");
+      }
+    }
+  };
+
+  /**
+   * Runs Whisper over the clips joined as they play (trims and order
+   * included), stores the words, then has AI correct them when the
+   * workspace has a key. Replaces what was there.
+   */
+  const transcribe = async () => {
+    const list = clipsRef.current;
+    if (transcriptPhase || !list.length) return;
+    player.stop();
+    setTranscriptPhase("transcribing");
+    setNotice(null);
+    let heard: AudioTranscript | null = null;
+    try {
+      const joined = await renderMix(list, buffers);
+      const text = await transcribeSpeech(await speechFromBuffer(joined));
+      heard = {
+        markdown: transcriptToMarkdown(text),
+        heard: text,
+        clips: clipsSignature(list),
+        at: Date.now(),
+      };
+      commitTranscript(heard);
+      if (mountedRef.current) bumpEditor();
+    } catch (error) {
+      if (mountedRef.current) {
+        setNotice({ tone: "error", text: errorText(error) });
+      }
+    } finally {
+      // Straight on to "correcting" when AI will take over, without a flash
+      // of the raw words in between.
+      if (mountedRef.current && !(heard && willCorrect(heard))) {
+        setTranscriptPhase(null);
+      }
+    }
+    if (heard && willCorrect(heard) && mountedRef.current) await correct(heard);
+  };
+
+  /** Removes the transcript from the file (a saved note stays). */
+  const clearTranscript = () => {
+    correctAbort.current?.abort();
+    commitTranscript(undefined);
+    bumpEditor();
+    setNotice({ tone: "info", text: "Transcript cleared." });
+  };
+
+  /** The saved note, while it still exists as a file. */
+  const noteNode = note ? nodes[note.fileId] : undefined;
+  const linkedNote = noteNode?.type === "file" ? noteNode : undefined;
+
+  /**
+   * Writes the transcript into a Markdown note next to the file:
+   * `<name> transcript.md` the first time, the same note after that.
+   */
+  const saveTranscriptNote = async () => {
+    const markdown = transcriptRef.current?.markdown ?? "";
+    if (!markdown.trim()) return;
+    setBusy("Saving the transcript…");
+    setNotice(null);
+    try {
+      const text = transcriptNote({
+        title: `${baseName} transcript`,
+        audio: { name, href: hrefOf(nodes, id) },
+        markdown,
+        savedAt: Date.now(),
+      });
+      let saved: FsNode;
+      if (linkedNote) {
+        // An open editor flushes first, then re-reads the new text; the
+        // version history keeps what was there.
+        await saveOpenEditors([linkedNote.id]);
+        await dispatch(saveContent(linkedNote.id, text));
+        dispatch(uiActions.contentReplaced([linkedNote.id]));
+        saved = linkedNote;
+      } else {
+        saved = await dispatch(
+          addFileWithContent(`${baseName} transcript.md`, parentId, text, {
+            open: false,
+          }),
+        );
+      }
+      const ref = { fileId: saved.id, at: Date.now() };
+      noteRef.current = ref;
+      setNoteState(ref);
+      changed();
+      setNotice({
+        tone: "info",
+        text: `${linkedNote ? "Updated" : "Saved"} ${saved.name}.`,
+      });
+    } catch (error) {
+      setNotice({ tone: "error", text: `Not saved: ${errorText(error)}` });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   /* ── Playback ─────────────────────────────────────────────────────── */
 
   const playingAll = usePlayer(player, (s) => s.playing && s.scope === "all");
@@ -724,7 +1007,7 @@ export function AudioEditor({
       draggingRef.current ||
       e.defaultPrevented ||
       target?.closest(
-        "input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox], [role=slider]",
+        "input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox], [role=slider], [role=separator]",
       ) ||
       // Space / Enter on a focused button press (or lift) that button.
       ((e.key === " " || e.key === "Enter") &&
@@ -889,264 +1172,366 @@ export function AudioEditor({
             <IconArrowForwardUp />
           </BarIconButton>
         </ButtonGroup>
+        {/* Last in the slot, so it sits beside the file bar's Ask AI. */}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className={ui.paneToolbarBtn}
+          aria-pressed={panelOpen}
+          data-active={panelOpen ? "" : undefined}
+          title={
+            panelOpen
+              ? "Hide the transcript"
+              : "Show the transcript: turn the clips' words into text"
+          }
+          data-testid="audio-editor-transcribe-button"
+          onClick={() => setPanelOpen((open) => !open)}
+        >
+          <IconSubtitles aria-hidden />
+          Transcribe
+        </Button>
       </FileBarSlot>
 
-      <div
-        {...dropzone.getRootProps({
-          className: cn(
-            "audio-pane",
-            dropzone.isDragActive && "audio-pane--drop",
-          ),
-          // Keeps the workspace's drop overlay away from sounds dropped here.
-          "data-audio-drop-target": "",
-          "data-testid": "audio-editor",
-          ...autosave.guardProps,
-        } as React.HTMLAttributes<HTMLDivElement>)}
-      >
-        <input
-          {...dropzone.getInputProps()}
-          data-testid="audio-editor-file-input"
-        />
-        <div className="audio-pane__scroll">
-          <div className="audio-pane__body">
-            {clips.length ? (
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragStart={() => {
-                  draggingRef.current = true;
-                }}
-                onDragEnd={onDragEnd}
-                onDragCancel={endDrag}
-              >
-                <SortableContext
-                  items={clips.map((c) => c.id)}
-                  strategy={horizontalListSortingStrategy}
-                >
-                  <div
-                    className="audio-pane__track"
-                    role="group"
-                    aria-label="Clips, played left to right"
-                    data-testid="audio-editor-track"
-                  >
-                    {clips.map((clip, index) => {
-                      const loaded = sourcesRef.current.get(clip.sourceId)!;
-                      return (
-                        <AudioClipBlock
-                          key={clip.id}
-                          clip={clip}
-                          index={index}
-                          duration={loaded.buffer.duration}
-                          peaks={loaded.peaks}
-                          cursor={
-                            cursor?.clipId === clip.id ? cursor.time : null
-                          }
-                          selected={clip.id === selectedId}
-                          isDark={isDark}
-                          disabled={disabled}
-                          player={player}
-                          onPick={(time) => moveCursor(clip, time)}
-                        />
-                      );
-                    })}
-                  </div>
-                </SortableContext>
-              </DndContext>
-            ) : recording ? (
-              <p
-                className="audio-pane__placeholder"
-                data-testid="audio-editor-recording-message"
-              >
-                Press Start below to record. When you stop, the take is added
-                here as a clip.
-              </p>
-            ) : (
-              <EmptyState
-                art={<AudioArt />}
-                title="Record or add audio"
-                testId="audio-editor-empty-message"
-                actions={
-                  <>
-                    <Button
-                      type="button"
-                      size="sm"
-                      data-testid="audio-editor-empty-record-button"
-                      disabled={disabled}
-                      onClick={startRecording}
+      {/* The clips, and the transcript panel on their right when open;
+          drag the rule between them to resize the panel. */}
+      <div className="audio-shell" {...autosave.guardProps}>
+        <ResizableGroup
+          orientation="horizontal"
+          defaultLayout={splitLayout.defaultLayout}
+          onLayoutChanged={splitLayout.onLayoutChanged}
+        >
+          <ResizablePanel id={CLIPS_PANEL} minSize="320px">
+            <div
+              {...dropzone.getRootProps({
+                className: cn(
+                  "audio-pane audio-shell__main",
+                  dropzone.isDragActive && "audio-pane--drop",
+                ),
+                // Keeps the workspace's drop overlay away from sounds dropped here.
+                "data-audio-drop-target": "",
+                "data-testid": "audio-editor",
+              } as React.HTMLAttributes<HTMLDivElement>)}
+            >
+              <input
+                {...dropzone.getInputProps()}
+                data-testid="audio-editor-file-input"
+              />
+              <div className="audio-pane__scroll">
+                <div className="audio-pane__body">
+                  {clips.length ? (
+                    <DndContext
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      onDragStart={() => {
+                        draggingRef.current = true;
+                      }}
+                      onDragEnd={onDragEnd}
+                      onDragCancel={endDrag}
                     >
-                      <IconMicrophone aria-hidden className="pane-icon" />
-                      Record
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      data-testid="audio-editor-empty-add-button"
-                      disabled={disabled}
-                      onClick={dropzone.open}
+                      <SortableContext
+                        items={clips.map((c) => c.id)}
+                        strategy={horizontalListSortingStrategy}
+                      >
+                        <div
+                          className="audio-pane__track"
+                          role="group"
+                          aria-label="Clips, played left to right"
+                          data-testid="audio-editor-track"
+                        >
+                          {clips.map((clip, index) => {
+                            const loaded = sourcesRef.current.get(
+                              clip.sourceId,
+                            )!;
+                            return (
+                              <AudioClipBlock
+                                key={clip.id}
+                                clip={clip}
+                                index={index}
+                                duration={loaded.buffer.duration}
+                                peaks={loaded.peaks}
+                                cursor={
+                                  cursor?.clipId === clip.id
+                                    ? cursor.time
+                                    : null
+                                }
+                                selected={clip.id === selectedId}
+                                isDark={isDark}
+                                disabled={disabled}
+                                player={player}
+                                onPick={(time) => moveCursor(clip, time)}
+                              />
+                            );
+                          })}
+                        </div>
+                      </SortableContext>
+                    </DndContext>
+                  ) : recording ? (
+                    <p
+                      className="audio-pane__placeholder"
+                      data-testid="audio-editor-recording-message"
                     >
-                      <IconPlus aria-hidden className="pane-icon" />
-                      Add audio files
-                    </Button>
-                    {workspaceMenu("audio-editor-empty-workspace-trigger")}
-                  </>
-                }
-                body={
-                  status ? (
-                    <div className="audio-pane__empty-status">{status}</div>
-                  ) : null
-                }
-                tips={[
-                  { keys: "Drag", label: "a clip sideways to reorder it" },
-                  { keys: "S", label: "splits a clip where you clicked it" },
-                  { keys: "Space", label: "plays everything, joined" },
-                ]}
-              >
-                Each recording or file becomes a clip. They play one after
-                another and export as one file. Drop WAV, MP3, FLAC, Ogg, WebM,
-                M4A or AIFF files here.
-              </EmptyState>
-            )}
-          </div>
-        </div>
+                      Press Start below to record. When you stop, the take is
+                      added here as a clip.
+                    </p>
+                  ) : (
+                    <EmptyState
+                      art={<AudioArt />}
+                      title="Record or add audio"
+                      testId="audio-editor-empty-message"
+                      actions={
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            data-testid="audio-editor-empty-record-button"
+                            disabled={disabled}
+                            onClick={startRecording}
+                          >
+                            <IconMicrophone aria-hidden className="pane-icon" />
+                            Record
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            data-testid="audio-editor-empty-add-button"
+                            disabled={disabled}
+                            onClick={dropzone.open}
+                          >
+                            <IconPlus aria-hidden className="pane-icon" />
+                            Add audio files
+                          </Button>
+                          {workspaceMenu(
+                            "audio-editor-empty-workspace-trigger",
+                          )}
+                        </>
+                      }
+                      body={
+                        status ? (
+                          <div className="audio-pane__empty-status">
+                            {status}
+                          </div>
+                        ) : null
+                      }
+                      tips={[
+                        {
+                          keys: "Drag",
+                          label: "a clip sideways to reorder it",
+                        },
+                        {
+                          keys: "S",
+                          label: "splits a clip where you clicked it",
+                        },
+                        { keys: "Space", label: "plays everything, joined" },
+                      ]}
+                    >
+                      Each recording or file becomes a clip. They play one after
+                      another and export as one file. Drop WAV, MP3, FLAC, Ogg,
+                      WebM, M4A or AIFF files here.
+                    </EmptyState>
+                  )}
+                </div>
+              </div>
 
-        {/* Stays at the bottom: the recorder while recording; otherwise the
+              {/* Stays at the bottom: the recorder while recording; otherwise the
             selected clip's tools, then the dock. Not shown until there is a
             clip (the empty state has its own buttons). */}
-        {recording ? (
-          <div className="audio-pane__controls">
-            <React.Suspense
-              fallback={
-                <p
-                  className="audio-pane__hint"
-                  data-testid="audio-editor-recorder-loading-message"
-                >
-                  Opening the recorder…
-                </p>
-              }
-            >
-              <AudioRecorder
-                title="Record a new clip"
-                onDone={(blob) => void addRecording(blob)}
-                onCancel={() => setRecording(false)}
-              />
-            </React.Suspense>
-          </div>
-        ) : clips.length ? (
-          <div className="audio-pane__controls">
-            {selectedClip ? (
-              <AudioClipPanel
-                key={selectedClip.id}
-                clip={selectedClip}
-                index={selectedIndex}
-                count={clips.length}
-                duration={
-                  sourcesRef.current.get(selectedClip.sourceId)!.buffer.duration
-                }
-                peaks={sourcesRef.current.get(selectedClip.sourceId)!.peaks}
-                cursor={cursor?.clipId === selectedClip.id ? cursor.time : null}
-                isDark={isDark}
-                disabled={disabled}
-                player={player}
-                onChange={replaceClip}
-                onCursor={(time) => moveCursor(selectedClip, time)}
-                onPlay={() => playClip(selectedClip)}
-                onSplit={() => split(selectedClip.id)}
-                onDuplicate={() => duplicateClip(selectedClip.id)}
-                onMove={(delta) => moveClip(selectedClip.id, delta)}
-                onDelete={() => removeClip(selectedClip.id)}
-              />
-            ) : (
-              <p
-                className="audio-pane__hint"
-                data-testid="audio-editor-select-message"
-              >
-                Click a clip to trim it, split it or set its volume. Drag clips
-                to change the order.
-              </p>
-            )}
-            <div
-              className="audio-pane__dock"
-              role="toolbar"
-              aria-label="Playback and adding"
-            >
-              <div className="audio-pane__dock-group">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={playingAll ? "default" : "outline"}
-                  disabled={!clips.length || disabled}
-                  data-testid="audio-editor-play-button"
-                  onClick={playAll}
-                >
-                  {playingAll ? (
-                    <IconPlayerPauseFilled aria-hidden className="pane-icon" />
+              {recording ? (
+                <div className="audio-pane__controls">
+                  <React.Suspense
+                    fallback={
+                      <p
+                        className="audio-pane__hint"
+                        data-testid="audio-editor-recorder-loading-message"
+                      >
+                        Opening the recorder…
+                      </p>
+                    }
+                  >
+                    <AudioRecorder
+                      title="Record a new clip"
+                      onDone={(blob) => void addRecording(blob)}
+                      onCancel={() => setRecording(false)}
+                    />
+                  </React.Suspense>
+                </div>
+              ) : clips.length ? (
+                <div className="audio-pane__controls">
+                  {selectedClip ? (
+                    <AudioClipPanel
+                      key={selectedClip.id}
+                      clip={selectedClip}
+                      index={selectedIndex}
+                      count={clips.length}
+                      duration={
+                        sourcesRef.current.get(selectedClip.sourceId)!.buffer
+                          .duration
+                      }
+                      peaks={
+                        sourcesRef.current.get(selectedClip.sourceId)!.peaks
+                      }
+                      cursor={
+                        cursor?.clipId === selectedClip.id ? cursor.time : null
+                      }
+                      isDark={isDark}
+                      disabled={disabled}
+                      player={player}
+                      onChange={replaceClip}
+                      onCursor={(time) => moveCursor(selectedClip, time)}
+                      onPlay={() => playClip(selectedClip)}
+                      onSplit={() => split(selectedClip.id)}
+                      onDuplicate={() => duplicateClip(selectedClip.id)}
+                      onMove={(delta) => moveClip(selectedClip.id, delta)}
+                      onDelete={() => removeClip(selectedClip.id)}
+                    />
                   ) : (
-                    <IconPlayerPlayFilled aria-hidden className="pane-icon" />
+                    <p
+                      className="audio-pane__hint"
+                      data-testid="audio-editor-select-message"
+                    >
+                      Click a clip to trim it, split it or set its volume. Drag
+                      clips to change the order.
+                    </p>
                   )}
-                  {playingAll ? "Pause" : "Play all"}
-                </Button>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Stop"
-                  disabled={!clips.length}
-                  data-testid="audio-editor-stop-button"
-                  onClick={() => player.stop()}
-                >
-                  <IconPlayerStopFilled aria-hidden />
-                </Button>
-                <DockPosition
-                  player={player}
-                  clips={clips}
-                  cursorAt={cursorOffset(clips, cursor)}
-                  total={total}
-                  disabled={disabled}
-                  onSeek={seekTo}
-                />
-              </div>
+                  <div
+                    className="audio-pane__dock"
+                    role="toolbar"
+                    aria-label="Playback and adding"
+                  >
+                    <div className="audio-pane__dock-group">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={playingAll ? "default" : "outline"}
+                        disabled={!clips.length || disabled}
+                        data-testid="audio-editor-play-button"
+                        onClick={playAll}
+                      >
+                        {playingAll ? (
+                          <IconPlayerPauseFilled
+                            aria-hidden
+                            className="pane-icon"
+                          />
+                        ) : (
+                          <IconPlayerPlayFilled
+                            aria-hidden
+                            className="pane-icon"
+                          />
+                        )}
+                        {playingAll ? "Pause" : "Play all"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label="Stop"
+                        disabled={!clips.length}
+                        data-testid="audio-editor-stop-button"
+                        onClick={() => player.stop()}
+                      >
+                        <IconPlayerStopFilled aria-hidden />
+                      </Button>
+                      <DockPosition
+                        player={player}
+                        clips={clips}
+                        cursorAt={cursorOffset(clips, cursor)}
+                        total={total}
+                        disabled={disabled}
+                        onSeek={seekTo}
+                      />
+                    </div>
 
-              <span className="audio-pane__spacer" />
-              {status}
+                    <span className="audio-pane__spacer" />
+                    {status}
 
-              <div className="audio-pane__dock-group">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={disabled}
-                  data-testid="audio-editor-record-button"
-                  onClick={startRecording}
-                >
-                  <IconMicrophone aria-hidden className="pane-icon" />
-                  Record
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={disabled}
-                  data-testid="audio-editor-add-button"
-                  title="Add audio files (or drop them on the list)"
-                  onClick={dropzone.open}
-                >
-                  <IconPlus aria-hidden className="pane-icon" />
-                  Add files
-                </Button>
-                {workspaceMenu("audio-editor-workspace-trigger")}
-                <AudioExportMenu
-                  formats={formats}
-                  output={output}
-                  disabled={!clips.length || disabled || !formats.length}
-                  onOutputChange={setOutput}
-                  onDownload={(format) => void exportJoined(format, "download")}
-                  onSaveCopy={(format) => void exportJoined(format, "copy")}
-                />
-              </div>
+                    <div className="audio-pane__dock-group">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={disabled}
+                        data-testid="audio-editor-record-button"
+                        onClick={startRecording}
+                      >
+                        <IconMicrophone aria-hidden className="pane-icon" />
+                        Record
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={disabled}
+                        data-testid="audio-editor-add-button"
+                        title="Add audio files (or drop them on the list)"
+                        onClick={dropzone.open}
+                      >
+                        <IconPlus aria-hidden className="pane-icon" />
+                        Add files
+                      </Button>
+                      {workspaceMenu("audio-editor-workspace-trigger")}
+                      <AudioExportMenu
+                        formats={formats}
+                        output={output}
+                        disabled={!clips.length || disabled || !formats.length}
+                        onOutputChange={setOutput}
+                        onDownload={(format) =>
+                          void exportJoined(format, "download")
+                        }
+                        onSaveCopy={(format) =>
+                          void exportJoined(format, "copy")
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : null}
             </div>
-          </div>
-        ) : null}
+          </ResizablePanel>
+          {panelOpen ? (
+            <>
+              <ResizableHandle aria-label="Resize the transcript panel" />
+              <ResizablePanel
+                id={TRANSCRIPT_PANEL}
+                defaultSize="384px"
+                minSize="280px"
+                maxSize="70%"
+                groupResizeBehavior="preserve-pixel-size"
+              >
+                <AudioTranscriptPanel
+                  markdown={transcript?.markdown}
+                  editorKey={editorKey}
+                  phase={transcriptPhase}
+                  correction={correction}
+                  fixedBy={transcript?.fixedBy}
+                  canCorrect={!!aiKey && !!transcript?.heard?.trim()}
+                  hasAiKey={!!aiKey}
+                  stale={
+                    !!transcript && transcript.clips !== clipsSignature(clips)
+                  }
+                  canTranscribe={clips.length > 0}
+                  disabled={disabled}
+                  noteName={linkedNote?.name}
+                  isDark={isDark}
+                  onTranscribe={() => void transcribe()}
+                  onChange={(markdown) =>
+                    transcriptRef.current &&
+                    setTranscript({ ...transcriptRef.current, markdown })
+                  }
+                  onCorrect={() =>
+                    transcriptRef.current && void correct(transcriptRef.current)
+                  }
+                  onClear={clearTranscript}
+                  onSave={() => void saveTranscriptNote()}
+                  onOpenNote={() =>
+                    linkedNote && dispatch(openFile(linkedNote.id))
+                  }
+                  onClose={() => setPanelOpen(false)}
+                />
+              </ResizablePanel>
+            </>
+          ) : null}
+        </ResizableGroup>
       </div>
     </>
   );

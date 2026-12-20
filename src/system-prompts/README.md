@@ -37,6 +37,7 @@ Built-in AI actions (one small call each, the provider's fast default model, see
 - `chat-compact/` — "Compact" in a chat: folds older messages into a summary.
 - `chat-title/` — names a chat whose file still has a generic name.
 - `dictation/` — rewrites dictated text (chat and every AI feature, both providers) as a clear message.
+- `transcript-fix/` — corrects an `.audio` file's Whisper transcript (misheard words, punctuation, paragraphs) right after Transcribe.
 - `prompt-writer/` — "Improve" / "Write it" in the prompt form.
 
 Some file types do not offer Ask AI yet (for example pictures and audio). Their prompts are ready for when they do.

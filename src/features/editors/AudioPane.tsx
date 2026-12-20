@@ -7,7 +7,10 @@ import { AudioEditor } from "@/features/editors/audio/AudioEditor";
  * `.audio` files: clips — microphone recordings and imported sounds —
  * side by side on a track, played left to right and exported as one file.
  * Reorder, trim, split, duplicate, set volume and fades, and join in more
- * audio from the computer or the workspace. All of it is {@link AudioEditor}; this
+ * audio from the computer or the workspace. Transcribe (file bar) opens a
+ * side panel that writes the clips' words down on the device (Whisper),
+ * into a Markdown editor: edit them, ask AI about them, save them as a
+ * note. All of it is {@link AudioEditor}; this
  * entry loads the pane's styles with its lazy chunk.
  *
  * @remarks
@@ -21,12 +24,13 @@ import { AudioEditor } from "@/features/editors/audio/AudioEditor";
  *
  * Test ids: see {@link AudioEditor}.
  *
- * CSS classes: blocks `audio-pane`, `audio-block`, `audio-panel`,
- * `audio-strip`, `audio-recorder`, `audio-export`
+ * CSS classes: blocks `audio-shell`, `audio-pane`, `audio-block`,
+ * `audio-panel`, `audio-side`, `audio-strip`, `audio-recorder`, `audio-export`
  * (`src/styles/audio-pane.css`).
  *
  * Dependencies: dnd kit, react-dropzone, wavesurfer.js (Record plugin),
- * Mediabunny — in this pane's chunk or loaded on first use.
+ * Mediabunny, Transformers.js (Whisper, in a worker) — in this pane's
+ * chunk or loaded on first use.
  *
  * @example
  * ```tsx
