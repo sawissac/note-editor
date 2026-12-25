@@ -669,7 +669,7 @@ export function MermaidAiBar({
           />
           <DictateButton
             voice={voice}
-            testId="mermaid-ai-bar-voice-button"
+            testId="mermaid-ai-bar-voice"
             label="Describe it aloud, in English"
           />
           <m.button

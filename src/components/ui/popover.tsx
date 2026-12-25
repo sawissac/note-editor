@@ -43,9 +43,8 @@ function PopoverTrigger({
 }
 
 /**
- * The floating panel. A `border-2` `app-panel` surface — one step heavier than
- * a tooltip's hairline, because a popover is a place you work rather than a
- * hint you read.
+ * The floating panel. A borderless `app-panel` surface on a soft shadow,
+ * like every other floating surface (menus, selects, tooltips).
  *
  * Scrolls internally past 60vh rather than growing off-screen, and keeps 8px
  * clear of the viewport edge.
@@ -69,7 +68,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={8}
         className={cn(
-          "z-200 max-h-[60vh] w-72 overflow-y-auto rounded-xl border-2 border-app-border-mid bg-app-panel p-4 text-app-text outline-none",
+          "z-200 max-h-[60vh] w-72 overflow-y-auto rounded-xl bg-app-panel p-4 text-app-text shadow-lg outline-none",
           // Reveals out of the trigger, like every drop-down (src/styles/craft.css).
           "menu-morph [--menu-morph-origin:var(--radix-popover-content-transform-origin)]",
           className,

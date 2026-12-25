@@ -48,10 +48,12 @@ diagrams, math, SQL and 30-odd other file kinds, all saved in your browser.
 | 🧜 | Mermaid diagrams | `.mermaid` `.mmd` |
 | ∑ | Math and graphing | `.math` |
 | 🎨 | Canvas, moodboard, image, color palette, theme | `.canvas` `.moodboard` `.img` `.color` `.theme` |
+| 📱 | Responsive tester: live websites on phone, tablet and desktop screens | `.responsive` |
 | 📅 | Calendar, Kanban, Timer | `.calendar` `.kanban` `.timer` |
 | 🤖 | AI chat and prompts | `.chat` `.prompt` `.gemini` `.openrouter` |
 | 🔗 | Links, bookmarks, QR codes | `.link` `.bookmark` `.qr` |
 | 🛠️ | Logger, env files, random picker, plain text | `.logger` `.env` `.random` `.txt` `.log` |
+| 🔨 | String builder: templates with random, mock and restyled text | `.txt` |
 
 Open `app.info` in the app for the live list, where you can also switch kinds off.
 

@@ -285,6 +285,20 @@ export const KINDS = {
     exts: ["moodboard"],
     create: ["moodboard"],
   },
+  prompter: {
+    label: "Prompter",
+    summary: "Chain prompt notes into one Markdown prompt",
+    mime: "application/json",
+    exts: ["prompter"],
+    create: ["prompter"],
+  },
+  responsive: {
+    label: "Responsive",
+    summary: "Live websites on phone, tablet and desktop screens",
+    mime: "application/json",
+    exts: ["responsive"],
+    create: ["responsive"],
+  },
   chart: {
     label: "Chart",
     summary: "Bar, line, histogram, scatter and pie charts from CSV files",
@@ -310,7 +324,7 @@ export const KINDS = {
   },
   text: {
     label: "Plain text",
-    summary: "Plain text; also opens unknown types",
+    summary: "Plain text with a string builder; also opens unknown types",
     mime: "text/plain",
     exts: ["txt", "log"],
     create: ["txt", "log"],

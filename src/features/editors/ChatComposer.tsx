@@ -28,13 +28,14 @@ import {
   $isTextNode,
   type LexicalEditor,
 } from "lexical";
-import { IconFileText } from "@tabler/icons-react";
+import { IconFileText, IconPrompt } from "@tabler/icons-react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
 import { CODE_MIRROR_THEME } from "@/features/editors/code-mirror-theme";
 import { CODE_BLOCK_DESCRIPTOR } from "@/features/editors/CodeBlockEditor";
 import { cn } from "@/lib/cn";
+import { isPrompterFile } from "@/lib/prompt-import";
 
 /** A workspace file that can be referenced with `@path`. */
 export type MentionFile = { id: string; path: string };
@@ -368,6 +369,9 @@ export function ChatComposer({
               {matches.length ? (
                 matches.map((file, i) => {
                   const slash = file.path.lastIndexOf("/");
+                  const Icon = isPrompterFile(file.path)
+                    ? IconPrompt
+                    : IconFileText;
                   return (
                     <button
                       key={file.id}
@@ -384,10 +388,7 @@ export function ChatComposer({
                       onMouseEnter={() => setActive(i)}
                       onClick={() => choose(file)}
                     >
-                      <IconFileText
-                        aria-hidden
-                        className="chat-mention__icon"
-                      />
+                      <Icon aria-hidden className="chat-mention__icon" />
                       <span className="chat-mention__name">
                         {file.path.slice(slash + 1)}
                       </span>

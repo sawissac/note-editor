@@ -27,6 +27,7 @@ import { CODE_MIRROR_THEME } from "@/features/editors/code-mirror-theme";
 import { CODE_BLOCK_DESCRIPTOR } from "@/features/editors/CodeBlockEditor";
 import { dualSearchPlugin } from "@/features/editors/dual-search/lexical-source";
 import { ImageDialog } from "@/features/editors/ImageDialog";
+import { useMarkdownCursor } from "@/features/editors/markdown-cursor";
 import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
 import { MarkdownToolbar } from "@/features/editors/MarkdownToolbar";
 import { MATH_BLOCK_DESCRIPTOR } from "@/features/editors/MathBlockEditor";
@@ -86,15 +87,21 @@ export function MarkdownEditor({
   isDark,
   autoFocus = false,
   onChange,
+  fileId,
 }: {
   markdown: string;
   isDark: boolean;
   autoFocus?: boolean;
   onChange: (markdown: string) => void;
+  /** The note's file id: its caret goes to the status bar as Ln / Col. */
+  fileId?: string;
 }) {
   const [error, setError] = React.useState<string | null>(null);
   const editorRef = React.useRef<MDXEditorMethods>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
+  // The source the caret is mapped onto (see `useMarkdownCursor`).
+  const markdownRef = React.useRef(markdown);
+  useMarkdownCursor(rootRef, markdownRef, fileId);
   const ready = useEditableReady(rootRef);
   useWorkspaceLinkClicks(rootRef);
   const plugins = React.useMemo(
@@ -175,6 +182,7 @@ export function MarkdownEditor({
         markdown={markdown}
         plugins={plugins}
         onChange={(next, initialNormalize) => {
+          markdownRef.current = next;
           if (!initialNormalize) onChange(next);
         }}
         onError={({ error: message }) => setError(message)}

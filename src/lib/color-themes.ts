@@ -2,11 +2,11 @@
  * The app's one color theme — the values behind the `--app-*` token
  * vocabulary.
  *
- * Light sage, built on the palette #040D12 · #183D3D · #5C8374 · #93B1A6:
- * surfaces are pale tints of sage #93B1A6, deep teal #183D3D is the
- * interaction accent, muted green #5C8374 carries selection / secondary
- * accent, and near-black #040D12 is high-contrast text. Status colours and
- * per-file-type colours (see `file-icons.tsx`) sit beside it.
+ * Dark slate, built on the palette #010910 · #92A0B6 · #1F3C2E · #020101:
+ * surfaces are deep blue-greys (#0C0F12 → #1B2028), slate blue #92A0B6 is
+ * the interaction accent, forest green #396F55 carries selection /
+ * secondary accent, and near-white #F4F5F6 is high-contrast text. Status
+ * colours and per-file-type colours (see `file-icons.tsx`) sit beside it.
  *
  * `src/styles/compacto/tokens.css` mirrors these values in `:root`, so the
  * first painted frame already matches what {@link applyAppTheme} writes.
@@ -57,26 +57,26 @@ export interface ColorTheme {
 }
 
 export const APP_THEME: ColorTheme = {
-  isLight: true,
-  bg: "#eef3f1",
-  bgPanel: "#ffffff",
-  bgSidebar: "#e3ebe8",
-  bgHover: "rgba(24,61,61,0.06)",
-  bgSelected: "rgba(92,131,116,0.18)",
-  border: "rgba(24,61,61,0.12)",
-  borderMid: "rgba(24,61,61,0.22)",
-  borderAccent: "rgba(92,131,116,0.55)",
-  accent: "#183d3d",
-  accentDim: "#5c8374",
-  accentFaint: "rgba(92,131,116,0.12)",
-  text: "#2a3f3c",
-  textBright: "#040d12",
-  textDim: "#52675f",
-  editorBg: "#ffffff",
-  gutterBg: "#eef3f1",
-  success: "#2f7d5b",
+  isLight: false,
+  bg: "#12161c",
+  bgPanel: "#1b2028",
+  bgSidebar: "#0c0f12",
+  bgHover: "rgba(146, 160, 182, 0.1)",
+  bgSelected: "rgba(57, 111, 85, 0.28)",
+  border: "rgba(244, 245, 246, 0.12)",
+  borderMid: "rgba(244, 245, 246, 0.22)",
+  borderAccent: "rgba(57, 111, 85, 0.55)",
+  accent: "#92a0b6",
+  accentDim: "#396f55",
+  accentFaint: "rgba(57, 111, 85, 0.18)",
+  text: "#d1d5db",
+  textBright: "#f4f5f6",
+  textDim: "#929baa",
+  editorBg: "#1b2028",
+  gutterBg: "#12161c",
+  success: "#379069",
   warn: "#b7791f",
-  error: "#c0392b",
+  error: "#d55648",
 };
 
 /**

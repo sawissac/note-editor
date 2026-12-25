@@ -25,7 +25,12 @@
 
   /* ── Graph ────────────────────────────────────────────────────────── */
   .app-state-pane__stage {
-    @apply relative h-full min-h-0 overflow-hidden bg-[radial-gradient(var(--app-border)_1px,transparent_1px)] bg-size-[20px_20px];
+    @apply relative h-full min-h-0 overflow-hidden bg-[linear-gradient(to_right,var(--app-state-pane-grid)_1px,transparent_1px),linear-gradient(to_bottom,var(--app-state-pane-grid)_1px,transparent_1px)] bg-size-[var(--app-state-pane-grid-size)_var(--app-state-pane-grid-size)] bg-position-(--app-state-pane-grid-offset);
+    /* Square grid, faded well below a border so it stays in the back. */
+    --app-state-pane-grid: color-mix(in srgb, var(--app-border) 45%, transparent);
+    /* Set from the d3 zoom transform, so the grid follows pan and zoom. */
+    --app-state-pane-grid-size: 24px;
+    --app-state-pane-grid-offset: 0 0;
   }
   .app-state-pane__graph {
     @apply block size-full cursor-grab touch-none select-none active:cursor-grabbing;

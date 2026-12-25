@@ -67,7 +67,7 @@ function DropdownMenuContent({
         sideOffset={sideOffset}
         align={align}
         className={cn(
-          "z-200 min-w-32 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
+          "z-200 min-w-32 overflow-hidden rounded-xl bg-app-panel p-1.5 text-app-text shadow-lg",
           // Reveals out of the trigger (src/styles/craft.css).
           "menu-morph [--menu-morph-origin:var(--radix-dropdown-menu-content-transform-origin)]",
           className,
@@ -262,7 +262,9 @@ function DropdownMenuRadioItem({
     >
       <span
         data-slot="dropdown-menu-radio-item-indicator"
-        className="absolute left-2 grid place-items-center"
+        // One text line tall: the dot sits on the first line, also in items
+        // whose content is two lines and aligned to the top.
+        className="absolute left-2 grid h-5 place-items-center"
       >
         <DropdownMenuPrimitive.ItemIndicator>
           <Circle className="size-2 fill-current text-app-accent" />
@@ -322,7 +324,7 @@ function DropdownMenuSubContent({
       <DropdownMenuPrimitive.SubContent
         data-slot="dropdown-menu-sub-content"
         className={cn(
-          "z-200 min-w-32 overflow-hidden rounded-xl border border-app-border-mid bg-app-panel p-1.5 text-app-text",
+          "z-200 min-w-32 overflow-hidden rounded-xl bg-app-panel p-1.5 text-app-text shadow-lg",
           // Reveals out of the trigger (src/styles/craft.css).
           "menu-morph [--menu-morph-origin:var(--radix-dropdown-menu-content-transform-origin)]",
           className,

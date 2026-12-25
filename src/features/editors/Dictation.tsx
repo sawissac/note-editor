@@ -1,16 +1,16 @@
 import "@/styles/dictation.css";
 
-import { IconMicrophone } from "@tabler/icons-react";
 import { AnimatePresence } from "motion/react";
 import { flushSync } from "react-dom";
 
-import { Button } from "@/components/ui/button";
 import type { AiKey } from "@/lib/ai-run";
 import {
   type DictationContext,
   useVoiceInput,
 } from "@/features/editors/use-voice-input";
+import { MicButton } from "@/features/editors/MicButton";
 import { VoiceInput } from "@/features/editors/VoiceInput";
+import type { DictationMode } from "@/lib/dictation-mode";
 
 export type Dictation = ReturnType<typeof useVoiceInput>;
 
@@ -20,8 +20,9 @@ const NO_CONTEXT: DictationContext = { messages: [], draft: "" };
  * Speech to text for the small AI features (Ask AI, the Mermaid AI bar, the
  * prompt form), on the same key they run on: {@link useVoiceInput} with the
  * provider and key taken from `aiKey`. Whisper writes what it heard, on the
- * device; the provider's default model (`openrouter/free`, Gemini's flash model)
- * rewrites it. Unavailable without a key.
+ * device; in Enhanced mode ({@link MicButton}'s menu) the provider's default
+ * model (`openrouter/free`, Gemini's flash model) rewrites it. Unavailable
+ * without a key.
  *
  * @param options.aiKey - The feature's key (`useAiKey` / `useAiSetup`).
  * @param options.getContext - What is already written, for the rewrite.
@@ -46,47 +47,40 @@ export function useDictation({
 }
 
 /**
- * The microphone button that starts a dictation. Renders nothing without a
- * key or while a dictation runs (the {@link DictationOverlay} has the
- * controls then).
- *
- * CSS block: `dictate-button` (`src/styles/dictation.css`).
+ * The microphone that starts a dictation, as a {@link MicButton} with its
+ * Normal / Enhanced mode menu. Renders nothing without a key or while a
+ * dictation runs (the {@link DictationOverlay} has the controls then).
  *
  * @param props.voice - From {@link useDictation}.
- * @param props.testId - The button's test id.
+ * @param props.testId - Prefix for the test ids (`<testId>-button`,
+ *   `<testId>-mode-button`, …).
  * @param props.disabled - E.g. while a reply streams.
- * @param props.label - Accessible name and tooltip.
+ * @param props.label - What a press does, for the name and tooltip.
+ * @param props.onModeChange - After a mode was picked.
  */
 export function DictateButton({
   voice,
   testId,
   disabled = false,
   label = "Dictate in English",
+  onModeChange,
 }: {
   voice: Dictation;
   testId: string;
   disabled?: boolean;
   label?: string;
+  onModeChange?: (mode: DictationMode) => void;
 }) {
   if (!voice.available || voice.status) return null;
-  // First press downloads the model; the microphone opens on the next one.
-  const name = voice.needsModel
-    ? "Download the speech-to-text model (~249 MB, once) to dictate"
-    : label;
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      className="dictate-button"
-      aria-label={name}
-      title={name}
-      data-testid={testId}
+    <MicButton
+      testId={testId}
+      label={label}
+      needsModel={voice.needsModel}
       disabled={disabled}
-      onClick={() => void voice.start()}
-    >
-      <IconMicrophone aria-hidden className="pane-icon" />
-    </Button>
+      onPress={() => void voice.start()}
+      onModeChange={onModeChange}
+    />
   );
 }
 

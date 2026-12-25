@@ -1,0 +1,612 @@
+@reference "../index.css";
+
+/* ResponsivePane (`.responsive` files): websites on real device sizes.
+ *
+ * `responsive-pane`   the editor: tabs, stage, device list
+ * `site-tabs`         the row of sites at the top
+ * `responsive-board`  one site's canvas; several stand side by side
+ * `split-handle`      the divider between two of them
+ * `site-address`      the address bar over a board
+ * `responsive-tools`  floating button bars, and the small round buttons
+ * `screen-card`       one device on a board (React Flow node)
+ * `screen-page`       the live page inside it, its cover and its refusal
+ * `device-picker`, `device-card`, `size-form`   the device list
+ * `responsive-start`, `site-form`               asking for addresses
+ * `responsive-toast`, `site-icon`, `device-glyph`
+ *
+ * Three variables steer the rest:
+ * `--responsive-page-events`  `none` while something is dragged or the Move
+ *   tool is on, so pages do not swallow the pointer.
+ * `--responsive-zoom`  the board's zoom; labels divide by it to keep their
+ *   size on screen.
+ * `--responsive-board-duration`  0 while a divider is dragged, so the boards
+ *   keep up with the pointer.
+ *
+ * React Flow's own stylesheet is `base.css` (structure only, unlayered).
+ * Nothing below targets its classes. */
+
+@layer components {
+  /* ── small marks ─────────────────────────────────────────────────── */
+  /* First, so the places that use them can set another size. */
+  .site-icon {
+    @apply size-4 shrink-0 rounded-[3px] object-contain;
+  }
+  .device-glyph {
+    @apply size-full shrink-0;
+  }
+  .device-glyph__line {
+    @apply fill-none stroke-current stroke-[1.5];
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .device-glyph__line--faint {
+    @apply opacity-45;
+  }
+  .device-glyph__dot {
+    @apply fill-current;
+  }
+
+  /* ── editor ──────────────────────────────────────────────────────── */
+  .responsive-pane {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-clip outline-none;
+    container: responsive-pane / inline-size;
+  }
+  .responsive-pane__error {
+    @apply font-description bg-app-warn/10 text-app-warn m-4 rounded-md px-3 py-2 text-[12px];
+  }
+  .responsive-pane__main {
+    @apply relative flex min-h-0 flex-1 overflow-clip;
+  }
+  .responsive-pane__stage {
+    @apply bg-app-canvas relative min-w-0 flex-1 overflow-clip;
+  }
+
+  /* ── site tabs ───────────────────────────────────────────────────── */
+  .site-tabs {
+    @apply border-app-border flex h-11 shrink-0 items-center gap-1 border-b px-2;
+  }
+  .site-tabs__list {
+    @apply m-0 flex min-w-0 [scrollbar-width:none] list-none items-center gap-1 overflow-x-auto p-0;
+  }
+  .site-tabs__tab {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-text relative flex h-8 shrink-0 items-center rounded-lg pr-1 transition-colors duration-(--motion-duration-fast);
+  }
+  .site-tabs__tab--shown {
+    @apply bg-app-hover text-app-text;
+  }
+  .site-tabs__tab--active {
+    @apply text-app-bright;
+  }
+  .site-tabs__pill {
+    @apply bg-app-selected ring-app-border-accent absolute inset-0 rounded-lg ring-1 ring-inset;
+  }
+  .site-tabs__main {
+    @apply font-title focus-visible:ring-app-accent relative flex h-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent pr-1.5 pl-2.5 text-[12px] font-semibold text-inherit outline-none focus-visible:ring-2;
+  }
+  .site-tabs__name {
+    @apply max-w-44 truncate;
+  }
+  .site-tabs__count {
+    @apply text-app-dim font-mono text-[11px] font-normal tabular-nums;
+  }
+  .site-tabs__action {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 transition-[background-color,color,scale] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 active:scale-90 pointer-coarse:size-8;
+  }
+  .site-tabs__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .site-tabs__tools {
+    @apply ml-auto flex shrink-0 items-center gap-1 pl-2;
+  }
+  .site-tabs__devices {
+    @apply font-title border-app-border text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border bg-transparent px-2.5 text-[12px] font-semibold transition-[background-color,border-color,color,scale] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 active:scale-95;
+  }
+  .site-tabs__devices--open {
+    @apply border-app-border-accent bg-app-accent-faint text-app-accent hover:bg-app-accent-faint hover:text-app-accent;
+  }
+  .site-tabs__devices-label {
+    @apply @max-[34rem]/responsive-pane:hidden;
+  }
+
+  /* ── board ───────────────────────────────────────────────────────── */
+  /* Placed by its share of the stage; the view inside follows its size
+     frame by frame, so opening a split reads as one movement. */
+  .responsive-board {
+    @apply bg-app-canvas absolute inset-y-0 overflow-clip transition-[left,width,opacity,visibility] ease-(--motion-ease-standard) outline-none starting:opacity-0;
+    container: responsive-board / inline-size;
+    transition-duration: var(
+      --responsive-board-duration,
+      var(--motion-duration-slow)
+    );
+    --xy-background-color: var(--app-canvas);
+    /* Square grid, faded well below a border so the screens stay in front. */
+    --xy-background-pattern-color: color-mix(
+      in srgb,
+      var(--app-border) 45%,
+      transparent
+    );
+  }
+  /* In a split, a line along the top grows over the board in use. */
+  .responsive-board::before {
+    @apply bg-app-accent pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 scale-x-0 transition-transform duration-(--motion-duration-slow) ease-(--motion-ease-standard) content-[''];
+  }
+  .responsive-board--active::before {
+    @apply scale-x-100;
+  }
+  .responsive-board--away {
+    @apply invisible opacity-0;
+  }
+  .responsive-board--moving {
+    --responsive-page-events: none;
+  }
+  .responsive-pane--sizing .responsive-pane__stage {
+    --responsive-board-duration: 0s;
+  }
+  .responsive-board__flow {
+    @apply size-full;
+  }
+  /* Screens easing to a new place or size (rotate, swap, tidy up). */
+  .responsive-board--gliding .responsive-board__node {
+    @apply transition-[transform,width,height] duration-[360ms] ease-(--motion-ease-standard);
+  }
+  .responsive-board__address {
+    @apply pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-center;
+  }
+  .responsive-board__foot {
+    @apply pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-3;
+  }
+  .responsive-board__screens {
+    @apply flex h-11 min-w-0 flex-1 items-center @max-[44rem]/responsive-board:hidden;
+  }
+  /* The foot lets presses through to the board; its controls take theirs. */
+  .responsive-board__coins {
+    @apply pointer-events-auto;
+  }
+  .responsive-board__plus {
+    @apply pointer-events-auto;
+  }
+  .responsive-board__screen-glyph {
+    @apply size-6;
+  }
+  .responsive-board__add {
+    @apply flex justify-end @min-[44rem]/responsive-board:flex-1;
+  }
+  .responsive-board__empty {
+    @apply pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 px-6;
+  }
+  .responsive-board__hint {
+    @apply font-description text-app-dim m-0 text-center text-[13px] text-balance;
+  }
+  .responsive-board__quick {
+    @apply flex flex-wrap justify-center gap-2;
+  }
+  .responsive-board__quick-button {
+    @apply font-title border-app-border bg-app-panel text-app-text hover:border-app-border-accent hover:text-app-bright focus-visible:ring-app-accent pointer-events-auto flex w-28 cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-[12px] font-semibold transition-[border-color,color,translate] duration-(--motion-duration-fast) outline-none hover:-translate-y-0.5 focus-visible:ring-2;
+  }
+  .responsive-board__quick-glyph {
+    @apply text-app-accent size-10;
+  }
+
+  /* ── divider between boards ──────────────────────────────────────── */
+  .split-handle {
+    @apply before:bg-app-border before:hover:bg-app-accent before:focus-visible:bg-app-accent absolute inset-y-0 z-20 flex w-3 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center outline-none before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:transition-[width,background-color] before:duration-(--motion-duration-fast) before:hover:w-0.5 before:focus-visible:w-0.5;
+  }
+  .split-handle--dragging {
+    @apply before:bg-app-accent before:w-0.5;
+  }
+  .split-handle__grip {
+    @apply border-app-border-mid bg-app-panel relative h-9 w-1.5 rounded-full border transition-[height] duration-(--motion-duration-base) ease-(--motion-ease-spring);
+  }
+  .split-handle--dragging .split-handle__grip {
+    @apply border-app-accent h-14;
+  }
+
+  /* ── address bar ─────────────────────────────────────────────────── */
+  .site-address {
+    @apply border-app-border bg-app-panel/95 focus-within:border-app-border-accent focus-within:ring-app-accent/25 pointer-events-auto flex h-10 w-full max-w-md min-w-0 items-center gap-1 rounded-xl border pr-1.5 pl-3 shadow-lg shadow-black/20 backdrop-blur-sm transition-[max-width,border-color,box-shadow] duration-(--motion-duration-base) ease-(--motion-ease-standard) focus-within:max-w-xl focus-within:ring-2;
+  }
+  .site-address--invalid {
+    @apply border-app-error focus-within:border-app-error focus-within:ring-app-error/25;
+  }
+  .site-address__input {
+    @apply text-app-text focus:text-app-bright h-full min-w-0 flex-1 truncate border-0 bg-transparent px-1.5 font-mono text-[12px] outline-none pointer-coarse:text-[16px];
+  }
+  .site-address__extra {
+    @apply flex items-center gap-1 @max-[24rem]/responsive-board:hidden;
+  }
+
+  /* ── tool bars ───────────────────────────────────────────────────── */
+  .responsive-tools {
+    @apply border-app-border bg-app-panel/95 pointer-events-auto flex h-10 shrink-0 items-center gap-0.5 rounded-xl border px-1 shadow-lg shadow-black/20 backdrop-blur-sm;
+  }
+  .responsive-tools__button {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent relative flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 transition-[background-color,color,scale] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 active:scale-90 disabled:pointer-events-none disabled:opacity-35 pointer-coarse:size-9;
+  }
+  .responsive-tools__button--on {
+    @apply text-app-bright hover:bg-transparent;
+  }
+  .responsive-tools__button--accent {
+    @apply bg-app-accent-faint text-app-accent hover:text-app-accent;
+  }
+  .responsive-tools__button--danger {
+    @apply hover:bg-app-error/12 hover:text-app-error;
+  }
+  .responsive-tools__mark {
+    @apply bg-app-selected absolute inset-0 rounded-lg;
+  }
+  .responsive-tools__glyph {
+    @apply inline-flex shrink-0;
+  }
+  .responsive-tools__icon {
+    @apply relative size-4 shrink-0;
+  }
+  .responsive-tools__zoom {
+    @apply flex items-center gap-0.5 @max-[26rem]/responsive-board:hidden;
+  }
+  .responsive-tools__level {
+    @apply text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent h-7 min-w-11 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent px-1 font-mono text-[11px] tabular-nums transition-colors outline-none focus-visible:ring-2 pointer-coarse:h-9;
+  }
+  .responsive-tools__divider {
+    @apply bg-app-border mx-1 h-4 w-px shrink-0;
+  }
+  .responsive-tools__kbd {
+    @apply ml-1.5;
+  }
+
+  /* ── a device on the board ───────────────────────────────────────── */
+  .screen-card {
+    @apply relative size-full;
+  }
+  /* As wide as the device looks at this zoom, and never scaled itself. */
+  .screen-card__head {
+    @apply absolute bottom-full left-0 flex h-8 min-w-24 origin-bottom-left items-center gap-2 pb-1;
+    container: screen-head / inline-size;
+    width: calc(100% * var(--responsive-zoom, 1));
+    transform: scale(calc(1 / var(--responsive-zoom, 1)));
+  }
+  .screen-card__device {
+    @apply font-title text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-7 min-w-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[12px] font-semibold transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+  }
+  .screen-card__name {
+    @apply min-w-0 truncate;
+  }
+  .screen-card__chevron {
+    @apply text-app-dim size-3.5 shrink-0;
+  }
+  .screen-card__size {
+    @apply text-app-dim ml-auto shrink-0 pr-1.5 font-mono text-[11px] whitespace-nowrap tabular-nums @max-[11rem]/screen-head:hidden;
+  }
+  .screen-card__body {
+    @apply bg-app-panel relative size-full transition-[padding,border-radius] duration-[360ms] ease-(--motion-ease-standard);
+    box-shadow:
+      0 0 0 calc(1px / var(--responsive-zoom, 1)) var(--app-border-mid),
+      0 24px 48px -16px rgb(0 0 0 / 0.35);
+  }
+  /* The mark of a selected screen fades in; its width follows the zoom, so
+     it is not the shadow itself that is animated. */
+  .screen-card__body::after {
+    @apply pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-(--motion-duration-fast) content-[''];
+    box-shadow: 0 0 0 calc(2px / var(--responsive-zoom, 1)) var(--app-accent);
+  }
+  .screen-card--selected .screen-card__body::after {
+    @apply opacity-100;
+  }
+  .screen-card--picking .screen-card__device {
+    @apply bg-app-accent-faint text-app-accent;
+  }
+  /* The size stays readable on the screen in hand, however small it looks. */
+  .screen-card--selected .screen-card__size {
+    @apply text-app-accent @max-[11rem]/screen-head:inline;
+  }
+  /* `isolate`: rounded corners clip the frame in every browser. */
+  .screen-card__glass {
+    @apply bg-app-canvas relative isolate size-full overflow-hidden transition-[border-radius] duration-[360ms];
+  }
+  .screen-card__home {
+    @apply ring-app-border-mid pointer-events-none absolute bottom-3.5 left-1/2 size-11 -translate-x-1/2 rounded-full ring-2;
+  }
+  .screen-card__home--turned {
+    @apply top-1/2 right-3.5 bottom-auto left-auto translate-x-0 -translate-y-1/2;
+  }
+  .screen-card__stand {
+    @apply bg-app-border-mid pointer-events-none absolute top-full left-1/2 -translate-x-1/2;
+  }
+  .screen-card__stand--laptop {
+    @apply h-5 w-[114%] rounded-b-2xl;
+  }
+  .screen-card__stand--monitor {
+    @apply h-16 w-72 [clip-path:polygon(34%_0,66%_0,69%_84%,100%_90%,100%_100%,0_100%,0_90%,31%_84%)];
+  }
+  .screen-card__stand--tv {
+    @apply h-8 w-3/5 [clip-path:polygon(4%_0,6%_0,2%_100%,0_100%,4%_0,94%_0,96%_0,100%_100%,98%_100%,94%_0)];
+  }
+  /* The line itself is hidden; this is what the pointer can grab. */
+  .screen-card__edge {
+    @apply after:absolute after:content-[''];
+  }
+  .screen-card__edge::after {
+    inset: calc(-5px / var(--responsive-zoom, 1));
+  }
+
+  /* ── the live page ───────────────────────────────────────────────── */
+  .screen-page {
+    @apply block size-full border-0 bg-white;
+    /* Without a page background a site expects the browser's white. */
+    color-scheme: normal;
+    pointer-events: var(--responsive-page-events, auto);
+  }
+  .screen-page__cover {
+    @apply bg-app-canvas shimmer-organic absolute inset-0 flex flex-col items-center justify-center gap-[0.8em] p-[1em];
+    font-size: clamp(13px, calc(13px / var(--responsive-zoom, 1)), 30px);
+  }
+  .screen-page__cover--refused {
+    @apply animate-none overflow-y-auto bg-none;
+  }
+  .screen-page__icon {
+    @apply size-[2em];
+  }
+  .screen-page__status {
+    @apply font-description text-app-dim max-w-full text-center text-[1em] break-words;
+  }
+  .screen-page__notice {
+    @apply m-auto flex w-full max-w-[24em] flex-col items-center gap-[0.7em] text-center;
+  }
+  .screen-page__reason {
+    @apply flex flex-col items-center gap-[0.5em];
+  }
+  .screen-page__sign {
+    @apply text-app-dim size-[2.2em];
+  }
+  .screen-page__title {
+    @apply font-title text-app-bright m-0 text-[1.1em] leading-snug font-semibold text-balance break-words;
+  }
+  .screen-page__text {
+    @apply font-description text-app-dim m-0 text-[1em] leading-relaxed text-pretty;
+  }
+  .screen-page__action {
+    @apply font-title border-app-border text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex min-h-[2.4em] w-full max-w-[17em] cursor-pointer items-center justify-center gap-[0.5em] rounded-[0.6em] border bg-transparent px-[0.9em] text-[1em] font-semibold transition-[background-color,color,scale] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 active:scale-[0.97];
+  }
+  .screen-page__action--main {
+    @apply border-app-accent bg-app-accent text-app-on-solid hover:bg-app-accent hover:text-app-on-solid hover:brightness-110;
+  }
+  .screen-page__action-icon {
+    @apply size-[1.2em] shrink-0;
+  }
+  .screen-page__more {
+    @apply text-[1em];
+  }
+
+  /* ── device list ─────────────────────────────────────────────────── */
+  /* Its width slides; the panel inside keeps its own, so nothing in it
+     re-wraps on the way. On a narrow editor it lies over the boards. */
+  .device-picker {
+    @apply bg-app-panel border-app-border relative z-30 h-full max-w-full shrink-0 overflow-clip border-l @max-[52rem]/responsive-pane:absolute @max-[52rem]/responsive-pane:right-0 @max-[52rem]/responsive-pane:shadow-2xl;
+  }
+  .device-picker__panel {
+    @apply flex h-full max-w-[100cqw] flex-col;
+  }
+  .device-picker__head {
+    @apply flex h-11 shrink-0 items-center justify-between gap-2 pr-2 pl-4;
+  }
+  .device-picker__title {
+    @apply font-title text-app-bright m-0 min-w-0 truncate text-[13px] font-semibold;
+  }
+  .device-picker__label {
+    @apply font-title text-app-dim m-0 flex items-center gap-1.5 text-[11px] font-semibold;
+  }
+  .device-picker__count {
+    @apply font-mono font-normal tabular-nums;
+  }
+  .device-picker__board {
+    @apply flex shrink-0 flex-col gap-1 px-4;
+  }
+  .device-picker__coins {
+    @apply -mx-4 my-0 flex [scrollbar-width:none] list-none gap-2 overflow-x-auto px-4 py-1.5;
+  }
+  .device-picker__coin-item {
+    @apply shrink-0;
+  }
+  .device-picker__coin {
+    @apply bg-app-hover text-app-text hover:text-app-accent focus-visible:ring-app-accent relative flex size-11 cursor-pointer items-center justify-center rounded-full border-0 p-0 transition-[color,scale] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 active:scale-90;
+  }
+  .device-picker__coin--new {
+    @apply border-app-border-mid text-app-dim border border-dashed bg-transparent;
+  }
+  .device-picker__coin-glyph {
+    @apply size-8;
+  }
+  .device-picker__coin-plus {
+    @apply size-4;
+  }
+  .device-picker__ring {
+    @apply ring-app-accent pointer-events-none absolute -inset-0.5 rounded-full ring-2;
+  }
+  .device-picker__filters {
+    @apply border-app-border flex shrink-0 flex-col gap-2 border-b px-4 pt-2 pb-3;
+  }
+  .device-picker__menus {
+    @apply flex min-h-7 flex-wrap items-center gap-1.5;
+  }
+  .device-picker__filter {
+    @apply font-title border-app-border text-app-dim hover:text-app-bright focus-visible:ring-app-accent aria-expanded:bg-app-hover aria-expanded:text-app-bright flex h-7 cursor-pointer items-center gap-1 rounded-full border bg-transparent pr-2 pl-3 text-[12px] font-semibold transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2 pointer-coarse:h-9;
+  }
+  .device-picker__filter--on {
+    @apply border-app-border-accent bg-app-accent-faint text-app-accent hover:text-app-accent aria-expanded:bg-app-accent-faint aria-expanded:text-app-accent;
+  }
+  .device-picker__filter-icon {
+    @apply size-3.5 shrink-0;
+  }
+  .device-picker__list {
+    @apply flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 py-4;
+  }
+  .device-picker__group {
+    @apply flex flex-col gap-2;
+  }
+  .device-picker__grid {
+    @apply relative m-0 grid list-none grid-cols-3 gap-2 p-0;
+  }
+  .device-picker__none {
+    @apply font-description text-app-dim text-[13px] leading-relaxed;
+  }
+  .device-picker__reset {
+    @apply text-app-accent focus-visible:ring-app-accent cursor-pointer rounded-sm border-0 bg-transparent p-0 font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2;
+  }
+
+  .device-card {
+    @apply relative;
+  }
+  .device-card__main {
+    @apply border-app-border text-app-text hover:border-app-border-accent hover:bg-app-hover focus-visible:ring-app-accent flex h-full w-full cursor-pointer flex-col items-center gap-0.5 rounded-xl border bg-transparent px-1.5 pt-3 pb-2.5 transition-[background-color,border-color,scale] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 active:scale-[0.96];
+  }
+  .device-card--ticked .device-card__main {
+    @apply border-app-accent bg-app-accent-faint;
+  }
+  .device-card__glyph {
+    @apply text-app-dim mb-1 size-11;
+  }
+  .device-card__outline {
+    @apply size-11;
+  }
+  .device-card__check {
+    @apply text-app-accent size-9;
+  }
+  .device-card__name {
+    @apply font-title line-clamp-2 text-center text-[11px] leading-tight font-semibold text-balance;
+  }
+  .device-card__size {
+    @apply text-app-dim mt-auto text-center font-mono text-[10px] leading-tight;
+  }
+  .device-card__badge {
+    @apply bg-app-accent text-app-on-solid font-title pointer-events-none absolute top-1.5 left-1.5 rounded-full px-1.5 py-0.5 text-[9px] leading-none font-semibold;
+  }
+  .device-card__star {
+    @apply text-app-dim hover:text-app-accent focus-visible:ring-app-accent absolute top-1 right-1 flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 opacity-60 transition-[color,opacity] duration-(--motion-duration-fast) outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 pointer-coarse:size-8;
+  }
+  .device-card__star--on {
+    @apply text-app-accent opacity-100;
+  }
+  .device-card__delete {
+    @apply text-app-dim hover:text-app-error focus-visible:ring-app-accent absolute top-1 left-1 flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 opacity-60 transition-[color,opacity] duration-(--motion-duration-fast) outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 pointer-coarse:size-8;
+  }
+  .device-card__icon {
+    @apply size-3.5;
+  }
+
+  .size-form {
+    @apply border-app-border flex flex-col gap-2 rounded-xl border border-dashed p-3;
+  }
+  .size-form__row {
+    @apply flex items-center gap-1.5;
+  }
+  .size-form__times {
+    @apply text-app-dim font-mono text-[12px];
+  }
+  .size-form__error {
+    @apply font-description text-app-error m-0 text-[12px];
+  }
+
+  /* ── asking for addresses ────────────────────────────────────────── */
+  .responsive-start {
+    @apply bg-app-canvas absolute inset-0 z-10 flex overflow-y-auto p-6;
+  }
+  .responsive-start__panel {
+    @apply m-auto flex w-full max-w-md flex-col;
+  }
+  .responsive-start__art {
+    @apply text-app-accent mx-auto mb-5 h-32 w-56;
+  }
+  .responsive-start__card {
+    @apply border-app-border-mid grid size-full place-items-center rounded-md border;
+  }
+  .responsive-start__title {
+    @apply font-title text-app-bright m-0 text-center text-[22px] leading-tight font-semibold text-balance;
+  }
+  .responsive-start__text {
+    @apply font-description text-app-dim mx-auto mt-2 mb-6 max-w-sm text-center text-[13px] leading-relaxed text-pretty;
+  }
+
+  .site-form {
+    @apply flex flex-col gap-3;
+  }
+  .site-form__row {
+    @apply flex items-center gap-2;
+  }
+  .site-form__field {
+    @apply min-w-0 flex-1;
+  }
+  .site-form__error {
+    @apply font-description text-app-error m-0 text-[12px];
+  }
+  .site-form__chips {
+    @apply relative m-0 flex list-none flex-wrap gap-1.5 p-0;
+  }
+  .site-form__chip {
+    @apply bg-app-hover text-app-text flex h-8 max-w-full items-center gap-1.5 rounded-full pr-1 pl-2.5;
+  }
+  .site-form__chip-name {
+    @apply font-title min-w-0 truncate text-[12px] font-semibold;
+  }
+  .site-form__chip-remove {
+    @apply text-app-dim hover:bg-app-selected hover:text-app-bright focus-visible:ring-app-accent flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+  }
+  .site-form__chip-icon {
+    @apply size-3.5;
+  }
+  .site-form__screens {
+    @apply border-app-border m-0 flex min-w-0 flex-col rounded-xl border px-3 pt-1 pb-1.5;
+  }
+  .site-form__legend {
+    @apply font-title text-app-dim px-1 text-[11px] font-semibold;
+  }
+  .site-form__screen {
+    @apply flex h-11 cursor-pointer items-center gap-3;
+  }
+  .site-form__glyph {
+    @apply text-app-dim size-8;
+  }
+  .site-form__screen-text {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+  .site-form__screen-label {
+    @apply font-title text-app-text text-[13px] leading-tight font-semibold;
+  }
+  .site-form__screen-name {
+    @apply font-description text-app-dim truncate text-[11px];
+  }
+
+  /* ── undo toast ──────────────────────────────────────────────────── */
+  /* Centred by motion (`x: -50%`), which owns its transform. */
+  .responsive-toast {
+    @apply border-app-border-mid bg-app-panel absolute bottom-18 left-1/2 z-40 flex h-11 max-w-[calc(100%-1.5rem)] items-center gap-1 overflow-hidden rounded-xl border pr-1.5 pl-4 shadow-xl shadow-black/25;
+  }
+  .responsive-toast__text {
+    @apply font-description text-app-text min-w-0 truncate pr-2 text-[13px];
+  }
+  .responsive-toast__undo {
+    @apply font-title text-app-accent hover:bg-app-accent-faint focus-visible:ring-app-accent flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-transparent px-2.5 text-[13px] font-semibold transition-[background-color,scale] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 active:scale-95;
+  }
+  .responsive-toast__close {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+  }
+  .responsive-toast__icon {
+    @apply size-4;
+  }
+  .responsive-toast__time {
+    @apply bg-app-accent absolute inset-x-0 bottom-0 h-0.5 origin-left;
+    animation: craft-countdown linear forwards;
+  }
+  .responsive-toast--paused .responsive-toast__time {
+    animation-play-state: paused;
+  }
+}
+
+/* Overrides of the shared popover and menu, whose own classes are Tailwind
+   utilities and so beat anything in `components`. */
+.site-tabs__popover {
+  width: min(24rem, calc(100vw - 1rem));
+  max-height: min(80vh, 34rem);
+}
+.device-picker__menu {
+  max-height: min(60vh, 20rem);
+  overflow-y: auto;
+}

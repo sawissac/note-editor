@@ -39,12 +39,13 @@ class PreviewError extends Error {
   }
 }
 
-const json = (body: unknown, status = 200, cache = false) =>
+/** `maxAge`: how long browsers and the edge may keep the answer, in seconds. */
+export const json = (body: unknown, status = 200, maxAge = 0) =>
   new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": cache ? "public, max-age=86400" : "no-store",
+      "cache-control": maxAge ? `public, max-age=${maxAge}` : "no-store",
       "x-content-type-options": "nosniff",
     },
   });
@@ -273,7 +274,18 @@ function toAnswer(found: Found, base: URL): PreviewAnswer {
 
 /* ── Handler ────────────────────────────────────────────────────────── */
 
-export async function handlePreview(request: Request): Promise<Response> {
+/** Previews are kept for a day. */
+const PREVIEW_MAX_AGE = 86_400;
+
+/**
+ * The shared half of every `/api/*?url=…` route: fetches the page `url`
+ * names, with the safeguards above, and answers with what `read` makes of it.
+ * Failures become `{ error }` with a sentence for the user.
+ */
+export async function answerAboutPage(
+  request: Request,
+  read: (page: { response: Response; url: URL }) => Promise<Response>,
+): Promise<Response> {
   if (request.method !== "GET") {
     return json({ error: "Method not allowed." }, 405);
   }
@@ -289,9 +301,7 @@ export async function handlePreview(request: Request): Promise<Response> {
     const target = checkTarget(
       new URL(request.url).searchParams.get("url") ?? "",
     );
-    const { response, url } = await fetchPage(target, controller.signal);
-    const found = await readHead(response);
-    return json(toAnswer(found, url), 200, true);
+    return await read(await fetchPage(target, controller.signal));
   } catch (error) {
     if (error instanceof PreviewError) {
       return json({ error: error.message }, error.status);
@@ -303,4 +313,11 @@ export async function handlePreview(request: Request): Promise<Response> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+export function handlePreview(request: Request): Promise<Response> {
+  return answerAboutPage(request, async ({ response, url }) => {
+    const found = await readHead(response);
+    return json(toAnswer(found, url), 200, PREVIEW_MAX_AGE);
+  });
 }

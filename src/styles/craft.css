@@ -232,6 +232,9 @@
   .avatar-group__avatar {
     @apply border-app-bg bg-app-panel text-app-accent ring-app-border flex size-9 items-center justify-center rounded-full border-2 ring-1;
   }
+  .avatar-group__avatar--button {
+    @apply focus-visible:ring-app-accent cursor-pointer p-0 outline-none focus-visible:ring-2;
+  }
   .avatar-group__avatar--more {
     @apply bg-app-accent-faint text-app-accent font-mono text-[11px] font-semibold;
   }

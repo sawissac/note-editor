@@ -246,6 +246,7 @@ export default function QrPane({ id, name, content, registerSave }: PaneProps) {
                 "qr-pane__stage",
                 doc.background.transparent && "qr-pane__stage--transparent",
               )}
+              style={{ "--qr-round": doc.background.round } as React.CSSProperties}
               role="img"
               aria-label={`QR code for ${data || "nothing yet"}`}
               data-testid="qr-pane-preview-content"
@@ -456,6 +457,19 @@ export default function QrPane({ id, name, content, registerSave }: PaneProps) {
                 />
                 Transparent (PNG, SVG, WebP)
               </label>
+              <RangeField
+                label="Corner radius"
+                testId="qr-pane-background-round-input"
+                min={0}
+                max={0.5}
+                step={0.05}
+                value={doc.background.round}
+                // Radius at the export size: round × half the width.
+                format={(v) => `${Math.round((v * doc.size) / 2)}px`}
+                onChange={(round) =>
+                  update((d) => ({ ...d, background: { ...d.background, round } }))
+                }
+              />
             </Section>
 
             <Section title="Logo">

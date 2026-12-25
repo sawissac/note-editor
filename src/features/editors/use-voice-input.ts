@@ -7,6 +7,7 @@ import {
   type ChatProvider,
   providerInfo,
 } from "@/lib/chat-doc";
+import { getDictationMode } from "@/lib/dictation-mode";
 import {
   assertRecordingAvailable,
   decodeSpeech,
@@ -131,9 +132,11 @@ async function rewrite(
 /**
  * English dictation on the chat's (or feature's) own key, the same way for
  * both providers: the microphone is recorded, Whisper small writes the words
- * on the device (`@/lib/voice-model`, Transformers.js), then the provider's
+ * on the device (`@/lib/voice-model`, Transformers.js), then — in the
+ * `enhanced` dictation mode (`@/lib/dictation-mode`) — the provider's
  * default model (`openrouter/free`, or Gemini's flash model) works out what
- * was meant and rewrites them. No audio leaves the device. The first
+ * was meant and rewrites them. In `normal` mode Whisper's words are used
+ * as they are. No audio leaves the device. The first
  * dictation downloads the model (~249 MB, once; the status bar shows it).
  * If the rewrite fails, the words are used as they were recognized and
  * `error` says so.
@@ -238,9 +241,12 @@ export function useVoiceInput({
       console.debug("[dictation] Whisper heard:", text);
       setHeard(text);
       if (!text.trim()) throw new Error("No speech was heard. Try again.");
-      setStatus("rewriting");
+      // Normal mode: Whisper's words as they are, no AI. Read now, so a
+      // switch made while recording still counts.
+      const enhance = getDictationMode() === "enhanced";
+      if (enhance) setStatus("rewriting");
       let problem: string | null = null;
-      for (let attempt = 0; attempt <= REWRITE_RETRIES; attempt++) {
+      for (let attempt = 0; enhance && attempt <= REWRITE_RETRIES; attempt++) {
         if (attempt) {
           setRetry(attempt);
           await pause(RETRY_PAUSE_MS, signal);

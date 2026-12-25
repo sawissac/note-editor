@@ -52,6 +52,7 @@ const GROUP_OF: Partial<Record<FileKind, Group>> = {
   moodboard: "image",
   chart: "image",
   canvas: "image",
+  prompter: "markdown",
 };
 
 type MapNode = {

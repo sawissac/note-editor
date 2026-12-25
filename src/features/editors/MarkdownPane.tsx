@@ -7,6 +7,7 @@ import {
   useSaveHandler,
 } from "@/features/editors/pane-context";
 import { useDebouncedSave } from "@/features/editors/use-file-content";
+import { publishStats, statsOf } from "@/lib/editor-stats";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 
@@ -39,6 +40,12 @@ export function MarkdownPane({
     (value) => void dispatch(saveContent(id, value)),
   );
   useSaveHandler(registerSave, () => dispatch(saveContent(id, latest.current)));
+  // Status bar: the note's size (lines, characters of its Markdown
+  // source). Its caret (Ln / Col) is reported by MarkdownEditor.
+  React.useEffect(() => {
+    publishStats(id, statsOf(latest.current));
+    return () => publishStats(id, null);
+  }, [id]);
 
   return (
     <div className="markdown-pane">
@@ -48,10 +55,12 @@ export function MarkdownPane({
         <React.Suspense fallback={<MarkdownSkeleton />}>
           <MarkdownEditor
             markdown={latest.current}
+            fileId={id}
             isDark={isDark}
             autoFocus={focusOnMount}
             onChange={(value) => {
               latest.current = value;
+              publishStats(id, statsOf(value));
               save(value);
             }}
           />

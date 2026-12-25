@@ -234,35 +234,46 @@ function nonBlockingEntryCss(): Plugin {
 }
 
 /**
- * `pnpm dev` has no Worker, so the dev server answers `/api/preview` itself
- * with the same handler the Worker uses (worker/preview.ts — plain Web APIs,
- * so it runs under Node as well).
+ * `pnpm dev` has no Worker, so the dev server answers `/api/preview` and
+ * `/api/frame` itself with the same handlers the Worker uses
+ * (worker/preview.ts, worker/frame.ts — plain Web APIs, so they run under
+ * Node as well).
  */
 function bentoPreviewApi(): Plugin {
   return {
     name: "bento-preview-api",
     apply: "serve",
     configureServer(server) {
-      server.middlewares.use("/api/preview", async (req, res) => {
-        try {
-          const { handlePreview } = (await server.ssrLoadModule(
-            "/worker/preview.ts",
-          )) as typeof import("./worker/preview");
-          const headers = new Headers();
-          for (const [key, value] of Object.entries(req.headers)) {
-            if (typeof value === "string") headers.set(key, value);
+      const serve = (
+        route: string,
+        load: () => Promise<(request: Request) => Promise<Response>>,
+      ) =>
+        server.middlewares.use(route, async (req, res) => {
+          try {
+            const handle = await load();
+            const headers = new Headers();
+            for (const [key, value] of Object.entries(req.headers)) {
+              if (typeof value === "string") headers.set(key, value);
+            }
+            const url = new URL(req.originalUrl ?? req.url ?? "/", "http://localhost");
+            const response = await handle(
+              new Request(url, { method: req.method, headers }),
+            );
+            res.statusCode = response.status;
+            response.headers.forEach((value, key) => res.setHeader(key, value));
+            res.end(Buffer.from(await response.arrayBuffer()));
+          } catch (error) {
+            res.statusCode = 500;
+            res.end(JSON.stringify({ error: (error as Error).message }));
           }
-          const url = new URL(req.originalUrl ?? req.url ?? "/", "http://localhost");
-          const response = await handlePreview(
-            new Request(url, { method: req.method, headers }),
-          );
-          res.statusCode = response.status;
-          response.headers.forEach((value, key) => res.setHeader(key, value));
-          res.end(Buffer.from(await response.arrayBuffer()));
-        } catch (error) {
-          res.statusCode = 500;
-          res.end(JSON.stringify({ error: (error as Error).message }));
-        }
+        });
+      serve("/api/preview", async () => {
+        const mod = await server.ssrLoadModule("/worker/preview.ts");
+        return (mod as typeof import("./worker/preview")).handlePreview;
+      });
+      serve("/api/frame", async () => {
+        const mod = await server.ssrLoadModule("/worker/frame.ts");
+        return (mod as typeof import("./worker/frame")).handleFrame;
       });
     },
   };

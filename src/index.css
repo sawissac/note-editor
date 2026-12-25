@@ -104,8 +104,13 @@ body {
 .mdxeditor-popup-container[class*="_editorRoot_"] {
   --basePageBg: var(--app-panel);
 }
-.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"] {
-  border-color: var(--app-border-mid);
+/* Borderless, like the app's own dialogs and menus (src/components/ui). */
+.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"],
+.mdxeditor-popup-container [class*="_dialogContent_"],
+.mdxeditor-popup-container [class*="_selectContent_"],
+.mdxeditor-popup-container [class*="_toolbarNodeKindSelectContainer_"],
+.mdxeditor-popup-container [role="menu"] {
+  border: 0;
   border-radius: var(--radius);
 }
 .mdxeditor-popup-container [class*="_formField_"] label {

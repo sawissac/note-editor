@@ -73,7 +73,7 @@ function TooltipTrigger({
 }
 
 /**
- * The floating panel: a hairline-bordered `app-panel` surface with an arrow,
+ * The floating panel: a borderless `app-panel` surface with an arrow,
  * capped at 16rem so a hint stays a hint. Rises into place rather than scaling,
  * matching every other floating surface in the system.
  *
@@ -94,7 +94,7 @@ function TooltipContent({
         sideOffset={sideOffset}
         collisionPadding={8}
         className={cn(
-          "z-200 max-w-64 rounded-md border border-app-border-mid bg-app-panel px-2.5 py-1.5 text-[11px] leading-relaxed text-app-text",
+          "z-200 max-w-64 rounded-md bg-app-panel px-2.5 py-1.5 text-[11px] leading-relaxed text-app-text shadow-md",
           "data-[state=delayed-open]:animate-[compacto-fade-up_0.15s_ease] data-[state=instant-open]:animate-[compacto-fade-up_0.15s_ease]",
           className,
         )}

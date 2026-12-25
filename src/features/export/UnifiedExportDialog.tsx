@@ -152,6 +152,8 @@ const RESULT_LABEL: Record<FileKind, string> = {
   pptx: "Images",
   canvas: "Not exported",
   moodboard: "Not exported",
+  prompter: "Not exported",
+  responsive: "Not exported",
   chart: "Not exported",
   chat: "Text",
   appinfo: "Not exported",

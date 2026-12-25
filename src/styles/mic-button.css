@@ -1,0 +1,83 @@
+@reference "../index.css";
+
+/* Microphone split pill (`MicButton.tsx`) — BEM block `mic-button`: the
+ * microphone that dictates and, beside it, the chevron that opens the
+ * Normal / Enhanced mode menu (`mic-button__menu`, portalled). */
+
+@layer components {
+  .mic-button {
+    @apply relative inline-flex shrink-0 items-center rounded-full transition-colors duration-(--motion-duration-fast);
+    @apply bg-app-hover/50 hover:bg-app-hover;
+  }
+  .mic-button--open {
+    @apply bg-app-hover;
+  }
+  .mic-button--recording {
+    @apply bg-app-accent/10 hover:bg-app-accent/15;
+  }
+  .mic-button--working {
+    @apply bg-app-accent/10;
+  }
+  .mic-button__icon {
+    @apply grid place-items-center;
+  }
+  .mic-button__spinner {
+    @apply motion-safe:animate-spin;
+  }
+  /* The ring that breathes out of the microphone while recording. */
+  .mic-button__pulse {
+    @apply bg-app-accent/40 pointer-events-none absolute inset-0 rounded-full;
+  }
+  /* Marks Enhanced: a sparkle on the microphone's shoulder. */
+  .mic-button__badge {
+    @apply bg-app-panel text-app-accent pointer-events-none absolute top-0.5 right-0.5 grid size-3 place-items-center rounded-full;
+  }
+  /* Clips the chevron while it folds in and out. */
+  .mic-button__mode {
+    @apply flex items-center overflow-hidden;
+  }
+  /* Hairline between the microphone and the chevron; folds with it. */
+  .mic-button__divider {
+    @apply bg-app-border h-4 w-px shrink-0;
+  }
+  .mic-button__chevron-icon {
+    @apply grid place-items-center;
+  }
+  .mic-button__item-text {
+    @apply flex min-w-0 flex-col;
+  }
+  .mic-button__item-name {
+    @apply text-app-bright leading-5;
+  }
+  .mic-button__item-hint {
+    @apply text-app-dim text-xs leading-snug;
+  }
+}
+
+/* Button and the menu primitives style themselves with utilities, which
+ * outrank `@layer components`: these stay unlayered to win. */
+.mic-button__mic {
+  @apply text-app-dim hover:text-app-bright relative rounded-full hover:bg-transparent;
+}
+.mic-button--recording .mic-button__mic,
+.mic-button--working .mic-button__mic {
+  @apply text-app-accent hover:text-app-accent;
+}
+.mic-button__badge-icon {
+  @apply size-2.5;
+}
+.mic-button__chevron {
+  @apply text-app-dim hover:text-app-bright aria-expanded:text-app-bright mr-1.5 w-6 rounded-full hover:bg-transparent aria-expanded:bg-transparent;
+}
+.mic-button__chevron-svg {
+  @apply size-3;
+}
+.mic-button__menu {
+  @apply min-w-60;
+}
+.mic-button__item {
+  @apply items-start gap-2.5 py-2;
+}
+.mic-button__item-icon {
+  @apply text-app-dim mt-0.5 size-4;
+}

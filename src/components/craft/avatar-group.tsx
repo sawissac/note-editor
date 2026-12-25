@@ -58,8 +58,10 @@ export type AvatarGroupItem = {
  * @param props.items - The avatars, front to back in reading order.
  * @param props.max - Most avatars drawn before the "+N" coin. Default 5.
  * @param props.label - Accessible name of the list.
+ * @param props.onSelect - Makes each avatar a button; fires with its id.
  * @param props.className - Mixed onto the `<ul>`.
- * @param props["data-testid"] - Lands on the `<ul>`.
+ * @param props["data-testid"] - Lands on the `<ul>`; the buttons of a group
+ *   with `onSelect` derive `${id}-${item.id}-button` from it.
  *
  * CSS: BEM block `avatar-group` (`src/styles/craft.css`).
  */
@@ -67,12 +69,14 @@ export function AvatarGroup({
   items,
   max = 5,
   label,
+  onSelect,
   className,
   "data-testid": testId,
 }: {
   items: AvatarGroupItem[];
   max?: number;
   label: string;
+  onSelect?: (id: string) => void;
   className?: string;
   "data-testid"?: string;
 }) {
@@ -95,10 +99,24 @@ export function AvatarGroup({
           variants={ITEM}
           whileHover="lift"
         >
-          <span className="avatar-group__avatar" aria-hidden>
-            {item.content}
-          </span>
-          <span className="avatar-group__name">{item.label}</span>
+          {onSelect ? (
+            <button
+              type="button"
+              className="avatar-group__avatar avatar-group__avatar--button"
+              aria-label={item.label}
+              data-testid={testId ? `${testId}-${item.id}-button` : undefined}
+              onClick={() => onSelect(item.id)}
+            >
+              {item.content}
+            </button>
+          ) : (
+            <>
+              <span className="avatar-group__avatar" aria-hidden>
+                {item.content}
+              </span>
+              <span className="avatar-group__name">{item.label}</span>
+            </>
+          )}
           <m.span aria-hidden className="avatar-group__tip" variants={TIP}>
             {item.label}
           </m.span>

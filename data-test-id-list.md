@@ -21,6 +21,7 @@
 - `mermaid-ai-bar-type-<id>-item` — MermaidAiBar / type menu row per diagram type (`<id>` from `MERMAID_TYPES`)
 - `mermaid-ai-bar-send-button` — MermaidAiBar / send
 - `mermaid-ai-bar-voice-button` / `mermaid-ai-bar-voice-error-message` — MermaidAiBar / dictate the request (sent when the words are in), and its error
+- `mermaid-ai-bar-voice-mode-button` / `mermaid-ai-bar-voice-mode-normal-item` / `mermaid-ai-bar-voice-mode-enhanced-item` — MicButton / chevron half of the microphone pill, and its Normal (Whisper only) / Enhanced (AI rewrite) choices
 - `mermaid-ai-bar-chips` — MermaidAiBar / chip row (ScrollRow; arrows `-scroll-left|right-button`)
 - `mermaid-ai-bar-example-<n>-button` — MermaidAiBar / example chip (empty file), fills the box
 - `mermaid-ai-bar-change-<n>-button` — MermaidAiBar / quick-change chip (Tidy up, Group parts…), sends at once
@@ -57,7 +58,55 @@
 - `csv-viewer-empty-upload-button` — CsvViewer / empty state "Upload CSV" button
 
 ## TextPane (EditorArea)
-- `text-editor` — TextPane / Monaco plain-text editor root
+- `text-editor` — TextPane (.log and unknown types) and StringBuilderPane (.txt) / Monaco plain-text editor root
+
+## StringBuilderPane (.txt)
+- `string-builder-toggle-button` — StringBuilderPane / toggle button for the builder panel
+- `string-builder-format-button` — StringBuilderPane / Format (file bar, while the builder is open; disabled when there is nothing to tidy)
+
+## StringBuilderPanel (StringBuilderPane, right side)
+- `string-builder-panel` — StringBuilderPanel / root
+- `string-builder-copies-decrease-button` — StringBuilderPanel / copies minus
+- `string-builder-copies-input` — StringBuilderPanel / copies count field
+- `string-builder-copies-increase-button` — StringBuilderPanel / copies plus
+- `string-builder-build-button` — StringBuilderPanel / build the string
+
+## BuildResult (StringBuilderPanel)
+- `build-result-text` — BuildResult / built text
+- `build-result-problems-list` — BuildResult / problems list
+- `build-result-problem-<offset>-button` — BuildResult / one problem, jumps to it; `<offset>` is the problem's place in the text (its start offset)
+- `build-result-size-message` — BuildResult / size line
+- `build-result-stale-message` — BuildResult / result is out of date
+- `build-result-copy-button` — BuildResult / copy
+- `build-result-save-button` — BuildResult / save
+- `build-result-replace-button` — BuildResult / replace
+- `build-result-steps-list` — BuildResult / steps list
+- `build-result-example-button` — BuildResult / example
+
+## BuilderGuide (StringBuilderPanel)
+- `builder-guide-list` — BuilderGuide / rows container
+- `builder-guide-search-input` — BuilderGuide / "Find a piece or a change" field
+- `builder-guide-empty-message` — BuilderGuide / search with no matches
+- `builder-guide-row-<id>` — BuilderGuide / one row; `<id>` is `repeat`, `make-<piece>`, `change-<piece>`, `example-<example>` or `rule-<rule>`
+- `builder-guide-<tab>-tab` — BuilderGuide / tab; `<tab>` is `basics`, `pieces`, `changes` or `examples`
+- `builder-guide-target-message` — BuilderGuide / line saying what a click will do at the cursor
+- `builder-guide-group-<group>-button` — BuilderGuide / group chip; `<group>` is the group's name in small letters with dashes, e.g. `common`, `random-text`, `all`
+
+## PieceEditor (StringBuilderPanel)
+- `piece-editor` — PieceEditor / root section ("Piece at your cursor")
+- `piece-editor-note-message` — PieceEditor / note in place of the form (no piece at the cursor, or why there is no form)
+- `piece-editor-change-text-button` — PieceEditor / "Change this text" (plain text selected)
+- `piece-editor-remove-button` — PieceEditor / take the piece out of the text, or stop repeating
+- `piece-editor-setting-<part>-<place>` — PieceEditor / one setting field, or the button that shows a setting worked out by code; `<part>` is 0 for the piece, changes follow; `<place>` counts from 0
+- `piece-editor-setting-<part>-<place>-remove-button` — PieceEditor / × on one option of a repeating setting
+- `piece-editor-add-option-button` — PieceEditor / "Add an option"
+- `piece-editor-between-<id>-button` — PieceEditor / "Between" choice of a repeat; `<id>` is `line`, `comma`, `space` or `nothing`
+- `piece-editor-changes-list` — PieceEditor / list of the changes
+- `piece-editor-change-<place>-up-button` — PieceEditor / move a change one step earlier; `<place>` is its position (first change is 1)
+- `piece-editor-change-<place>-remove-button` — PieceEditor / remove that change
+- `piece-editor-add-change-button` — PieceEditor / "Add a change"
+- `piece-editor-show-text-button` — PieceEditor / "Select the repeated text" (repeat)
+- `piece-editor-repeat-button` — PieceEditor / "Edit the repeat around it"
 
 ## MarkdownPane (EditorArea)
 - `markdown-skeleton` — MarkdownSkeleton / loading placeholder until the rich editor is ready
@@ -522,6 +571,7 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `qr-pane-<dot|gradient|corner-square|corner-dot|background>-color-picker-input` — QrPane / colour picker
 - `qr-pane-<dot|gradient|corner-square|corner-dot|background>-color-hex-input` — QrPane / colour hex field
 - `qr-pane-transparent-checkbox` — QrPane / transparent background
+- `qr-pane-background-round-input` — QrPane / background corner radius
 - `qr-pane-logo-file-input` / `qr-pane-logo-button` / `qr-pane-logo-remove-button` — QrPane / logo
 - `qr-pane-logo-size-input` / `qr-pane-logo-margin-input` / `qr-pane-logo-hide-dots-checkbox` — QrPane / logo options
 - `qr-pane-size-input` / `qr-pane-margin-input` / `qr-pane-error-correction-select` / `qr-pane-shape-select` — QrPane / output
@@ -570,8 +620,11 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `<prefix>-prompt-editor` / `<prefix>-prompt-name-input` / `<prefix>-prompt-text-input` / `<prefix>-prompt-save-button` / `<prefix>-prompt-cancel-button` / `<prefix>-prompt-delete-button` / `<prefix>-prompt-error-message` — PromptEditor / write a prompt into its `.prompt` file
 - `<prefix>-prompt-ai-button` / `<prefix>-prompt-ai-stop-button` / `<prefix>-prompt-ai-undo-button` / `<prefix>-prompt-ai-message` — PromptEditor / AI "Improve" / "Write it", stop, undo, and the token size note
 - `<prefix>-prompt-voice-button` / `<prefix>-prompt-voice-error-message` — PromptEditor / dictate into the prompt text, and its error
+- `<prefix>-prompt-voice-mode-button` / `<prefix>-prompt-voice-mode-normal-item` / `<prefix>-prompt-voice-mode-enhanced-item` — MicButton / chevron half of the microphone pill, and its Normal / Enhanced choices
+- `ask-ai-panel-question-<id>-prompt` — AskAiPanel / name of the saved prompt a question was sent with
 - `ask-ai-panel-insert-button` — AskAiPanel / "Insert": put the answer at the file's cursor (whole-file asks in editors that can take text)
 - `ask-ai-panel-voice-button` / `ask-ai-panel-voice-error-message` — AskAiPanel / dictate a question (asked when the words are in), and its error
+- `ask-ai-panel-voice-mode-button` / `ask-ai-panel-voice-mode-normal-item` / `ask-ai-panel-voice-mode-enhanced-item` — MicButton / chevron half of the microphone pill, and its Normal / Enhanced choices
 - `ask-ai-panel-model-button` — AskAiPanel / footer "Provider · model · key" button; opens the picker
 - `<prefix>-picker` / `<prefix>-picker-provider-<gemini|openrouter>-item` / `<prefix>-picker-key-<fileId>-<name>-item` / `<prefix>-picker-manage-keys-button` — AiPicker / provider and key radios, manage keys (prefix `ask-ai-panel`)
 - `<prefix>-picker-model-search-input` / `<prefix>-picker-model-list` / `<prefix>-picker-model-custom-item` — AiPicker / model combobox (prefix `ask-ai-panel`)
@@ -586,18 +639,23 @@ Actions fold in here as the sidebar narrows (`FOLD` in Explorer.tsx); each item 
 - `chat-save-dialog-new-folder-button` / `-new-folder-input` / `-new-folder-create-button` / `-new-folder-cancel-button` — ChatSaveDialog / make a folder inside the picked one
 - `chat-save-dialog-path` / `chat-save-dialog-error-message` — ChatSaveDialog / where the note lands, and why it can't be saved
 - `chat-save-dialog-cancel-button` / `chat-save-dialog-save-button` — ChatSaveDialog / footer actions
-- `chat-pane-context` — ChatPane / compact live context chips for `@` file references
-- `chat-pane-context-<fileId>-remove-button` — ChatPane / remove a referenced file from the draft context
+- `chat-pane-context` — ChatContext / compact live context chips for `@` file references
+- `chat-pane-context-<fileId>-remove-button` — ChatContext / remove a referenced file from the draft context
+- `chat-pane-context-<fileId>-part-button` — ChatContext / which prompt of a `.prompter` file to send (shown with 2+)
+- `chat-pane-context-<fileId>-part-<promptId|all>-item` — ChatContext / one choice of that menu
+- `chat-pane-context-<fileId>-note-message` — ChatContext / the prompt file is empty or can't be read
 - `chat-pane-message-list` — ChatPane / messages
 - `chat-pane-message-<id>-item` — ChatPane / message
 - `chat-pane-message-<id>-attachments` / `-sources` — ChatPane / file context on a user message and linked sources on the answer
+- `chat-pane-message-<id>-prompt` — ChatPane / name of the saved prompt a user message was sent with
 - `chat-pane-message-<id>-source-<index>-button` — ChatPane / open a source file from an answer
 - `chat-pane-message-<id>-copy-button` / `-regenerate-button` / `-delete-button` — ChatPane / message actions
 - `chat-pane-no-key-message` / `chat-pane-create-key-button` — ChatPane / no API key state
 - `chat-pane-empty-message` / `chat-pane-parse-error-message` — ChatPane / status text
 - `chat-pane-pending-message` — ChatPane / "Thinking · Ns" while a reply has not started
 - `chat-composer` — ChatComposer / rich-text message box root
-- `chat-pane-voice-button` — ChatPane / microphone toggle: dictate a message, press again to stop and transcribe; a spinner that cancels while transcribing / rewriting (only with an API key; hidden while the voice model downloads)
+- `chat-pane-voice-button` — ChatPane (MicButton) / microphone toggle: dictate a message, press again to stop and transcribe; a spinner that cancels while transcribing / rewriting (only with an API key; hidden while the voice model downloads)
+- `chat-pane-voice-mode-button` / `chat-pane-voice-mode-normal-item` / `chat-pane-voice-mode-enhanced-item` — MicButton / chevron half of the microphone pill: Normal (Whisper only, on the device) or Enhanced (Whisper, then the AI rewrites it); shared by every microphone
 - `chat-pane-voice-heard-message` — ChatPane / debug: Whisper's raw words before the rewrite (while `DEBUG_HIDE_VOICE_LINE`)
 - `chat-pane-voice-hint-message` — ChatPane / "English only" note while dictating
 - `chat-pane-send-button` / `chat-pane-stop-button` — ChatPane / composer actions (round, icon-only)
@@ -971,7 +1029,10 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 
 ## StatusBar (trash / shortcuts)
 - `status-bar-trash-button` — StatusBar / Trash icon button, shown while the trash holds anything
-- `status-bar-trash-count` — StatusBar / count badge on the Trash button
+- `status-bar-trash-indicator` — StatusBar / dot on the Trash button (no count)
+- `status-bar-cursor` — StatusBar / "Ln 1, Col 2 (10 selected)" left of Trash, while a text editor has a cursor
+- `status-bar-line-count` — StatusBar / line count of the open file, after the last edit
+- `status-bar-char-count` — StatusBar / "{..}: 300" character count of the open file, after the line count
 - `status-bar-shortcuts-button` — StatusBar / keyboard shortcuts
 - `status-bar-voice-model-progress` — StatusBar / voice model download progress, while it loads
 - `status-bar-voice-model-retry-button` — StatusBar / retry, after the voice model failed to load
@@ -1519,3 +1580,193 @@ Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspa
 
 ## ChartView
 - `chart-view` — ChartView / d3 drawing box
+
+## PrompterPane (.prompter)
+- `prompter-pane` — PrompterPane / root
+- `prompter-pane-error-message` — PrompterPane / file is not a prompter board
+- `prompter-pane-toolbar` — BoardToolbar / floating bar at the board's bottom centre
+- `prompter-pane-new-note-button` — BoardToolbar / New note, icon only (adds a note in free space mid-view; key N)
+- `prompter-pane-new-prompt-button` — BoardToolbar / Import a prompt file, icon only (key P)
+- `prompter-pane-new-vars-button` — BoardToolbar / New variables node, icon only
+- `prompter-pane-new-color-button` — BoardToolbar / New color node, icon only
+- `prompter-pane-new-temp-button` — BoardToolbar / New temp node, icon only
+- `prompter-pane-new-preset-button` — PresetMenu / New image node (identity, character position, character expression, hands, lighting, camera, style, aspect ratio), icon only; opens a menu
+- `prompter-pane-new-{identity|position|expression|hands|lighting|camera|style|aspect}-item` — PresetMenu / which preset node to add
+- `prompter-pane-select-tool-button` / `prompter-pane-hand-tool-button` — BoardToolbar / Select (drag = selection box, key V) or Hand (drag = pan, key H)
+- `prompter-pane-zoom-out-button` / `prompter-pane-zoom-in-button` — BoardToolbar / zoom out, zoom in
+- `prompter-pane-zoom-reset-button` — BoardToolbar / zoom level, click resets to 100%
+- `prompter-pane-fit-button` — BoardToolbar / fit every note in view
+- `prompter-pane-edit-toolbar` — EditBar / floating bar at the board's top left
+- `prompter-pane-undo-button` / `prompter-pane-redo-button` — EditBar / undo, redo (⌘/Ctrl+Z, with Shift)
+- `prompter-pane-duplicate-button` — EditBar / duplicate the selected nodes (only while some are; ⌘/Ctrl+D)
+- `prompter-pane-board` — PrompterPane / React Flow board (left side)
+- `prompter-pane-empty-message` — PrompterPane / empty-board hint
+
+## NoteCard (PrompterPane)
+- `prompter-note-<noteId>-item` — NoteCard / one note on the board
+- `prompter-note-<noteId>-step-message` — NoteCard / step-number badge (chained notes only)
+- `prompter-note-<noteId>-copy-button` — NodeCopyButton / copy the note's own text, variables filled in
+- `prompter-note-<noteId>-delete-button` — NoteCard / delete the note
+- `prompter-note-<noteId>-text-input` — NoteCard / the note's prompt text
+
+## VarsCard (PrompterPane)
+- `prompter-vars-<noteId>-item` — VarsCard / one variables note on the board
+- `prompter-vars-<noteId>-delete-button` — VarsCard / delete the variables note
+- `prompter-vars-<noteId>-name-<index>-input` / `prompter-vars-<noteId>-value-<index>-input` — VarsCard / a variable's name and value
+- `prompter-vars-<noteId>-remove-<index>-button` — VarsCard / remove a variable
+- `prompter-vars-<noteId>-add-button` — VarsCard / add a variable
+- `prompter-note-<noteId>-voice-button` / `prompter-note-<noteId>-voice-mode-button` / `prompter-note-<noteId>-voice-mode-{normal|enhanced}-item` — NoteCard / microphone beside the picked note (MicButton; needs an AI key)
+- `prompter-note-<noteId>-voice-error-message` — NoteCard / dictation error under the microphone
+
+## ColorCard (PrompterPane)
+- `prompter-color-<noteId>-item` — ColorCard / one color node on the board
+- `prompter-color-<noteId>-delete-button` — ColorCard / delete the color node
+- `prompter-color-<noteId>-name-<index>-input` — ColorCard / a color's `:name`
+- `prompter-color-<noteId>-swatch-<index>-input` — ColorCard / a color's native picker
+- `prompter-color-<noteId>-value-<index>-input` — ColorCard / a color typed as text (any CSS color)
+- `prompter-color-<noteId>-remove-<index>-button` — ColorCard / remove a color
+- `prompter-color-<noteId>-add-button` — ColorCard / add a color
+
+## TempCard (PrompterPane)
+- `prompter-temp-<noteId>-item` — TempCard / one temp node on the board
+- `prompter-temp-<noteId>-name-input` — TempCard / the temp node's name
+- `prompter-temp-<noteId>-count-message` — TempCard / how many values it carries
+- `prompter-temp-<noteId>-delete-button` — TempCard / delete the temp node
+- `prompter-temp-<noteId>-values-list` — TempCard / the carried values (`:name` + value, read-only)
+
+## ImportCard / PrompterImport (PrompterPane)
+- `prompter-import-<noteId>-item` — ImportCard / one prompt file node on the board
+- `prompter-import-<noteId>-copy-button` — NodeCopyButton / copy the text the node brings in
+- `prompter-import-<noteId>-delete-button` — ImportCard / delete the node
+- `prompter-import-<noteId>-file-button` — PrompterImport / the picked file; opens the picker
+- `prompter-import-<noteId>-picker-search-input` / `prompter-import-<noteId>-picker-list` — PrompterImport / the picker's search and list
+- `prompter-import-<noteId>-picker-<fileId>-<part|all>-item` — PrompterImport / one prompt to pick
+- `prompter-import-<noteId>-problem-message` — PrompterImport / why nothing comes in
+- `prompter-import-<noteId>-status-message` — PrompterImport / in the prompt, or not connected yet
+- `prompter-import-<noteId>-open-button` — PrompterImport / open the imported file
+- `prompter-imports` — ImportChips / imported files of the shown prompt, over it
+- `prompter-imports-<noteId>-button` — ImportChips / show that file's node on the board
+
+## PresetCard / PrompterPreset (PrompterPane)
+- `prompter-preset-<noteId>-item` — PresetCard / one preset node on the board
+- `prompter-preset-<noteId>-copy-button` — NodeCopyButton / copy the text of the picked options
+- `prompter-preset-<noteId>-delete-button` — PresetCard / delete the node
+- `prompter-preset-<noteId>-options-button` — PrompterPreset / the picked options' names; opens the dropdown
+- `prompter-preset-<noteId>-search-input` / `prompter-preset-<noteId>-options-list` — PrompterPreset / the dropdown's search (not on identity, aspect ratio) and list
+- `prompter-preset-<noteId>-<optionId>-item` — PrompterPreset / one option, press to pick or drop
+- `prompter-preset-<noteId>-status-message` — PrompterPreset / in the prompt, or not connected yet
+- `prompter-preset-<noteId>-clear-button` — PrompterPreset / drop every picked option (not on identity, aspect ratio)
+
+## ChainLink (PrompterPane)
+- `prompter-edge-<linkId>-remove-button` — ChainLink / Disconnect, at the link's middle (hover / selected)
+- `prompter-edge-<linkId>-option-message` — ChainLink / option name (A, B, B1…) on a fork's branch, at the link's middle
+- `prompter-group-<forkNoteId>-item` — OptionBox / container around options that join again
+- `prompter-group-<forkNoteId>-move-button` — OptionBox / group name, drag (or arrow keys) to move all its notes
+
+## PreviewPanel (PrompterPane)
+- `prompter-preview` — PreviewPanel / root (right side)
+- `prompter-preview-chain-<firstNoteId>-button` — PreviewPanel / chain chip (shown with 2+ chains, or beside the node chip)
+- `prompter-preview-node-button` — PreviewPanel / the one selected node by itself (shown while one is, with 1+ chains)
+- `prompter-preview-copy-button` — PreviewPanel / copy what is shown: the joined prompt, or the one node
+- `prompter-preview-list-layout-button` / `prompter-preview-paragraph-layout-button` — PreviewPanel / prompt layout: a paragraph per note, or one paragraph (saved in the file)
+- `prompter-preview-empty-message` — PreviewPanel / no chain yet
+- `prompter-preview-node-blank-message` — PreviewPanel / the shown node has no text
+- `prompter-preview-blank-message` — PreviewPanel / chain exists but its notes are empty
+- `prompter-preview-stats-message` — PreviewPanel / footer "N nodes · N characters"
+
+## VariantPicker (PrompterVariants)
+- `prompter-variants` — VariantPicker / options of a forked chain (row: `prompter-variants-row*`, ScrollRow)
+- `prompter-variants-all-button` — VariantPicker / the whole prompt
+- `prompter-variants-<variantId>-button` — VariantPicker / one option's prompt
+- `prompter-variants-more-message` — VariantPicker / options beyond the listed 24
+
+## StatusBar — editor counts
+- `status-bar-editor-counts` — StatusBar / FileCounts root (counts an editor reports, e.g. `.prompter`)
+- `status-bar-<countId>-count` — StatusBar / one count ("5 Notes"; `.prompter` ids: `notes`, `chains`; `.responsive` ids: `sites`, `screens`)
+
+## ResponsivePane (.responsive)
+- `responsive-pane` — ResponsivePane / root
+- `responsive-pane-error-message` — ResponsivePane / file is not a responsive board
+- `responsive-start` — StartScreen / root (shown while the file has no site)
+- `responsive-start-form` — StartScreen / SiteForm (base id, see SiteForm)
+- `responsive-split-<siteId>-handle` — SplitHandle / divider left of a site in a split
+- `responsive-toast` — UndoToast / "… removed" toast
+- `responsive-toast-undo-button` / `responsive-toast-close-button` — UndoToast / undo, dismiss
+
+## SiteForm (base: `responsive-start-form`, `responsive-tabs-form`)
+- `<base>-url-input` — SiteForm / web address field
+- `<base>-add-button` — SiteForm / turn the text into a chip
+- `<base>-<address>-remove-button` — SiteForm / take a chip off (address without https and www)
+- `<base>-phone-checkbox` / `<base>-tablet-checkbox` / `<base>-laptop-checkbox` — SiteForm / screens to start with
+- `<base>-open-button` — SiteForm / open the site(s)
+- `<base>-error-message` — SiteForm / not a web address
+
+## SiteTabs
+- `responsive-tabs-list` — SiteTabs / row of sites
+- `responsive-tabs-<siteId>-button` — SiteTabs / show a site (⌘/Ctrl-click: beside the others)
+- `responsive-tabs-<siteId>-split-button` — SiteTabs / show beside, or take off view
+- `responsive-tabs-<siteId>-close-button` — SiteTabs / remove the site
+- `responsive-tabs-add-button` — SiteTabs / add sites (opens a SiteForm)
+- `responsive-tabs-split-button` — SiteTabs / side by side, or one site
+- `responsive-tabs-devices-button` — SiteTabs / open or close the device list (key N)
+
+## SiteBoard
+- `responsive-site-<siteId>-board` — SiteBoard / root of one site's board
+- `responsive-site-<siteId>-empty-message` — SiteBoard / no screens yet
+- `responsive-site-<siteId>-quick-<phone|tablet|laptop>-button` — SiteBoard / quick picks on an empty board
+- `responsive-site-<siteId>-screens-list` — SiteBoard / the board's screens (AvatarGroup)
+- `responsive-site-<siteId>-screens-list-<screenId>-button` — SiteBoard / bring a screen into view
+- `responsive-site-<siteId>-add-trigger` — SiteBoard / add a screen (GooeyPlus)
+- `responsive-site-<siteId>-add-<phone|tablet|laptop|more>-button` — SiteBoard / a quick device, or all devices
+
+## SiteAddress
+- `responsive-site-<siteId>-address` — SiteAddress / address bar
+- `responsive-site-<siteId>-url-input` — SiteAddress / the address
+- `responsive-site-<siteId>-reload-button` — SiteAddress / reload every screen
+- `responsive-site-<siteId>-copy-button` — SiteAddress / copy the address
+- `responsive-site-<siteId>-visit-button` — SiteAddress / open in a browser tab
+- `responsive-site-<siteId>-hide-button` — SiteAddress / take the site off view (split only)
+
+## BoardToolbar (.responsive)
+- `responsive-site-<siteId>-toolbar` — BoardToolbar / bar at the board's foot
+- `responsive-site-<siteId>-use-button` / `responsive-site-<siteId>-move-button` — BoardToolbar / use the sites (key V), move screens (key H)
+- `responsive-site-<siteId>-zoom-out-button` / `responsive-site-<siteId>-zoom-in-button` — BoardToolbar / zoom
+- `responsive-site-<siteId>-zoom-reset-button` — BoardToolbar / zoom level, click resets to 100%
+- `responsive-site-<siteId>-fit-button` — BoardToolbar / fit all screens (key F)
+- `responsive-site-<siteId>-tidy-button` — BoardToolbar / arrange the screens in rows
+
+## ScreenCard
+- `responsive-screen-<screenId>-item` — ScreenCard / one device on the board
+- `responsive-screen-<screenId>-device-button` — ScreenCard / name above it, opens the device list
+- `responsive-screen-<screenId>-size-message` — ScreenCard / page size
+- `responsive-screen-<screenId>-change-button` — ScreenCard / change device
+- `responsive-screen-<screenId>-rotate-button` — ScreenCard / rotate (not on laptops and TVs)
+- `responsive-screen-<screenId>-reset-button` — ScreenCard / back to the device's size (once resized)
+- `responsive-screen-<screenId>-reload-button` — ScreenCard / reload this screen
+- `responsive-screen-<screenId>-duplicate-button` — ScreenCard / duplicate (⌘/Ctrl+D)
+- `responsive-screen-<screenId>-open-button` — ScreenCard / open in a window of this size
+- `responsive-screen-<screenId>-remove-button` — ScreenCard / remove (Del)
+
+## ScreenPage
+- `responsive-screen-<screenId>-page` — ScreenPage / the live website (iframe)
+- `responsive-screen-<screenId>-loading-message` — ScreenPage / cover while it loads
+- `responsive-screen-<screenId>-refused-message` — ScreenPage / the site can't be shown here
+- `responsive-screen-<screenId>-window-button` — ScreenPage / open it in a window instead
+- `responsive-screen-<screenId>-force-button` — ScreenPage / try anyway
+- `responsive-screen-<screenId>-learn-more-link` — ScreenPage / why sites do this
+
+## DevicePicker
+- `responsive-devices` — DevicePicker / root
+- `responsive-devices-close-button` — DevicePicker / close (Esc)
+- `responsive-devices-screen-<screenId>-button` — DevicePicker / a screen of the board; the next device replaces it
+- `responsive-devices-add-button` — DevicePicker / the next device is added
+- `responsive-devices-search-input` — DevicePicker / search devices
+- `responsive-devices-os-trigger` / `responsive-devices-brand-trigger` / `responsive-devices-year-trigger` / `responsive-devices-size-trigger` — DevicePicker / filters
+- `responsive-devices-clear-button` — DevicePicker / clear search and filters
+- `responsive-devices-empty-message` / `responsive-devices-reset-button` — DevicePicker / nothing matches, show all
+- `responsive-devices-<group>-<deviceId>-button` — DeviceCard / pick a device (groups: `favorites`, `apple`, `android`, `tablet`, `computer`, `special`, `custom`)
+- `responsive-devices-<group>-<deviceId>-star-button` — DeviceCard / favourite
+- `responsive-devices-custom-<deviceId>-delete-button` — DeviceCard / delete an own size
+- `responsive-devices-custom-name-input` / `responsive-devices-custom-width-input` / `responsive-devices-custom-height-input` — CustomSizeForm / fields
+- `responsive-devices-custom-submit-button` — CustomSizeForm / add the size
+- `responsive-devices-custom-error-message` — CustomSizeForm / a side is out of range

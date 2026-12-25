@@ -167,6 +167,8 @@ export async function toBlocks(
     case "keymap":
     case "canvas":
     case "moodboard":
+    case "prompter":
+    case "responsive":
     case "chart":
     case "color":
     case "theme":

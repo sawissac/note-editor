@@ -1,0 +1,32 @@
+@reference "../index.css";
+
+/* The options of a forked `.prompter` chain, as a row of pills over the
+ * prompt — BEM block `prompter-variants` (`PrompterVariants.tsx`). */
+
+@layer components {
+  /* ── options ─────────────────────────────────────────────────────── */
+  .prompter-variants {
+    @apply border-app-border shrink-0 overflow-hidden border-b;
+  }
+  .prompter-variants__scroller {
+    @apply w-full min-w-0;
+  }
+  .prompter-variants__track {
+    @apply gap-0.5 px-2 py-1.5;
+  }
+  .prompter-variants__pill {
+    @apply text-app-dim font-title hover:text-app-bright focus-visible:ring-app-accent relative flex h-6 min-w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-2.5 text-[11px] font-bold whitespace-nowrap transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2 focus-visible:ring-inset pointer-coarse:h-9;
+  }
+  .prompter-variants__pill--picked {
+    @apply text-app-on-solid hover:text-app-on-solid focus-visible:ring-app-bright;
+  }
+  .prompter-variants__thumb {
+    @apply bg-app-accent absolute inset-0 rounded-full;
+  }
+  .prompter-variants__label {
+    @apply relative;
+  }
+  .prompter-variants__more {
+    @apply text-app-dim font-description flex shrink-0 items-center px-2 text-[11px] whitespace-nowrap;
+  }
+}

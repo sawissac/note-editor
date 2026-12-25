@@ -47,7 +47,11 @@ export type QrDoc = {
   dots: { type: DotType; color: string; gradient: QrGradient | null };
   cornerSquare: { type: CornerSquareType; color: string };
   cornerDot: { type: CornerDotType; color: string };
-  background: { color: string; transparent: boolean };
+  /**
+   * `round`: corner rounding of the background card, 0 (square) – 0.5;
+   * the corner radius is `round` × half the code's width.
+   */
+  background: { color: string; transparent: boolean; round: number };
   /** Centre image as a data: URL. */
   logo: {
     src: string;
@@ -120,7 +124,7 @@ export function defaultQrDoc(): QrDoc {
     dots: { type: "rounded", color: "#111827", gradient: null },
     cornerSquare: { type: "extra-rounded", color: "#111827" },
     cornerDot: { type: "dot", color: "#111827" },
-    background: { color: "#ffffff", transparent: false },
+    background: { color: "#ffffff", transparent: false, round: 0.15 },
     logo: null,
   };
 }
@@ -210,6 +214,7 @@ export function parseQr(text: string): QrDoc {
     background: {
       color: str(bg.color, base.background.color),
       transparent: bg.transparent === true,
+      round: num(bg.round, base.background.round, 0, 0.5),
     },
     logo:
       logo && typeof logo.src === "string" && logo.src.startsWith("data:image/")
@@ -289,6 +294,7 @@ export function qrOptions(doc: QrDoc, size = doc.size): Partial<Options> {
     cornersDotOptions: { type: doc.cornerDot.type, color: doc.cornerDot.color },
     backgroundOptions: {
       color: doc.background.transparent ? "transparent" : doc.background.color,
+      round: doc.background.round,
     },
   };
 }

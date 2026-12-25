@@ -1,0 +1,326 @@
+@reference "../index.css";
+
+/* String builder of `.txt` files (StringBuilderPane) — BEM blocks:
+ *   `template-code`   tags and their words, in the editor and in the guide;
+ *   `string-builder`  the panel on the right, with the Build button;
+ *   `build-result`    problems, the built text and its actions;
+ *   `piece-editor`    the piece at the cursor as a form;
+ *   `builder-guide`   what to insert, changes, examples, how to use;
+ *   `builder-chip`    a small choice, in the form and in the guide.
+ * Imported by StringBuilderPane. */
+
+@layer components {
+  /* ── template-code ──────────────────────────────────────────────────── */
+  /* Monaco puts these classes on the text itself, next to its own unlayered
+     colour class. The fill colour wins over `color` without outranking it,
+     and nothing here may change the width of a letter. */
+  .template-code {
+    @apply bg-app-accent-faint rounded-[3px];
+  }
+  .template-code--listed {
+    @apply text-app-text bg-transparent font-mono whitespace-pre-wrap;
+  }
+  .template-code__token--kind-brace,
+  .template-code__token--kind-sign {
+    -webkit-text-fill-color: var(--app-dim);
+  }
+  .template-code__token--kind-make {
+    -webkit-text-fill-color: var(--app-accent);
+  }
+  .template-code__token--kind-change {
+    -webkit-text-fill-color: var(--app-warn);
+  }
+  .template-code__token--kind-block,
+  .template-code__token--kind-saved {
+    -webkit-text-fill-color: var(--app-bright);
+  }
+  .template-code__token--kind-block {
+    @apply underline decoration-dotted underline-offset-4;
+  }
+  .template-code__token--kind-text {
+    -webkit-text-fill-color: var(--app-success);
+  }
+  .template-code__token--kind-number {
+    -webkit-text-fill-color: var(--app-text);
+  }
+  /* The tag that is open in the panel. */
+  .template-code__current {
+    @apply bg-app-accent/20 rounded-[3px];
+  }
+  /* The tag behind the piece under the pointer. */
+  .template-code__pointed {
+    @apply bg-app-accent/35 rounded-[3px];
+  }
+
+  /* ── string-builder ─────────────────────────────────────────────────── */
+  /* A short panel (stacked under the editor) scrolls as a whole; otherwise
+     the result and the guide scroll on their own. */
+  .string-builder {
+    @apply bg-app-panel flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto;
+  }
+  .string-builder__bar {
+    @apply border-app-border flex shrink-0 flex-wrap items-center gap-2 border-b p-3;
+  }
+  .string-builder__copies {
+    @apply flex items-center gap-2;
+  }
+  .string-builder__copies-label {
+    @apply font-title text-app-dim text-[11px] font-semibold;
+  }
+  .string-builder__stepper {
+    @apply border-app-border-mid bg-app-bg focus-within:border-app-accent flex h-9 items-center rounded-md border transition-colors duration-200 pointer-coarse:h-10;
+  }
+  .string-builder__step {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-full w-7 items-center justify-center border-0 bg-transparent transition-colors outline-none first:rounded-l-md last:rounded-r-md focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40 pointer-coarse:w-10;
+  }
+  .string-builder__step-icon {
+    @apply size-3.5 pointer-coarse:size-4;
+  }
+  .string-builder__count {
+    @apply text-app-bright h-full w-10 [appearance:textfield] border-0 bg-transparent text-center font-mono text-[13px] font-semibold tabular-nums outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none;
+  }
+  .string-builder__build {
+    @apply min-w-40 flex-1;
+  }
+  /* The hammer swings from the end of its handle. */
+  .string-builder__hammer {
+    @apply inline-flex origin-bottom-left;
+  }
+  .string-builder__keys {
+    @apply font-mono text-[11px] opacity-70 pointer-coarse:hidden;
+  }
+
+  /* ── build-result ───────────────────────────────────────────────────── */
+  .build-result {
+    @apply border-app-border flex max-h-[35%] shrink-0 flex-col border-b;
+  }
+  .build-result__problems {
+    @apply border-app-border bg-app-error/8 shrink-0 overflow-hidden border-b;
+  }
+  .build-result__problem-list {
+    @apply m-0 list-none p-1.5;
+  }
+  .build-result__problem {
+    @apply font-description text-app-bright hover:bg-app-error/12 focus-visible:ring-app-error flex w-full items-start gap-2 rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-[12px] leading-snug break-words transition-colors outline-none focus-visible:ring-2 pointer-coarse:py-2.5;
+  }
+  .build-result__problem-icon {
+    @apply text-app-error mt-px size-3.5 shrink-0;
+  }
+  .build-result__header {
+    @apply flex shrink-0 items-center gap-2 pt-2 pr-2 pl-3;
+  }
+  .build-result__heading {
+    @apply font-title text-app-bright m-0 text-[12px] font-semibold;
+  }
+  .build-result__size {
+    @apply font-description text-app-dim m-0 min-w-0 flex-1 truncate text-[11px] tabular-nums;
+  }
+  .build-result__live {
+    @apply sr-only;
+  }
+  .build-result__actions {
+    @apply text-app-dim flex shrink-0 items-center;
+  }
+  .build-result__check {
+    @apply text-app-success;
+  }
+  .build-result__stale {
+    @apply m-0 shrink-0 overflow-hidden;
+  }
+  .build-result__stale-line {
+    @apply font-description text-app-warn block px-3 pt-1 text-[11px] leading-snug;
+  }
+  .build-result__text {
+    @apply text-app-text focus-visible:ring-app-accent m-2 min-h-16 flex-1 overflow-auto rounded-md px-1 py-0.5 font-mono text-[13px] leading-[1.7] break-words whitespace-pre-wrap outline-none focus-visible:ring-2;
+  }
+  .build-result__piece {
+    @apply bg-app-accent-faint text-app-bright hover:bg-app-accent/30 cursor-pointer rounded-[3px] box-decoration-clone;
+    transition:
+      background-color var(--motion-duration-slow) var(--motion-ease-standard),
+      color var(--motion-duration-slow) var(--motion-ease-standard);
+  }
+  .build-result--stale .build-result__piece {
+    @apply hover:bg-app-accent-faint cursor-text;
+  }
+  /* Rolling through random letters, before it settles (use-settle.ts). */
+  .build-result__piece--settling {
+    @apply bg-app-accent/25 text-app-accent;
+  }
+  .build-result__more {
+    @apply font-description text-app-dim m-0 shrink-0 px-3 pb-2 text-[11px] leading-snug;
+  }
+  .build-result__start {
+    @apply flex flex-col items-start gap-3 overflow-auto p-3;
+  }
+  .build-result__steps {
+    @apply m-0 flex list-none flex-col gap-2 p-0;
+    counter-reset: build-step;
+  }
+  .build-result__step {
+    @apply font-description text-app-text flex items-baseline gap-2.5 text-[12px] leading-snug;
+    counter-increment: build-step;
+  }
+  .build-result__step::before {
+    @apply bg-app-accent-faint text-app-accent flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold;
+    content: counter(build-step);
+  }
+
+  /* ── piece-editor ───────────────────────────────────────────────────── */
+  /* Stays in sight at the bottom when the panel scrolls as a whole. */
+  .piece-editor {
+    @apply border-app-border bg-app-panel z-20 shrink-0 border-t md:sticky md:bottom-0 md:max-h-[40%] md:overflow-y-auto;
+  }
+  .piece-editor--resting {
+    @apply flex min-h-11 flex-wrap items-center gap-2 px-3 py-2;
+  }
+  .piece-editor__note {
+    @apply font-description text-app-dim m-0 min-w-0 flex-1 text-[12px] leading-snug break-words;
+  }
+  .piece-editor__body {
+    @apply flex flex-col gap-2 p-3;
+  }
+  .piece-editor__header {
+    @apply -mt-1 -mr-1 flex items-center gap-2;
+  }
+  .piece-editor__title {
+    @apply font-title text-app-bright m-0 min-w-0 flex-1 text-[13px] leading-snug font-semibold break-words;
+  }
+  .piece-editor__text {
+    @apply font-description text-app-dim m-0 -mt-1 text-[12px] leading-snug;
+  }
+  .piece-editor__fields {
+    @apply flex flex-wrap items-end gap-2;
+  }
+  .piece-editor__field {
+    @apply flex min-w-20 flex-1 basis-20 flex-col gap-1;
+  }
+  .piece-editor__field--long {
+    @apply basis-36;
+  }
+  .piece-editor__label {
+    @apply font-title text-app-dim text-[11px] font-semibold;
+  }
+  .piece-editor__control {
+    @apply relative flex min-w-0;
+  }
+  .piece-editor__input,
+  .piece-editor__code {
+    @apply border-app-border-mid bg-app-bg text-app-bright focus-visible:border-app-accent h-8 w-full min-w-0 rounded-md border px-2 font-mono text-[12px] transition-colors duration-200 outline-none pointer-coarse:h-10 pointer-coarse:text-[16px];
+  }
+  .piece-editor__input {
+    @apply placeholder:text-app-dim aria-invalid:border-app-error;
+  }
+  .piece-editor__code {
+    @apply hover:border-app-accent cursor-pointer truncate text-left;
+  }
+  .piece-editor__remove-option {
+    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent flex w-7 shrink-0 items-center justify-center rounded-md border-0 bg-transparent transition-colors outline-none focus-visible:ring-2 pointer-coarse:w-10;
+  }
+  .piece-editor__small-icon {
+    @apply size-3.5;
+  }
+  .piece-editor__more {
+    @apply text-app-dim;
+  }
+  .piece-editor__choices {
+    @apply flex flex-wrap gap-1;
+  }
+  .piece-editor__changes {
+    @apply m-0 flex list-none flex-col gap-1.5 p-0;
+  }
+  .piece-editor__change {
+    @apply border-app-border bg-app-panel flex flex-col gap-1 rounded-md border py-1 pr-1 pl-2.5;
+  }
+  .piece-editor__change-head {
+    @apply flex items-center;
+  }
+  .piece-editor__change-title {
+    @apply font-title text-app-warn min-w-0 flex-1 text-[12px] leading-snug font-semibold;
+  }
+  .piece-editor__footer {
+    @apply flex flex-wrap items-center gap-1;
+  }
+
+  /* ── builder-chip ───────────────────────────────────────────────────── */
+  .builder-chip {
+    @apply border-app-border-mid font-title text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent h-6 cursor-pointer rounded-full border bg-transparent px-2.5 text-[11px] font-semibold transition-colors duration-200 outline-none focus-visible:ring-2 pointer-coarse:h-9 pointer-coarse:px-3.5;
+  }
+  .builder-chip--current {
+    @apply border-app-accent bg-app-accent-faint text-app-bright;
+  }
+
+  /* ── builder-guide ──────────────────────────────────────────────────── */
+  .builder-guide {
+    @apply flex min-h-56 flex-1 flex-col;
+  }
+  .builder-guide__head {
+    @apply flex shrink-0 flex-col gap-2 p-3 pb-2;
+  }
+  .builder-guide__tabs {
+    @apply bg-app-hover flex rounded-md p-[3px];
+  }
+  .builder-guide__tab {
+    @apply font-title text-app-dim hover:text-app-bright focus-visible:ring-app-accent relative flex h-7 min-w-0 flex-1 items-center justify-center rounded-sm border-0 bg-transparent px-1.5 text-[11px] font-semibold transition-colors outline-none focus-visible:ring-2 pointer-coarse:h-9;
+  }
+  .builder-guide__tab--current {
+    @apply text-app-bright;
+  }
+  .builder-guide__marker {
+    @apply bg-app-selected absolute inset-0 rounded-sm;
+  }
+  .builder-guide__tab-label {
+    @apply relative truncate;
+  }
+  .builder-guide__body {
+    @apply min-h-0 flex-1 overflow-y-auto pb-3 outline-none;
+  }
+  .builder-guide__hint {
+    @apply font-description text-app-text m-0 px-3 pb-2 text-[12px] leading-snug break-words;
+  }
+  .builder-guide__group-title {
+    @apply bg-app-panel font-title text-app-dim sticky top-0 z-10 m-0 px-3 pt-2 pb-1 text-[11px] font-semibold;
+  }
+  .builder-guide__row {
+    @apply hover:bg-app-hover focus-visible:ring-app-accent grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 border-0 bg-transparent px-3 py-2 text-left transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset pointer-coarse:py-3;
+  }
+  .builder-guide__chips {
+    @apply flex flex-wrap gap-1 px-3 pb-2;
+  }
+  /* The example moves under the name when both do not fit. */
+  .builder-guide__name {
+    @apply flex min-w-0 flex-wrap items-baseline justify-between gap-x-3;
+  }
+  .builder-guide__example {
+    @apply text-app-accent min-w-0 font-mono text-[11px] leading-snug break-words;
+  }
+  .builder-guide__title {
+    @apply font-title text-app-bright text-[12px] leading-snug font-semibold;
+  }
+  .builder-guide__add {
+    @apply text-app-dim size-4;
+  }
+  .builder-guide__add--done {
+    @apply text-app-success;
+  }
+  .builder-guide__plus {
+    @apply size-4;
+  }
+  .builder-guide__text {
+    @apply font-description text-app-dim col-span-2 text-[12px] leading-snug;
+  }
+  .builder-guide__code {
+    @apply border-app-border bg-app-bg col-span-2 mt-0.5 min-w-0 rounded-md border px-2 py-1 text-[12px] leading-[1.6] break-words;
+  }
+  .builder-guide__result {
+    @apply text-app-bright col-span-2 min-w-0 px-2 font-mono text-[11px] leading-[1.6] break-words whitespace-pre-wrap;
+  }
+  .builder-guide__before {
+    @apply text-app-dim;
+  }
+  .builder-guide__arrow {
+    @apply text-app-dim mx-1.5 inline size-3 align-[-1px];
+  }
+  .builder-guide__empty {
+    @apply font-description text-app-dim m-0 px-3 py-4 text-[12px] leading-snug;
+  }
+}

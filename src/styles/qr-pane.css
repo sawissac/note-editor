@@ -16,9 +16,20 @@
     @apply flex h-full min-h-0 flex-col items-center justify-center gap-3 overflow-auto p-6;
   }
   /* One cell: each render is a `__layer` stacked on the last, so a new
-     code fades in over the old one (`showLayer` in QrPane.tsx). */
+     code fades in over the old one (`showLayer` in QrPane.tsx).
+     Corners follow the code's own rounding (`--qr-round`, the doc's
+     `background.round`): its radius is round × half the code's width, and
+     the card's is that plus the 17px of padding and border around it, so
+     the two curves stay concentric. Never squarer than `rounded-lg`. */
   .qr-pane__stage {
-    @apply border-app-border bg-app-panel grid aspect-square w-full max-w-[min(26rem,100%)] grid-cols-1 grid-rows-1 overflow-hidden rounded-lg border p-4;
+    @apply border-app-border bg-app-panel grid aspect-square w-full max-w-[min(26rem,100%)] grid-cols-1 grid-rows-1 overflow-hidden border p-4;
+    border-radius: max(
+      0.5rem,
+      calc(
+        var(--qr-round, 0) * (50% - 17px) +
+          17px * min(1, var(--qr-round, 0) * 20)
+      )
+    );
   }
   .qr-pane__layer {
     @apply col-start-1 row-start-1 size-full min-h-0 min-w-0 [&_canvas]:size-full [&_svg]:size-full;

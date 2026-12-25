@@ -378,11 +378,28 @@
   .chat-pane__attachment {
     @apply bg-app-bg/70 text-app-dim flex max-w-64 items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10px];
   }
+  .chat-pane__attachment--prompt {
+    @apply bg-app-accent-faint;
+  }
+  .chat-pane__attachment--prompt .chat-pane__attachment-icon {
+    @apply text-app-accent;
+  }
   .chat-pane__attachment-icon {
     @apply size-3 shrink-0;
   }
   .chat-pane__attachment-path {
     @apply text-app-dim hover:text-app-bright max-w-full truncate border-0 bg-transparent p-0 text-left hover:underline;
+  }
+
+  /* ── Saved prompt a user message was sent with (name only) ── */
+  .chat-pane__prompt {
+    @apply bg-app-bg/70 text-app-dim m-0 flex w-fit max-w-64 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px];
+  }
+  .chat-pane__prompt-icon {
+    @apply size-3 shrink-0;
+  }
+  .chat-pane__prompt-name {
+    @apply truncate;
   }
 
   /* ── chat-mention: `@` file autocomplete above the caret (portalled) ── */
@@ -410,17 +427,6 @@
 }
 
 @layer components {
-  @keyframes chat-context-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
   /* ── Selections sent here with "Ask AI", waiting on the next message ── */
   .chat-pane__references {
     @apply m-0 mx-auto flex w-full list-none flex-wrap gap-1 px-2 pt-1.5 pb-1 md:max-w-[80%];
@@ -432,16 +438,41 @@
     @apply text-app-dim hover:text-app-error flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 pointer-coarse:size-8;
   }
   .chat-pane__context {
-    @apply flex w-full animate-[chat-context-in_var(--motion-duration-base)_var(--motion-ease-standard)_both];
+    @apply flex w-full;
   }
   .chat-pane__context-icon {
     @apply text-app-dim size-3 shrink-0;
   }
   .chat-pane__context-list {
-    @apply m-0 flex max-w-full list-none flex-row flex-wrap gap-1.5 p-0;
+    @apply relative m-0 flex max-w-full list-none flex-row flex-wrap gap-1.5 p-0;
   }
   .chat-pane__context-item {
     @apply border-app-border-mid bg-app-bg text-app-text flex max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[10px];
+  }
+  /* The prompt a `.prompter` file makes goes along, not the file. */
+  .chat-pane__context-item--prompt {
+    @apply border-app-border-accent bg-app-accent-faint;
+  }
+  .chat-pane__context-item--prompt .chat-pane__context-icon {
+    @apply text-app-accent;
+  }
+  .chat-pane__context-item--trouble {
+    @apply border-app-warn/60 bg-app-warn/10;
+  }
+  .chat-pane__context-item--trouble .chat-pane__context-icon {
+    @apply text-app-warn;
+  }
+  .chat-pane__context-note {
+    @apply text-app-warn shrink-0;
+  }
+  .chat-pane__context-part {
+    @apply text-app-accent hover:bg-app-accent/20 focus-visible:ring-app-accent flex h-4 shrink-0 cursor-pointer items-center gap-0.5 rounded-full border-0 bg-transparent px-1.5 text-[10px] font-medium transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2 pointer-coarse:h-7;
+  }
+  .chat-pane__context-choice {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+  .chat-pane__context-gist {
+    @apply text-app-dim truncate text-[11px];
   }
   .chat-pane__context-name {
     @apply max-w-40 truncate font-mono;
@@ -457,27 +488,15 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chat-pane__context {
-    animation: none;
-  }
+/* The compacto menu's sizes are utilities, which outrank the layer. */
+.chat-pane__context-menu {
+  @apply w-72 max-w-[calc(100vw-1rem)];
 }
 
 /* Round, icon-only send / stop — unlayered so it outranks the compacto
    Button's own radius utility. */
 .chat-pane__send {
   @apply shrink-0 rounded-full;
-}
-.chat-pane__voice {
-  @apply text-app-dim hover:text-app-bright shrink-0 rounded-full;
-}
-/* The microphone while dictating: lit, pressed again to stop. */
-.chat-pane__voice--recording {
-  @apply text-app-accent hover:text-app-accent bg-app-accent/10;
-}
-/* The microphone while the words are transcribed and rewritten. */
-.chat-pane__voice-spinner {
-  @apply motion-safe:animate-spin;
 }
 /* Debug: Whisper's own words before the rewrite (DEBUG_HIDE_VOICE_LINE). */
 .chat-pane__voice-heard {

@@ -69,7 +69,9 @@ async function readEvents(res: Response, onData: (data: string) => void) {
 
 function usable(messages: ChatMessage[]) {
   return messages.filter(
-    (m) => !m.error && (m.content.trim() || m.attachments?.length),
+    (m) =>
+      !m.error &&
+      (m.content.trim() || m.prompt?.text.trim() || m.attachments?.length),
   );
 }
 

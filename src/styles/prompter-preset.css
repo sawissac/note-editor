@@ -1,0 +1,104 @@
+@reference "../index.css";
+
+/* Preset nodes: identity, character position, expression and
+ * hands, lighting, camera, style, aspect ratio
+ * (`PrompterPreset.tsx`) — BEM block:
+ *
+ * `prompter-preset`: the inside of the node (its frame is `prompter-note`,
+ *   like every step of a chain), and its dropdown. */
+
+@layer components {
+  /* ── inside the node ─────────────────────────────────────────────── */
+  .prompter-preset {
+    @apply flex min-w-0 flex-col;
+  }
+  .prompter-preset__options {
+    @apply border-app-border text-app-bright hover:bg-app-hover hover:border-app-border-mid focus-visible:ring-app-accent mx-2 mt-2 flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-md border bg-transparent px-2.5 text-left text-[12px] transition-[background-color,border-color,color] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 pointer-coarse:h-10;
+  }
+  .prompter-preset__options--unset {
+    @apply border-app-border-accent text-app-accent bg-app-accent-faint hover:bg-app-accent/20 border-dashed;
+  }
+  .prompter-preset__names {
+    @apply min-w-0 flex-1 truncate font-medium;
+  }
+  .prompter-preset__count {
+    @apply bg-app-accent-faint text-app-accent shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums;
+  }
+  .prompter-preset__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .prompter-preset__note {
+    @apply font-description text-app-dim m-0 px-3 pt-2 text-[11px] leading-snug;
+  }
+  .prompter-preset__foot {
+    @apply border-app-border text-app-dim mt-2 flex h-8 items-center justify-between gap-2 border-t pr-1.5 pl-3 text-[11px];
+  }
+  .prompter-preset__status {
+    @apply min-w-0 truncate transition-colors duration-(--motion-duration-base);
+  }
+  .prompter-preset__status--linked {
+    @apply text-app-accent font-medium;
+  }
+  .prompter-preset__clear {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-6 shrink-0 cursor-pointer items-center rounded-md border-0 bg-transparent px-1.5 text-[11px] transition-colors outline-none focus-visible:ring-2 pointer-coarse:h-8;
+  }
+
+  /* ── the dropdown ────────────────────────────────────────────────── */
+  .prompter-preset__choice-text {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+  .prompter-preset__choice-name {
+    @apply text-app-bright leading-5;
+  }
+  .prompter-preset__choice-hint {
+    @apply text-app-dim text-xs leading-snug;
+  }
+  /* An aspect ratio, drawn to shape. */
+  .prompter-preset__frame-box {
+    @apply flex size-6 shrink-0 items-center justify-center self-center;
+  }
+  .prompter-preset__frame {
+    @apply border-app-dim rounded-[2px] border;
+  }
+  .prompter-preset__box {
+    @apply border-app-border-mid flex size-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors duration-(--motion-duration-fast);
+  }
+  /* One of its group only: round, like a radio button. */
+  .prompter-preset__box--exclusive {
+    @apply rounded-full;
+  }
+  .prompter-preset__box--checked {
+    @apply border-app-accent bg-app-accent-faint text-app-accent;
+  }
+}
+
+/* The compacto Popover / Command primitives size themselves with Tailwind
+ * utilities, which outrank `@layer components`; these are unlayered so they
+ * win (same as `prompter-import`). */
+.prompter-preset__picker {
+  @apply w-64 max-w-[calc(100vw-1rem)] overflow-hidden p-0;
+}
+.prompter-preset__menu {
+  @apply max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto;
+}
+.prompter-preset__choice {
+  @apply items-start py-1.5;
+}
+.prompter-preset__command {
+  @apply bg-transparent;
+}
+.prompter-preset__list {
+  @apply max-h-[min(20rem,50vh)];
+}
+.prompter-preset__none {
+  @apply text-app-dim px-4 py-5 text-center text-[12px];
+}
+.prompter-preset__group {
+  @apply py-0.5;
+}
+.prompter-preset__option {
+  @apply cursor-pointer gap-2 px-2 py-1.5 text-[12px];
+}
+.prompter-preset__check {
+  @apply text-app-accent size-3;
+}

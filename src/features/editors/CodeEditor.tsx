@@ -16,6 +16,9 @@ import {
   getActiveTheme,
   subscribeActiveTheme,
 } from "@/lib/color-themes";
+import { publishCursor } from "@/lib/editor-cursor";
+import { publishStats } from "@/lib/editor-stats";
+import { fileIdOfPath } from "@/lib/per-file-store";
 import { isCoarsePointer } from "@/lib/use-media-query";
 import {
   type MermaidSnippet,
@@ -58,6 +61,8 @@ export type CodeLanguage =
 export type EditorMarker = {
   line: number;
   column?: number;
+  /** Where the underline stops (exclusive); the end of the line if absent. */
+  endColumn?: number;
   message: string;
   severity?: "error" | "warning";
 };
@@ -80,6 +85,28 @@ export type CodeEditorApi = {
   selectedText: () => string;
   /** Selects the offsets `start`–`end`, scrolls them into view and focuses. */
   reveal: (start: number, end: number) => void;
+  /**
+   * The selection as offsets; just the cursor when nothing is selected, and
+   * the end of the text while the editor was never focused.
+   */
+  selection: () => { start: number; end: number };
+  /**
+   * Replaces the offsets `start`–`end` with a snippet (`${1:name}` tab stops)
+   * as one undoable edit, and focuses its first stop.
+   */
+  insertSnippet: (start: number, end: number, snippet: string) => void;
+  /**
+   * Replaces the offsets `start`–`end` and puts the cursor at `cursor`,
+   * without taking the focus: for controls beside the editor. `join` makes
+   * it one undo step with the edit before it.
+   */
+  replaceRange: (
+    start: number,
+    end: number,
+    text: string,
+    cursor: number,
+    join?: boolean,
+  ) => void;
   focus: () => void;
 };
 
@@ -92,6 +119,8 @@ export type EditorCompletion = {
   documentation?: string;
   /** Snippet syntax (`${1:name}` tab stops); `$`, `}` and `\\` escaped. */
   insertText: string;
+  /** Icon beside the label. Default `"file"`. */
+  icon?: "file" | "function" | "keyword" | "variable";
 };
 
 /**
@@ -107,17 +136,25 @@ export type CompletionSource = (
 const completionSources = new Map<string, CompletionSource>();
 const completionLanguages = new Set<string>();
 
+const COMPLETION_ICONS = {
+  file: monaco.languages.CompletionItemKind.File,
+  function: monaco.languages.CompletionItemKind.Function,
+  keyword: monaco.languages.CompletionItemKind.Keyword,
+  variable: monaco.languages.CompletionItemKind.Variable,
+};
+
 /**
  * One provider per language (Monaco's are global), dispatching to the
  * source of the editor that owns the model. Space is a trigger character so
- * a source can answer right after a keyword (`CREATE TABLE `); sources
- * return null fast everywhere else.
+ * a source can answer right after a keyword (`CREATE TABLE `), `{` and `|`
+ * for the string builder (`{{`, `| upper`); sources return null fast
+ * everywhere else.
  */
 function ensureCompletionProvider(language: string) {
   if (completionLanguages.has(language)) return;
   completionLanguages.add(language);
   monaco.languages.registerCompletionItemProvider(language, {
-    triggerCharacters: [" "],
+    triggerCharacters: [" ", "{", "|"],
     provideCompletionItems: async (model, position) => {
       const source = completionSources.get(model.uri.toString());
       if (!source) return { suggestions: [] };
@@ -142,7 +179,7 @@ function ensureCompletionProvider(language: string) {
           documentation: item.documentation
             ? { value: item.documentation }
             : undefined,
-          kind: monaco.languages.CompletionItemKind.File,
+          kind: COMPLETION_ICONS[item.icon ?? "file"],
           insertText: item.insertText,
           insertTextRules:
             monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
@@ -156,6 +193,11 @@ function ensureCompletionProvider(language: string) {
     },
   });
 }
+
+/** Monaco's snippet engine: an editor contribution with no public type. */
+type SnippetController = monaco.editor.IEditorContribution & {
+  insert: (template: string) => void;
+};
 
 registerMermaid();
 registerCsv();
@@ -186,6 +228,7 @@ export default function CodeEditor({
   completions,
   inlayHints = false,
   onMarkersChange,
+  onSelectionChange,
 }: {
   /** Model URI — one model per file. */
   path: string;
@@ -219,6 +262,11 @@ export default function CodeEditor({
    * (TypeScript, JSON) and the pane's own `markers` — whenever they change.
    */
   onMarkersChange?: (markers: EditorMarker[]) => void;
+  /**
+   * The selection, as `selection()` of the api gives it, whenever it moves
+   * and when the editor takes the focus.
+   */
+  onSelectionChange?: (selection: { start: number; end: number }) => void;
 }) {
   React.useMemo(installAppTheme, []);
   const editorRef = React.useRef<monaco.editor.IStandaloneCodeEditor | null>(
@@ -242,6 +290,8 @@ export default function CodeEditor({
       completionSources.delete(key);
     };
   }, [hasCompletions, language, path]);
+  const onSelectionRef = React.useRef(onSelectionChange);
+  onSelectionRef.current = onSelectionChange;
   const markersRef = React.useRef(markers);
   markersRef.current = markers;
   const decorationsRef = React.useRef(decorations);
@@ -302,6 +352,27 @@ export default function CodeEditor({
 
   const onMount: OnMount = (editor) => {
     editorRef.current = editor;
+    /** When the editor last took focus; 0 before the first time. */
+    let focusedAt = editor.hasTextFocus() ? performance.now() : 0;
+    editor.onDidFocusEditorText(() => {
+      focusedAt = performance.now();
+    });
+    const selection = () => {
+      const model = editor.getModel();
+      if (!model) return { start: 0, end: 0 };
+      const sel = focusedAt ? editor.getSelection() : null;
+      if (!sel) {
+        const end = model.getValueLength();
+        return { start: end, end };
+      }
+      return {
+        start: model.getOffsetAt(sel.getStartPosition()),
+        end: model.getOffsetAt(sel.getEndPosition()),
+      };
+    };
+    const reportOffsets = () => onSelectionRef.current?.(selection());
+    editor.onDidChangeCursorSelection(reportOffsets);
+    editor.onDidFocusEditorText(reportOffsets);
     setMounted(editor);
     applyMarkers(editor, markersRef.current);
     paintedRef.current = editor.createDecorationsCollection();
@@ -332,6 +403,37 @@ export default function CodeEditor({
           editor.setSelection(range);
           editor.revealRangeInCenterIfOutsideViewport(range);
           editor.focus();
+        },
+        selection,
+        insertSnippet: (start, end, snippet) => {
+          const model = editor.getModel();
+          if (!model) return;
+          editor.setSelection(
+            monaco.Range.fromPositions(
+              model.getPositionAt(start),
+              model.getPositionAt(end),
+            ),
+          );
+          editor.focus();
+          editor.pushUndoStop();
+          editor
+            .getContribution<SnippetController>("snippetController2")
+            ?.insert(snippet);
+          editor.pushUndoStop();
+          const at = editor.getPosition();
+          if (at) editor.revealPositionInCenterIfOutsideViewport(at);
+        },
+        replaceRange: (start, end, text, cursor, join = false) => {
+          const model = editor.getModel();
+          if (!model) return;
+          const range = monaco.Range.fromPositions(
+            model.getPositionAt(start),
+            model.getPositionAt(end),
+          );
+          if (!join) editor.pushUndoStop();
+          editor.executeEdits("app", [{ range, text }], () => [
+            monaco.Selection.fromPositions(model.getPositionAt(cursor)),
+          ]);
         },
         focus: () => editor.focus(),
       };
@@ -393,6 +495,46 @@ export default function CodeEditor({
         new CustomEvent(CODE_SELECTION_EVENT, { bubbles: true, detail }),
       );
     };
+    // Status bar, for the file this model belongs to: the cursor (Ln / Col,
+    // selected characters) and the text's size (lines, characters). One-line
+    // fields are not documents.
+    if (!singleLine) {
+      const fileId = fileIdOfPath(path);
+      const reportCursor = () => {
+        const model = editor.getModel();
+        const pos = editor.getPosition();
+        if (!model || !pos) return;
+        const selected = (editor.getSelections() ?? []).reduce(
+          (sum, sel) => sum + model.getValueLengthInRange(sel),
+          0,
+        );
+        publishCursor(fileId, {
+          line: pos.lineNumber,
+          column: pos.column,
+          selected,
+        });
+      };
+      const reportStats = () => {
+        const model = editor.getModel();
+        if (!model) return;
+        publishStats(fileId, {
+          lines: model.getLineCount(),
+          chars: model.getValueLength(),
+        });
+      };
+      reportCursor();
+      reportStats();
+      editor.onDidChangeCursorSelection(reportCursor);
+      editor.onDidFocusEditorText(() => {
+        reportCursor();
+        reportStats();
+      });
+      editor.onDidChangeModelContent(reportStats);
+      editor.onDidDispose(() => {
+        publishCursor(fileId, null);
+        publishStats(fileId, null);
+      });
+    }
     let selectionTimer: ReturnType<typeof setTimeout> | undefined;
     editor.onDidChangeCursorSelection(() => {
       clearTimeout(selectionTimer);
@@ -403,10 +545,6 @@ export default function CodeEditor({
     // Ask AI on the whole file: "Insert" puts the answer at the cursor (after
     // the selection, if any; at the end before the editor was ever focused),
     // on lines of its own.
-    let focusedAt = editor.hasTextFocus() ? performance.now() : 0;
-    editor.onDidFocusEditorText(() => {
-      focusedAt = performance.now();
-    });
     const onInsertCapture = (event: Event) =>
       offerInsert(event, editor.getDomNode(), focusedAt, (text) => {
         const model = editor.getModel();
@@ -658,7 +796,7 @@ function applyMarkers(
         startLineNumber: line,
         startColumn: m.column ?? 1,
         endLineNumber: line,
-        endColumn: model.getLineMaxColumn(line),
+        endColumn: m.endColumn ?? model.getLineMaxColumn(line),
         message: m.message,
         severity:
           m.severity === "warning"

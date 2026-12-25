@@ -7,6 +7,8 @@ import { blankChunkDoc } from "@/lib/chunk-doc";
 import { BLANK_LOGGER } from "@/lib/logger-doc";
 import { MATH_STARTER } from "@/lib/math-starter";
 import { serializeMoodboard, starterMoodboard } from "@/lib/moodboard-doc";
+import { serializePrompter, starterPrompter } from "@/lib/prompter-doc";
+import { emptyResponsive, serializeResponsive } from "@/lib/responsive-doc";
 import type { FileKind } from "@/lib/file-types";
 import { serializeKanban, starterBoard } from "@/lib/kanban";
 import { emptyChat, serializeChat } from "@/lib/chat-doc";
@@ -135,6 +137,10 @@ export async function blankContent(
       return serializeChat(emptyChat());
     case "moodboard":
       return serializeMoodboard(starterMoodboard());
+    case "prompter":
+      return serializePrompter(starterPrompter());
+    case "responsive":
+      return serializeResponsive(emptyResponsive());
     case "chart":
       return BLANK_CHART;
     case "keymap":

@@ -1,0 +1,522 @@
+@reference "../index.css";
+
+/* PrompterPane (`.prompter` files) — BEM blocks `prompter-pane`,
+ * `prompter-note`, `prompter-edge`, `prompter-preview`.
+ *
+ * React Flow's own stylesheet is `base.css` (structure only, unlayered);
+ * its colours come from `--xy-*` variables, set here on the board so they
+ * inherit into the flow. Nothing below targets React Flow's classes.
+ *
+ * `prompter-pane`: the split — board left, preview right.
+ * `prompter-note`: one note card on the board (custom React Flow node).
+ * `prompter-edge`: one link between notes (custom React Flow edge).
+ * `prompter-preview`: the joined prompt, or the one selected node's text,
+ * in MDXEditor, plus Copy. */
+
+/* A new link draws itself from the earlier note to the later one. */
+@keyframes prompter-edge-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Dots travelling along a link, earlier note → later note. */
+@keyframes prompter-edge-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes prompter-edge-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@layer components {
+  /* ── split ───────────────────────────────────────────────────────── */
+  .prompter-pane {
+    @apply bg-app-bg flex h-full min-h-0 flex-col;
+  }
+  .prompter-pane__error {
+    @apply font-description bg-app-warn/10 text-app-warn m-4 rounded-md px-3 py-2 text-[12px];
+  }
+
+  /* ── board ───────────────────────────────────────────────────────── */
+  /* `contain: strict`: sized by its panel, so while the divider drags the
+     browser re-lays out the board alone, not the page around it. */
+  .prompter-pane__board {
+    @apply bg-app-canvas relative h-full min-h-0 w-full [contain:strict] outline-none;
+    --xy-background-color: var(--app-canvas);
+    /* Square grid, faded well below a border so notes and links stay
+       in front. */
+    --xy-background-pattern-color: color-mix(
+      in srgb,
+      var(--app-border) 45%,
+      transparent
+    );
+    --xy-connectionline-stroke: var(--app-accent);
+    --xy-connectionline-stroke-width: 2;
+    --xy-selection-background-color: var(--app-accent-faint);
+    --xy-selection-border: 1px solid var(--app-border-accent);
+    --xy-attribution-background-color: transparent;
+  }
+  .prompter-pane__flow {
+    @apply h-full w-full;
+  }
+  .prompter-pane__hint {
+    @apply font-description text-app-dim pointer-events-none absolute inset-x-0 top-1/2 m-0 -translate-y-1/2 px-6 text-center text-[12px] text-balance;
+  }
+
+  /* ── note card ───────────────────────────────────────────────────── */
+  .prompter-note {
+    @apply border-app-border-mid bg-app-panel text-app-text relative flex w-64 flex-col rounded-lg border shadow-[0_10px_28px_-14px_rgb(0_0_0/0.55)] transition-[border-color,box-shadow] duration-(--motion-duration-base) ease-(--motion-ease-standard);
+    /* React Flow paints handles with this; the visible dot is ::after. */
+    --xy-handle-background-color: transparent;
+  }
+  .prompter-note--chained {
+    @apply border-app-border-accent;
+  }
+  .prompter-note--active {
+    @apply border-app-accent/70;
+  }
+  .prompter-note--selected {
+    @apply border-app-accent ring-app-accent/35 ring-4;
+  }
+
+  .prompter-note__head {
+    @apply border-app-border bg-app-hover text-app-dim flex h-8 cursor-grab items-center gap-1.5 rounded-t-lg border-b pr-1 pl-2.5 active:cursor-grabbing;
+  }
+  .prompter-note__grip {
+    @apply size-3.5 shrink-0 opacity-60;
+  }
+  .prompter-note__label {
+    @apply font-title min-w-0 flex-1 truncate text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .prompter-note__delete {
+    @apply text-app-dim hover:bg-app-error/10 hover:text-app-error focus-visible:ring-app-error flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors outline-none focus-visible:ring-2 pointer-coarse:size-8;
+  }
+  .prompter-note__copy {
+    @apply text-app-dim hover:bg-app-selected hover:text-app-bright focus-visible:ring-app-accent flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40 pointer-coarse:size-8;
+  }
+  .prompter-note__icon {
+    @apply size-3.5;
+  }
+
+  .prompter-note__text {
+    @apply font-description text-app-bright placeholder:text-app-dim focus-visible:bg-app-hover block field-sizing-content max-h-64 min-h-20 w-full cursor-text resize-none rounded-b-lg border-0 bg-transparent px-3 py-2.5 text-[13px] leading-relaxed outline-none;
+  }
+
+  /* The recording line, laid over the text while dictating into it. */
+  .prompter-note__voice-input {
+    @apply absolute inset-x-2 bottom-2 z-10 h-10;
+  }
+  /* Beside the picked note (React Flow's node toolbar): the microphone,
+     and a dictation's error under it. */
+  .prompter-note__toolbar {
+    @apply flex max-w-56 flex-col items-start gap-1.5;
+  }
+
+  /* Connection dots: a 20px hit area (28px on touch), a small ring
+     inside that fills and grows on hover / while connecting. */
+  .prompter-note__handle {
+    @apply z-10 flex size-5 items-center justify-center rounded-full border-0 pointer-coarse:size-7;
+    @apply after:border-app-border-mid after:bg-app-panel after:block after:size-2.5 after:rounded-full after:border-2 after:transition-[scale,background-color,border-color] after:duration-(--motion-duration-fast) after:content-[''];
+    @apply hover:after:border-app-accent hover:after:bg-app-accent hover:after:scale-[1.35];
+  }
+  .prompter-note--chained .prompter-note__handle {
+    @apply after:border-app-accent;
+  }
+
+  /* Variables note: name / value rows feeding a chain. */
+  .prompter-vars {
+    @apply border-app-border-mid bg-app-panel text-app-text relative flex w-64 flex-col rounded-lg border border-dashed shadow-[0_10px_28px_-14px_rgb(0_0_0/0.55)] transition-[border-color,box-shadow] duration-(--motion-duration-base) ease-(--motion-ease-standard);
+    --xy-handle-background-color: transparent;
+  }
+  .prompter-vars--linked {
+    @apply border-app-border-accent border-solid;
+  }
+  .prompter-vars--selected {
+    @apply border-app-accent ring-app-accent/35 ring-4;
+  }
+  .prompter-vars__head {
+    @apply border-app-border bg-app-accent-faint text-app-accent flex h-8 cursor-grab items-center gap-1.5 rounded-t-lg border-b pr-1 pl-2.5 active:cursor-grabbing;
+  }
+  .prompter-vars__grip {
+    @apply size-3.5 shrink-0 opacity-60;
+  }
+  .prompter-vars__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .prompter-vars__label {
+    @apply font-title min-w-0 flex-1 truncate text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .prompter-vars__delete {
+    @apply text-app-dim hover:bg-app-error/10 hover:text-app-error focus-visible:ring-app-error flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors outline-none focus-visible:ring-2 pointer-coarse:size-8;
+  }
+  .prompter-vars__list {
+    @apply m-0 flex list-none flex-col gap-1 p-2;
+  }
+  .prompter-vars__row {
+    @apply flex items-center gap-1;
+  }
+  .prompter-vars__name {
+    @apply border-app-border focus-within:border-app-accent flex w-24 shrink-0 items-center rounded-md border pl-1.5 transition-colors;
+  }
+  .prompter-vars__name--invalid {
+    @apply border-app-error/60;
+  }
+  .prompter-vars__colon {
+    @apply text-app-accent font-mono text-xs;
+  }
+  .prompter-vars__name-input {
+    @apply text-app-bright placeholder:text-app-dim h-7 w-full min-w-0 border-0 bg-transparent px-0.5 font-mono text-xs outline-none;
+  }
+  .prompter-vars__value {
+    @apply border-app-border text-app-bright placeholder:text-app-dim focus:border-app-accent h-7 min-w-0 flex-1 rounded-md border bg-transparent px-2 text-xs transition-colors outline-none;
+  }
+  .prompter-vars__remove {
+    @apply text-app-dim hover:bg-app-error/10 hover:text-app-error focus-visible:ring-app-error flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors outline-none focus-visible:ring-2;
+  }
+  .prompter-vars__foot {
+    @apply border-app-border flex items-center justify-between gap-2 border-t px-2 py-1.5;
+  }
+  .prompter-vars__add {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[11px] transition-colors outline-none focus-visible:ring-2;
+  }
+  .prompter-vars__hint {
+    @apply text-app-dim truncate text-[10px];
+  }
+  .prompter-vars__handle {
+    @apply z-10 flex size-5 items-center justify-center rounded-full border-0 pointer-coarse:size-7;
+    @apply after:border-app-border-mid after:bg-app-panel after:block after:size-2.5 after:rounded-full after:border-2 after:transition-[scale,background-color,border-color] after:duration-(--motion-duration-fast) after:content-[''];
+    @apply hover:after:border-app-accent hover:after:bg-app-accent hover:after:scale-[1.35];
+  }
+  .prompter-vars--linked .prompter-vars__handle {
+    @apply after:border-app-accent;
+  }
+
+  /* A color node: named colors, fed into a chain like variables. */
+  .prompter-color {
+    @apply border-app-border-mid bg-app-panel text-app-text relative flex w-72 flex-col rounded-lg border border-dashed shadow-[0_10px_28px_-14px_rgb(0_0_0/0.55)] transition-[border-color,box-shadow] duration-(--motion-duration-base) ease-(--motion-ease-standard);
+    --xy-handle-background-color: transparent;
+  }
+  .prompter-color--linked {
+    @apply border-app-border-accent border-solid;
+  }
+  .prompter-color--selected {
+    @apply border-app-accent ring-app-accent/35 ring-4;
+  }
+  .prompter-color__head {
+    @apply border-app-border bg-app-accent-faint text-app-accent flex h-8 cursor-grab items-center gap-1.5 rounded-t-lg border-b pr-1 pl-2.5 active:cursor-grabbing;
+  }
+  .prompter-color__grip {
+    @apply size-3.5 shrink-0 opacity-60;
+  }
+  .prompter-color__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .prompter-color__label {
+    @apply font-title min-w-0 flex-1 truncate text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .prompter-color__delete {
+    @apply text-app-dim hover:bg-app-error/10 hover:text-app-error focus-visible:ring-app-error flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors outline-none focus-visible:ring-2 pointer-coarse:size-8;
+  }
+  .prompter-color__list {
+    @apply m-0 flex list-none flex-col gap-1 p-2;
+  }
+  .prompter-color__row {
+    @apply flex items-center gap-1;
+  }
+  .prompter-color__name {
+    @apply border-app-border focus-within:border-app-accent flex w-24 shrink-0 items-center rounded-md border pl-1.5 transition-colors;
+  }
+  .prompter-color__name--invalid {
+    @apply border-app-error/60;
+  }
+  .prompter-color__colon {
+    @apply text-app-accent font-mono text-xs;
+  }
+  .prompter-color__name-input {
+    @apply text-app-bright placeholder:text-app-dim h-7 w-full min-w-0 border-0 bg-transparent px-0.5 font-mono text-xs outline-none;
+  }
+  .prompter-color__value {
+    @apply border-app-border focus-within:border-app-accent flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md border p-0.5 pr-1 transition-colors;
+  }
+  /* The native picker, drawn as a plain rounded swatch. */
+  .prompter-color__swatch {
+    @apply size-5 shrink-0 cursor-pointer appearance-none rounded-[5px] border-0 bg-transparent p-0 [&::-moz-color-swatch]:rounded-[5px] [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-[5px] [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0;
+  }
+  .prompter-color__code {
+    @apply text-app-bright placeholder:text-app-dim h-full min-w-0 flex-1 border-0 bg-transparent px-0.5 font-mono text-xs outline-none;
+  }
+  .prompter-color__remove {
+    @apply text-app-dim hover:bg-app-error/10 hover:text-app-error focus-visible:ring-app-error flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors outline-none focus-visible:ring-2;
+  }
+  .prompter-color__foot {
+    @apply border-app-border flex items-center justify-between gap-2 border-t px-2 py-1.5;
+  }
+  .prompter-color__add {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[11px] transition-colors outline-none focus-visible:ring-2;
+  }
+  .prompter-color__hint {
+    @apply text-app-dim truncate text-[10px];
+  }
+  .prompter-color__handle {
+    @apply z-10 flex size-5 items-center justify-center rounded-full border-0 pointer-coarse:size-7;
+    @apply after:border-app-border-mid after:bg-app-panel after:block after:size-2.5 after:rounded-full after:border-2 after:transition-[scale,background-color,border-color] after:duration-(--motion-duration-fast) after:content-[''];
+    @apply hover:after:border-app-accent hover:after:bg-app-accent hover:after:scale-[1.35];
+  }
+  .prompter-color--linked .prompter-color__handle {
+    @apply after:border-app-accent;
+  }
+
+  /* A temp node: shows the values linked into it and carries them on. */
+  .prompter-temp {
+    @apply border-app-border-mid bg-app-panel text-app-text relative flex w-60 flex-col rounded-lg border border-dashed shadow-[0_10px_28px_-14px_rgb(0_0_0/0.55)] transition-[border-color,box-shadow] duration-(--motion-duration-base) ease-(--motion-ease-standard);
+    --xy-handle-background-color: transparent;
+  }
+  .prompter-temp--linked {
+    @apply border-app-border-accent border-solid;
+  }
+  .prompter-temp--selected {
+    @apply border-app-accent ring-app-accent/35 ring-4;
+  }
+  .prompter-temp__head {
+    @apply border-app-border bg-app-hover text-app-text flex h-8 cursor-grab items-center gap-1.5 rounded-t-lg border-b pr-1 pl-2.5 active:cursor-grabbing;
+  }
+  .prompter-temp__grip {
+    @apply size-3.5 shrink-0 opacity-60;
+  }
+  .prompter-temp__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .prompter-temp__name {
+    @apply text-app-bright placeholder:text-app-dim focus:bg-app-panel focus:ring-app-accent h-6 min-w-0 flex-1 cursor-text rounded-md border-0 bg-transparent px-1 text-xs font-semibold outline-none focus:ring-1;
+  }
+  .prompter-temp__count {
+    @apply bg-app-border text-app-dim flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums;
+  }
+  .prompter-temp__delete {
+    @apply text-app-dim hover:bg-app-error/10 hover:text-app-error focus-visible:ring-app-error flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors outline-none focus-visible:ring-2 pointer-coarse:size-8;
+  }
+  .prompter-temp__list {
+    @apply m-0 flex list-none flex-col gap-0.5 p-2;
+  }
+  .prompter-temp__row {
+    @apply bg-app-hover/60 flex h-7 min-w-0 items-center gap-1.5 rounded-md px-2 text-xs;
+  }
+  .prompter-temp__key {
+    @apply text-app-accent max-w-[45%] shrink-0 truncate font-mono;
+  }
+  .prompter-temp__swatch {
+    @apply ring-app-border-mid size-3.5 shrink-0 rounded-[4px] ring-1;
+  }
+  .prompter-temp__value {
+    @apply text-app-bright min-w-0 flex-1 truncate;
+  }
+  .prompter-temp__value--empty {
+    @apply text-app-dim italic;
+  }
+  .prompter-temp__empty {
+    @apply text-app-dim m-0 px-3 py-3 text-[11px] leading-snug;
+  }
+  .prompter-temp__foot {
+    @apply border-app-border flex items-center gap-2 border-t px-2 py-1.5;
+  }
+  .prompter-temp__hint {
+    @apply text-app-dim truncate text-[10px];
+  }
+  .prompter-temp__handle {
+    @apply z-10 flex size-5 items-center justify-center rounded-full border-0 pointer-coarse:size-7;
+    @apply after:border-app-border-mid after:bg-app-panel after:block after:size-2.5 after:rounded-full after:border-2 after:transition-[scale,background-color,border-color] after:duration-(--motion-duration-fast) after:content-[''];
+    @apply hover:after:border-app-accent hover:after:bg-app-accent hover:after:scale-[1.35];
+  }
+  .prompter-temp--linked .prompter-temp__handle {
+    @apply after:border-app-accent;
+  }
+
+  /* Step number, overhanging the card's top-left corner. */
+  .prompter-note__badge {
+    @apply bg-app-border-mid text-app-bright font-title pointer-events-none absolute -top-2.5 -left-2.5 z-10 flex h-6 min-w-6 items-center justify-center overflow-hidden rounded-full px-1 text-[11px] font-bold tabular-nums;
+  }
+  .prompter-note__badge--active {
+    @apply bg-app-accent text-app-on-solid;
+  }
+  .prompter-note__step {
+    @apply block leading-none;
+  }
+
+  /* ── link ────────────────────────────────────────────────────────── */
+  .prompter-edge {
+    @apply transition-opacity duration-(--motion-duration-base);
+  }
+  /* Not on the way of the option picked in the preview. */
+  .prompter-edge--dimmed {
+    @apply opacity-25;
+  }
+  .prompter-edge__halo {
+    @apply stroke-app-accent/15 fill-none stroke-[12] [stroke-linecap:round];
+  }
+  .prompter-edge__line {
+    @apply stroke-app-border-mid animate-[prompter-edge-draw_520ms_var(--motion-ease-standard)_forwards] fill-none stroke-[2.5] transition-[stroke] duration-(--motion-duration-base) [stroke-dasharray:1] [stroke-dashoffset:1] [stroke-linecap:round] motion-reduce:animate-none motion-reduce:[stroke-dashoffset:0];
+  }
+  .prompter-edge__line--active {
+    @apply stroke-app-accent stroke-[3.5];
+  }
+  .prompter-edge__line--selected {
+    @apply stroke-app-bright;
+  }
+  .prompter-edge__end {
+    @apply fill-app-border-mid animate-[prompter-edge-fade_200ms_ease-out_380ms_both] motion-reduce:animate-none;
+  }
+  .prompter-edge__end--active {
+    @apply fill-app-accent;
+  }
+  /* From a variables note: dashed, values feeding a chain. */
+  .prompter-edge__line--feed {
+    @apply animate-none [stroke-dasharray:6_5] [stroke-dashoffset:0];
+  }
+  .prompter-edge__flow {
+    @apply stroke-app-bright/0 pointer-events-none fill-none stroke-[3] [stroke-dasharray:0_24] [stroke-linecap:round];
+  }
+  .prompter-edge__flow--active {
+    @apply stroke-app-bright/70 animate-[prompter-edge-flow_1.1s_linear_infinite] motion-reduce:animate-none;
+  }
+  /* Wide, invisible: makes the link easy to hover and click. */
+  .prompter-edge__hit {
+    @apply [pointer-events:stroke] fill-none stroke-transparent stroke-[18];
+  }
+  /* Options that meet again, boxed behind their notes (in the viewport
+     portal; z -1 puts it under the links and notes, over the grid). */
+  .prompter-group {
+    @apply border-app-border-mid bg-app-hover/40 pointer-events-none absolute top-0 left-0 -z-10 rounded-2xl border border-dashed transition-[border-color,background-color] duration-(--motion-duration-base);
+  }
+  .prompter-group--active {
+    @apply border-app-accent/50 bg-app-accent-faint/60;
+  }
+  /* The group's name, and its drag handle: the only part that takes the
+     pointer, so box-selecting inside the group still works. */
+  .prompter-group__handle {
+    @apply text-app-dim font-title hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent pointer-events-auto absolute top-1 left-2 flex cursor-grab touch-none items-center gap-1 rounded-md border-0 bg-transparent px-1.5 py-1 text-[10px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase transition-[background-color,color] duration-(--motion-duration-fast) outline-none select-none focus-visible:ring-2 active:cursor-grabbing;
+  }
+  .prompter-group--active .prompter-group__handle {
+    @apply text-app-accent;
+  }
+  .prompter-group__grip {
+    @apply size-3.5 shrink-0;
+  }
+
+  /* Option name on a fork's branch (A, B, …), at the link's middle; the
+     Disconnect button takes its place on hover. */
+  .prompter-edge__option {
+    @apply border-app-border-mid bg-app-panel text-app-bright font-title pointer-events-none absolute flex h-5 min-w-5 items-center justify-center rounded-full border px-1 text-[10px] font-bold transition-[opacity,scale] duration-(--motion-duration-fast);
+  }
+  .prompter-edge__option--active {
+    @apply border-app-accent text-app-accent;
+  }
+  .prompter-edge__option--picked {
+    @apply bg-app-accent text-app-on-solid;
+  }
+  .prompter-edge__option--dimmed {
+    @apply opacity-40;
+  }
+  .prompter-edge__option--hidden {
+    @apply scale-75 opacity-0;
+  }
+  .prompter-edge__remove {
+    @apply border-app-border bg-app-panel text-app-dim hover:text-app-error hover:border-app-error/50 focus-visible:ring-app-accent pointer-events-none absolute flex size-7 scale-75 cursor-pointer items-center justify-center rounded-full border opacity-0 transition-[opacity,scale,color,border-color] duration-(--motion-duration-fast) outline-none focus-visible:pointer-events-auto focus-visible:scale-100 focus-visible:opacity-100 focus-visible:ring-2;
+  }
+  .prompter-edge__remove--shown {
+    @apply pointer-events-auto scale-100 opacity-100;
+  }
+  .prompter-edge__icon {
+    @apply size-3.5;
+  }
+
+  /* ── board toolbar ─────────────────────────────────────────────── */
+  /* Floating bar, bottom centre of the board: New note | zoom | fit. */
+  .prompter-toolbar {
+    @apply border-app-border bg-app-panel/95 flex items-center gap-0.5 rounded-xl border p-1 shadow-lg shadow-black/20 backdrop-blur-sm;
+  }
+  /* New note / New variables note: a soft accent tint, not a solid fill. */
+  .prompter-toolbar__add {
+    @apply bg-app-accent-faint text-app-accent hover:bg-app-accent/20 focus-visible:ring-app-accent focus-visible:ring-offset-app-panel flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 p-0 transition-[background-color,scale] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 focus-visible:ring-offset-1 active:scale-90 pointer-coarse:size-9;
+  }
+  .prompter-toolbar__button {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 transition-[background-color,color,scale] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 active:scale-90 disabled:pointer-events-none disabled:opacity-35 pointer-coarse:size-9;
+  }
+  /* The tool in use (Select / Hand). */
+  .prompter-toolbar__button--on {
+    @apply bg-app-selected text-app-bright hover:bg-app-selected;
+  }
+  /* Zoom level; click resets to 100%. */
+  .prompter-toolbar__level {
+    @apply text-app-text hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent h-7 min-w-11 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent px-1 font-mono text-[11px] tabular-nums transition-colors outline-none focus-visible:ring-2 pointer-coarse:h-9;
+  }
+  .prompter-toolbar__slot {
+    @apply inline-flex shrink-0;
+  }
+  .prompter-toolbar__divider {
+    @apply bg-app-border mx-1 h-4 w-px shrink-0;
+  }
+  .prompter-toolbar__icon {
+    @apply size-4 shrink-0;
+  }
+  .prompter-toolbar__kbd {
+    @apply ml-1.5;
+  }
+
+  /* ── preview ─────────────────────────────────────────────────────── */
+  .prompter-preview {
+    @apply border-app-border bg-app-bg flex h-full min-h-0 flex-col;
+  }
+  .prompter-preview__head {
+    @apply border-app-border flex h-10 shrink-0 items-center gap-2 border-b px-3;
+  }
+  .prompter-preview__title {
+    @apply font-title text-app-dim m-0 shrink-0 text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .prompter-preview__chains {
+    @apply flex min-w-0 flex-1 items-center gap-1 overflow-x-auto;
+  }
+  .prompter-preview__chain {
+    @apply border-app-border text-app-dim hover:text-app-bright focus-visible:ring-app-accent font-title h-6 shrink-0 cursor-pointer rounded-full border bg-transparent px-2.5 text-[10px] font-semibold tracking-[0.06em] whitespace-nowrap uppercase transition-colors outline-none focus-visible:ring-2;
+  }
+  .prompter-preview__chain--active {
+    @apply border-app-accent bg-app-accent text-app-on-solid hover:text-app-on-solid;
+  }
+  /* List / Paragraph switch, a small segmented pair before Copy. */
+  .prompter-preview__layout {
+    @apply border-app-border ml-auto flex shrink-0 items-center gap-0.5 rounded-lg border p-0.5;
+  }
+  .prompter-preview__layout-button {
+    @apply text-app-dim hover:text-app-bright focus-visible:ring-app-accent flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 transition-[background-color,color] duration-(--motion-duration-fast) outline-none focus-visible:ring-2;
+  }
+  .prompter-preview__layout-button--on {
+    @apply bg-app-selected text-app-bright;
+  }
+  .prompter-preview__layout-icon {
+    @apply size-3.5;
+  }
+  .prompter-preview__copy {
+    @apply shrink-0;
+  }
+  .prompter-preview__body {
+    @apply relative flex min-h-0 flex-1 flex-col overflow-hidden [contain:strict];
+  }
+  .prompter-preview__editor {
+    @apply min-h-0 flex-1 overflow-y-auto;
+  }
+  /* Above the editor while there is no chain (or it has no text yet). */
+  .prompter-preview__notice {
+    @apply font-description border-app-border bg-app-accent-faint text-app-text m-0 shrink-0 border-b px-4 py-2 text-[12px] leading-relaxed;
+  }
+  .prompter-preview__foot {
+    @apply border-app-border text-app-dim flex h-7 shrink-0 items-center border-t px-3 font-mono text-[11px];
+  }
+}

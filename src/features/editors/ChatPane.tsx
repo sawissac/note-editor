@@ -10,13 +10,13 @@ import {
   IconKey,
   IconLanguage,
   IconMarkdown,
-  IconLoader2,
-  IconMicrophone,
   IconPlayerStopFilled,
+  IconPrompt,
   IconArrowBackUp,
   IconFold,
   IconPencil,
   IconRefresh,
+  IconScript,
   IconSparkles,
   IconTrash,
   IconX,
@@ -31,10 +31,12 @@ import {
   type ChatAttachment,
   type ChatDoc,
   type ChatMessage,
+  type ChatMessagePrompt,
   type ChatProvider,
   emptyChat,
   newMessageId,
   parseChat,
+  promptedText,
   providerInfo,
   serializeChat,
   unfoldedMessages,
@@ -56,6 +58,11 @@ import { cn } from "@/lib/cn";
 import * as ui from "@/lib/ui-styles";
 import { extensionOf, kindOf } from "@/lib/file-types";
 import { kindDef } from "@/lib/kind-registry";
+import {
+  isPrompterFile,
+  type PromptSources,
+  resolvePromptOrAll,
+} from "@/lib/prompt-import";
 import { storage } from "@/lib/storage";
 import { useCoarsePointer } from "@/lib/use-media-query";
 import {
@@ -73,6 +80,7 @@ import {
   type ChatComposerHandle,
   type MentionFile,
 } from "@/features/editors/ChatComposer";
+import { ChatContext } from "@/features/editors/ChatContext";
 import { ChatMarkdown } from "@/features/editors/ChatMarkdown";
 import { ChatSetup } from "@/features/editors/ChatPickers";
 import { useAgentFiles } from "@/features/editors/use-agent-files";
@@ -84,6 +92,11 @@ import {
   type PaneProps,
   useSaveHandler,
 } from "@/features/editors/pane-context";
+import { MicButton } from "@/features/editors/MicButton";
+import {
+  readPromptSources,
+  usePromptSources,
+} from "@/features/editors/use-prompt-sources";
 import { useDebouncedSave } from "@/features/editors/use-file-content";
 import {
   REWRITE_RETRIES,
@@ -149,29 +162,72 @@ function useMentionFiles(): MentionFile[] {
   );
 }
 
+/** By file id, the one prompt of a `.prompter` file to send. */
+type PromptParts = Readonly<Record<string, string | undefined>>;
+
 /**
- * The files a message references: every `@path` of a known text file, read
- * now. Markdown escapes (`my\_file.md`) are undone first.
+ * The files a message references: every `@path` of a known text file.
+ * Markdown escapes (`my\_file.md`) are undone first.
  */
-async function resolveAttachments(
-  text: string,
-  files: MentionFile[],
-): Promise<ChatAttachment[]> {
+function referencedFiles(text: string, files: MentionFile[]) {
   const plain = unescapeMentionText(text);
-  const referenced = files.filter((f) => referencesFile(plain, f.path));
-  return Promise.all(referenced.map(readTextAttachment));
+  return files.filter((f) => referencesFile(plain, f.path));
+}
+
+const capped = (content: string) =>
+  content.length > MAX_ATTACHMENT_CHARS
+    ? `${content.slice(0, MAX_ATTACHMENT_CHARS)}\n…(truncated)`
+    : content;
+
+/**
+ * Reads `files` now, for a message being sent. A `.prompter` file gives the
+ * prompt it makes (or the one picked in `parts`), prompts it imports
+ * included; one without any text yet is left out, and one that can't be
+ * read goes as a plain file.
+ */
+async function readAttachments(
+  files: readonly MentionFile[],
+  workspace: readonly MentionFile[],
+  parts: PromptParts,
+): Promise<ChatAttachment[]> {
+  const sources: PromptSources = files.some((f) => isPrompterFile(f.path))
+    ? await readPromptSources(workspace)
+    : new Map();
+  const read = await Promise.all(
+    files.map(async (file): Promise<ChatAttachment | null> => {
+      if (isPrompterFile(file.path)) {
+        const part = parts[file.id];
+        const { text, problem, label } = resolvePromptOrAll(
+          {
+            fileId: file.id,
+            path: file.path,
+            ...(part !== undefined && { part }),
+          },
+          sources,
+        );
+        if (text) {
+          const one = part !== undefined && label && !label.startsWith("All ");
+          return {
+            path: one ? `${file.path} (${label})` : file.path,
+            fileId: file.id,
+            content: capped(text),
+            prompt: true,
+          };
+        }
+        if (problem === "empty") return null;
+      }
+      return readTextAttachment(file);
+    }),
+  );
+  return read.filter((attachment) => attachment !== null);
 }
 
 async function readTextAttachment(file: MentionFile): Promise<ChatAttachment> {
   const value = await storage.getContent(file.id).catch(() => null);
-  const content = typeof value === "string" ? value : "";
   return {
     path: file.path,
     fileId: file.id,
-    content:
-      content.length > MAX_ATTACHMENT_CHARS
-        ? `${content.slice(0, MAX_ATTACHMENT_CHARS)}\n…(truncated)`
-        : content,
+    content: capped(typeof value === "string" ? value : ""),
   };
 }
 
@@ -271,10 +327,6 @@ export default function ChatPane({
     PromptChoice | null | undefined
   >();
   const mentionFiles = useMentionFiles();
-  const draftContextFiles = React.useMemo(
-    () => mentionFiles.filter((file) => draftContextIds.includes(file.id)),
-    [draftContextIds, mentionFiles],
-  );
   const mentionedFiles = React.useMemo(() => {
     const plain = unescapeMentionText(draft);
     const ids = new Set(draftContextIds);
@@ -282,6 +334,23 @@ export default function ChatPane({
       (file) => ids.has(file.id) || referencesFile(plain, file.path),
     );
   }, [draft, draftContextIds, mentionFiles]);
+  // Which prompt of a referenced `.prompter` file to send; missing: all.
+  const [promptParts, setPromptParts] = React.useState<PromptParts>({});
+  const promptSources = usePromptSources();
+  // A prompt file says something by itself: it can go without a message.
+  const hasPromptFile = React.useMemo(
+    () =>
+      promptSources !== null &&
+      mentionedFiles.some(
+        ({ id: fileId, path }) =>
+          isPrompterFile(path) &&
+          resolvePromptOrAll(
+            { fileId, path, part: promptParts[fileId] },
+            promptSources,
+          ).text !== "",
+      ),
+    [mentionedFiles, promptParts, promptSources],
+  );
   // Selections other editors sent here with "Ask AI", waiting to go along.
   const allReferences = useAppSelector((s) => s.ui.chatReferences);
   const references = React.useMemo(
@@ -470,7 +539,7 @@ export default function ChatPane({
     try {
       const suggestion = await suggestChatTitle({
         key: aiKey,
-        question: answered[0].content,
+        question: promptedText(answered[0]),
         answer: answered[1].content,
       });
       if (suggestion) setTitle({ name: suggestion });
@@ -542,20 +611,45 @@ export default function ChatPane({
     ? doc.messages.findIndex((m) => m.id === doc.memory!.through)
     : -1;
   const coarse = useCoarsePointer();
+  /** Files for a message are being read, before it shows in the chat. */
+  const sendingRef = React.useRef(false);
 
-  /** Sends `raw` as the next user message, with any pending references. */
-  const sendText = async (raw: string) => {
+  /**
+   * Sends `raw` as the next user message, with any pending references. A
+   * saved `prompt` goes to the model before `raw` but is shown by name only.
+   * With a prompt file referenced, `raw` may be empty.
+   */
+  const sendText = async (raw: string, prompt?: ChatMessagePrompt) => {
     const text = trimMessage(raw);
-    if (!text || streamingId || !selected || !docRef.current.model.trim())
+    if (
+      (!text && !prompt?.text.trim() && !hasPromptFile) ||
+      sendingRef.current ||
+      streamingId ||
+      !selected ||
+      !docRef.current.model.trim()
+    )
       return;
+    const typedFiles = referencedFiles(text, mentionFiles);
+    const files = mentionFiles.filter(
+      (file) => draftContextIds.includes(file.id) || typedFiles.includes(file),
+    );
+    // Reading the files takes a moment: a second press must not send twice.
+    sendingRef.current = true;
+    let read: ChatAttachment[];
+    try {
+      read = await readAttachments(files, mentionFiles, promptParts);
+    } finally {
+      sendingRef.current = false;
+    }
+    // Emptied since the button was pressed: nothing to send after all.
+    if (!text && !prompt?.text.trim() && !read.some((a) => a.prompt)) return;
     const attachments = [
       ...references.map((r) => ({
         path: r.path,
         ...(r.fileId ? { fileId: r.fileId } : {}),
         content: r.content,
       })),
-      ...(await Promise.all(draftContextFiles.map(readTextAttachment))),
-      ...(await resolveAttachments(text, mentionFiles)),
+      ...read,
     ].filter(
       (attachment, index, all) =>
         !attachment.fileId ||
@@ -567,6 +661,7 @@ export default function ChatPane({
     );
     if (references.length) dispatch(uiActions.chatReferencesCleared(id));
     setDraftContextIds([]);
+    setPromptParts({});
     void run([
       ...docRef.current.messages,
       {
@@ -575,12 +670,14 @@ export default function ChatPane({
         content: text,
         at: Date.now(),
         ...(attachments.length ? { attachments } : {}),
+        ...(prompt?.text.trim() ? { prompt } : {}),
       },
     ]);
   };
 
   const send = () => {
-    if (!draft.trim() || !canSend) return;
+    if ((!draft.trim() && !hasPromptFile) || !canSend || sendingRef.current)
+      return;
     const text = draft;
     setDraft("");
     composerRef.current?.clear();
@@ -628,19 +725,25 @@ export default function ChatPane({
   };
 
   /**
-   * A prompt chip was pressed: sends its text followed by whatever is typed
-   * in the message box (then clears the box), or the prompt alone if empty.
+   * A prompt chip was pressed: the model gets its text followed by whatever
+   * is typed in the message box (then cleared). The chat shows only what
+   * was typed, with the saved prompt by name. A built-in question (no
+   * `name`) is itself the message.
    */
-  const sendPrompt = (promptText: string) => {
+  const sendPrompt = (promptText: string, name?: string) => {
     if (!canSend) return;
-    const typed = draft.trim();
-    if (!typed) {
-      void sendText(promptText);
+    const typed = draft;
+    if (typed.trim()) {
+      setDraft("");
+      composerRef.current?.clear();
+    }
+    if (name === undefined) {
+      void sendText(
+        typed.trim() ? `${promptText.trim()}\n\n${typed}` : promptText,
+      );
       return;
     }
-    setDraft("");
-    composerRef.current?.clear();
-    void sendText(`${promptText.trim()}\n\n${draft}`);
+    void sendText(typed, { name, text: promptText });
   };
 
   /** Removes a prompt from its `.prompt` file. */
@@ -1043,54 +1146,19 @@ export default function ChatPane({
             noKeys && "chat-pane__composer--attached",
           )}
         >
-          {mentionedFiles.length ? (
-            <div
-              className="chat-pane__context"
-              role="group"
-              aria-label="Files included as context"
-              data-testid="chat-pane-context"
-            >
-              <ul className="chat-pane__context-list" aria-live="polite">
-                {mentionedFiles.map((file) => (
-                  <li
-                    key={file.id}
-                    className="chat-pane__context-item"
-                    title={file.path}
-                  >
-                    <IconFileText
-                      aria-hidden
-                      className="chat-pane__context-icon"
-                    />
-                    <span className="chat-pane__context-name">
-                      {file.path.slice(file.path.lastIndexOf("/") + 1)}
-                    </span>
-                    {file.path.includes("/") ? (
-                      <span className="chat-pane__context-path">
-                        {file.path.slice(0, file.path.lastIndexOf("/"))}
-                      </span>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="chat-pane__context-remove"
-                      aria-label={`Remove ${file.path} from context`}
-                      data-testid={`chat-pane-context-${file.id}-remove-button`}
-                      onClick={() => {
-                        composerRef.current?.removeMention(file.path);
-                        setDraftContextIds((ids) =>
-                          ids.filter((id) => id !== file.id),
-                        );
-                      }}
-                    >
-                      <IconX
-                        aria-hidden
-                        className="chat-pane__context-remove-icon"
-                      />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
+          <ChatContext
+            files={mentionedFiles}
+            sources={promptSources}
+            parts={promptParts}
+            onPart={(fileId, part) =>
+              setPromptParts((current) => ({ ...current, [fileId]: part }))
+            }
+            onRemove={(file) => {
+              composerRef.current?.removeMention(file.path);
+              setDraftContextIds((ids) => ids.filter((i) => i !== file.id));
+              setPromptParts(({ [file.id]: _part, ...rest }) => rest);
+            }}
+          />
           <div className="chat-pane__message-box">
             <div inert={voice.status !== null}>
               <ChatComposer
@@ -1102,8 +1170,8 @@ export default function ChatPane({
                   selected
                     ? // Touch: no shortcut to advertise — the Send button sends.
                       coarse
-                      ? "Message · @ to add file context"
-                      : `Message · @ to add file context · ${isMac ? "⌘" : "Ctrl"}+Enter to send`
+                      ? "Message · @ to add a file or prompt"
+                      : `Message · @ to add a file or prompt · ${isMac ? "⌘" : "Ctrl"}+Enter to send`
                     : "Add an API key to start"
                 }
                 mentionFiles={mentionFiles}
@@ -1277,56 +1345,25 @@ export default function ChatPane({
             {/* A toggle: press to dictate, press again to stop and transcribe.
                 Hidden while the voice model downloads (`voice.available`). */}
             {voice.available || voice.status ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className={cn(
-                  "chat-pane__voice",
-                  voice.status && "chat-pane__voice--recording",
-                )}
-                aria-pressed={voice.status !== null}
-                aria-label={
+              <MicButton
+                testId="chat-pane-voice"
+                label="Dictate a message in English"
+                state={
                   voice.status === "recording"
-                    ? "Stop dictating and transcribe"
+                    ? "recording"
                     : voice.status
-                      ? "Cancel dictation"
-                      : voice.needsModel
-                        ? "Download the speech-to-text model (~249 MB) to dictate"
-                        : "Dictate a message in English"
+                      ? "working"
+                      : "idle"
                 }
-                title={
-                  voice.status === "recording"
-                    ? "Stop dictating (Esc to cancel)"
-                    : voice.status
-                      ? "Working on it… click to cancel (Esc)"
-                      : voice.needsModel
-                        ? "Download the speech-to-text model (~249 MB, once) to dictate"
-                        : "Dictate a message in English"
-                }
-                data-testid="chat-pane-voice-button"
+                needsModel={voice.needsModel}
                 disabled={Boolean(streamingId)}
-                onClick={
+                onPress={
                   voice.status && voice.status !== "recording"
                     ? cancelDictation
                     : toggleDictation
                 }
-                onKeyDown={(event) => {
-                  if (event.key !== "Escape" || !voice.status) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  cancelDictation();
-                }}
-              >
-                {voice.status && voice.status !== "recording" ? (
-                  <IconLoader2
-                    aria-hidden
-                    className="pane-icon chat-pane__voice-spinner"
-                  />
-                ) : (
-                  <IconMicrophone aria-hidden className="pane-icon" />
-                )}
-              </Button>
+                onCancel={cancelDictation}
+              />
             ) : null}
             {streamingId ? (
               <Button
@@ -1351,7 +1388,9 @@ export default function ChatPane({
                 data-testid="chat-pane-send-button"
                 // While dictating Send stays on: it stops the recording and
                 // sends the words once they are in.
-                disabled={!canSend || (!voice.status && !draft.trim())}
+                disabled={
+                  !canSend || (!voice.status && !draft.trim() && !hasPromptFile)
+                }
                 onClick={() => {
                   if (!voice.status) {
                     send();
@@ -1369,6 +1408,12 @@ export default function ChatPane({
       </div>
     </>
   );
+}
+
+/** A prompt sent from a `.prompter` file, or a file. */
+function AttachmentIcon({ attachment }: { attachment: ChatAttachment }) {
+  const Icon = attachment.prompt ? IconPrompt : IconFileText;
+  return <Icon aria-hidden className="chat-pane__attachment-icon" />;
 }
 
 function MessageRow({
@@ -1413,11 +1458,15 @@ function MessageRow({
             data-testid={`${testBase}-attachments`}
           >
             {message.attachments.map((a) => (
-              <li key={a.path} className="chat-pane__attachment" title={a.path}>
-                <IconFileText
-                  aria-hidden
-                  className="chat-pane__attachment-icon"
-                />
+              <li
+                key={a.path}
+                className={cn(
+                  "chat-pane__attachment",
+                  a.prompt && "chat-pane__attachment--prompt",
+                )}
+                title={a.path}
+              >
+                <AttachmentIcon attachment={a} />
                 <button
                   type="button"
                   className="chat-pane__attachment-path"
@@ -1430,6 +1479,18 @@ function MessageRow({
             ))}
           </ul>
         ) : null}
+        {message.prompt ? (
+          <p
+            className="chat-pane__prompt"
+            title={message.prompt.text}
+            data-testid={`${testBase}-prompt`}
+          >
+            <IconScript aria-hidden className="chat-pane__prompt-icon" />
+            <span className="chat-pane__prompt-name">
+              {message.prompt.name || "Prompt"}
+            </span>
+          </p>
+        ) : null}
         {message.error ? (
           <p className="chat-pane__plain">
             <IconAlertTriangle aria-hidden className="chat-pane__error-icon" />
@@ -1437,7 +1498,7 @@ function MessageRow({
           </p>
         ) : message.content ? (
           <ChatMarkdown text={message.content} />
-        ) : streaming ? (
+        ) : isUser ? null : streaming ? (
           <Pending since={message.at} />
         ) : (
           <p className="chat-pane__plain">(empty reply)</p>
@@ -1451,12 +1512,12 @@ function MessageRow({
             {sources.map((source, index) => (
               <li
                 key={`${source.fileId ?? ""}:${source.path}`}
-                className="chat-pane__attachment"
+                className={cn(
+                  "chat-pane__attachment",
+                  source.prompt && "chat-pane__attachment--prompt",
+                )}
               >
-                <IconFileText
-                  aria-hidden
-                  className="chat-pane__attachment-icon"
-                />
+                <AttachmentIcon attachment={source} />
                 <button
                   type="button"
                   className="chat-pane__attachment-path"
@@ -1484,10 +1545,12 @@ function MessageRow({
             aria-label="Copy message"
             data-testid={`${testBase}-copy-button`}
             onClick={() =>
-              void navigator.clipboard.writeText(message.content).then(() => {
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1000);
-              })
+              void navigator.clipboard
+                .writeText(message.content || promptedText(message))
+                .then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1000);
+                })
             }
           >
             {copied ? (

@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import type { FileKind } from "@/lib/file-types";
+import { extensionOf, type FileKind } from "@/lib/file-types";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import { MarkdownPane } from "@/features/editors/MarkdownPane";
 import {
@@ -45,6 +45,9 @@ const ColorPane = React.lazy(() => import("@/features/editors/ColorPane"));
 const ThemePane = React.lazy(() => import("@/features/editors/ThemePane"));
 const TimerPane = React.lazy(() => import("@/features/editors/TimerPane"));
 const RandomPane = React.lazy(() => import("@/features/editors/RandomPane"));
+const StringBuilderPane = React.lazy(
+  () => import("@/features/editors/StringBuilderPane"),
+);
 const BookmarkPane = React.lazy(
   () => import("@/features/editors/BookmarkPane"),
 );
@@ -54,6 +57,13 @@ const ChatPane = React.lazy(() => import("@/features/editors/ChatPane"));
 const CanvasPane = React.lazy(() => import("@/features/editors/CanvasPane"));
 const MoodboardPane = React.lazy(
   () => import("@/features/editors/MoodboardPane"),
+);
+// React Flow loads with `.prompter`; MDXEditor once a chain exists.
+const PrompterPane = React.lazy(
+  () => import("@/features/editors/PrompterPane"),
+);
+const ResponsivePane = React.lazy(
+  () => import("@/features/editors/ResponsivePane"),
 );
 // d3 loads with `.chart`; each chart's CSV is read on demand.
 const ChartPane = React.lazy(() => import("@/features/editors/ChartPane"));
@@ -88,7 +98,13 @@ const moded =
  */
 const PANES = {
   markdown: plain(MarkdownPane),
-  text: plain(TextPane),
+  // `.txt` has the string builder; logs and unknown types are only text.
+  text: ({ mode: _mode, ...props }) =>
+    extensionOf(props.name) === "txt" ? (
+      <StringBuilderPane {...props} />
+    ) : (
+      <TextPane {...props} />
+    ),
   pdf: moded(PdfPane),
   chunkpdf: plain(ChunkPane),
   docx: plain(DocxPane),
@@ -132,6 +148,8 @@ const PANES = {
   chat: plain(ChatPane),
   canvas: plain(CanvasPane),
   moodboard: plain(MoodboardPane),
+  prompter: plain(PrompterPane),
+  responsive: plain(ResponsivePane),
   chart: plain(ChartPane),
   appinfo: plain(AppInfoPane),
   appstate: plain(AppStatePane),
@@ -144,7 +162,7 @@ export function renderPane(kind: FileKind, props: PaneRenderProps) {
   return PANES[kind](props);
 }
 
-/** `.txt`, `.log` and names without a known type. */
+/** `.log` and names without a known type. */
 function TextPane({ id, content, autoFocus, registerSave }: PaneProps) {
   const dispatch = useAppDispatch();
   const [text, setText] = React.useState(

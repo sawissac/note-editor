@@ -70,7 +70,7 @@ export const TOKEN_GROUPS = [
 ] as const;
 
 /** The palette behind the built-in theme. */
-const APP_PALETTE = ["#040d12", "#183d3d", "#5c8374", "#93b1a6"];
+const APP_PALETTE = ["#010910", "#92a0b6", "#1f3c2e", "#020101"];
 
 /** A new `.theme` starts from whatever the app is painted with right now. */
 export function defaultThemeDoc(): ThemeDoc {

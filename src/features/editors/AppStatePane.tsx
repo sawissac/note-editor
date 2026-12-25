@@ -63,6 +63,8 @@ const COL_W = 240;
 const MAX_PREVIEW = 36;
 /** Matches the `app-state-pane-flash` animation length. */
 const FLASH_MS = 900;
+/** Grid cell size at zoom 1, in px; scaled with the tree. */
+const GRID = 24;
 
 function typeOf(value: unknown): ValueType {
   if (value === null) return "null";
@@ -227,6 +229,7 @@ export default function AppStatePane({ id, registerSave }: PaneProps) {
     [state, open],
   );
 
+  const stageRef = React.useRef<HTMLDivElement>(null);
   const svgRef = React.useRef<SVGSVGElement>(null);
   const viewRef = React.useRef<SVGGElement>(null);
   const linksRef = React.useRef<SVGGElement>(null);
@@ -258,11 +261,19 @@ export default function AppStatePane({ id, registerSave }: PaneProps) {
   React.useEffect(() => {
     const svg = svgRef.current;
     const view = viewRef.current;
-    if (!svg || !view) return;
+    const stage = stageRef.current;
+    if (!svg || !view || !stage) return;
     const behavior = d3zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.2, 3])
       .on("zoom", (e) => {
+        const { x, y, k } = e.transform;
         view.setAttribute("transform", e.transform.toString());
+        // Grid pans and scales with the tree, so it reads as the same plane.
+        stage.style.setProperty("--app-state-pane-grid-size", `${GRID * k}px`);
+        stage.style.setProperty(
+          "--app-state-pane-grid-offset",
+          `${x}px ${y}px`,
+        );
       });
     const sel = select(svg);
     sel.call(behavior).on("dblclick.zoom", null);
@@ -528,7 +539,7 @@ export default function AppStatePane({ id, registerSave }: PaneProps) {
 
       <div className="app-state-pane" data-testid="app-state-pane">
         <PaneSplit sideSize="20rem">
-          <div className="app-state-pane__stage">
+          <div ref={stageRef} className="app-state-pane__stage">
             <svg
               ref={svgRef}
               className="app-state-pane__graph"

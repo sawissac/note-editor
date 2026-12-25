@@ -1,0 +1,125 @@
+@reference "../index.css";
+
+/* Prompts brought in from other files (`PrompterImport.tsx`) — BEM blocks:
+ *
+ * `prompter-import`: the inside of a prompt file node (its frame is
+ *   `prompter-note`, like every step of a chain), and its picker.
+ * `prompter-imports`: the chips over the prompt naming the imported files. */
+
+@layer components {
+  /* ── inside the node ─────────────────────────────────────────────── */
+  .prompter-import {
+    @apply relative flex min-w-0 flex-col;
+  }
+  .prompter-import__file {
+    @apply border-app-border text-app-bright hover:bg-app-hover hover:border-app-border-mid focus-visible:ring-app-accent mx-2 mt-2 flex h-8 min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md border bg-transparent px-2 text-left text-[12px] transition-[background-color,border-color,color] duration-(--motion-duration-fast) outline-none focus-visible:ring-2 pointer-coarse:h-10;
+  }
+  .prompter-import__file--unset {
+    @apply border-app-border-accent text-app-accent bg-app-accent-faint hover:bg-app-accent/20 h-11 border-dashed;
+  }
+  .prompter-import__file--problem {
+    @apply border-app-warn/60;
+  }
+  .prompter-import__name {
+    @apply flex min-w-0 flex-1 items-center gap-1.5 font-medium;
+  }
+  .prompter-import__title {
+    @apply min-w-0 truncate;
+  }
+  .prompter-import__part {
+    @apply bg-app-accent-faint text-app-accent shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap;
+  }
+  .prompter-import__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .prompter-import__body {
+    @apply overflow-hidden;
+  }
+  .prompter-import__notice {
+    @apply font-description text-app-dim m-0 px-3 pt-2.5 pb-0.5 text-[12px] leading-relaxed;
+  }
+  .prompter-import__notice--problem {
+    @apply bg-app-warn/10 text-app-warn mx-2 mt-2 rounded-md px-2.5 py-2;
+  }
+  .prompter-import__partial {
+    @apply font-description text-app-warn m-0 flex items-start gap-1.5 px-3 pt-2 text-[11px] leading-snug;
+  }
+  /* Lights up once when the text in the file changed. */
+  .prompter-import__flash {
+    @apply bg-app-accent pointer-events-none absolute inset-0 rounded-b-lg;
+  }
+  .prompter-import__foot {
+    @apply border-app-border text-app-dim mt-2 flex h-8 items-center justify-between gap-2 border-t pr-1.5 pl-3 text-[11px];
+  }
+  .prompter-import__status {
+    @apply min-w-0 truncate transition-colors duration-(--motion-duration-base);
+  }
+  .prompter-import__status--linked {
+    @apply text-app-accent font-medium;
+  }
+  .prompter-import__open {
+    @apply text-app-dim hover:bg-app-hover hover:text-app-bright focus-visible:ring-app-accent flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[11px] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 pointer-coarse:h-8;
+  }
+
+  /* ── the picker ──────────────────────────────────────────────────── */
+  .prompter-import__option-text {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+  .prompter-import__option-title {
+    @apply text-app-bright truncate text-[12px] font-medium;
+  }
+  .prompter-import__option-hint {
+    @apply text-app-dim truncate text-[11px];
+  }
+  .prompter-import__option-check {
+    @apply text-app-accent size-3.5 shrink-0;
+  }
+
+  /* ── chips over the prompt ───────────────────────────────────────── */
+  .prompter-imports {
+    @apply border-app-border shrink-0 overflow-hidden border-b;
+  }
+  .prompter-imports__row {
+    @apply relative flex flex-wrap items-center gap-1.5 px-3 py-1.5;
+  }
+  .prompter-imports__label {
+    @apply font-title text-app-dim shrink-0 text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .prompter-imports__chip {
+    @apply bg-app-accent-faint text-app-accent hover:bg-app-accent/20 focus-visible:ring-app-accent flex h-6 max-w-full min-w-0 cursor-pointer items-center gap-1 rounded-full border-0 px-2 text-[11px] font-medium transition-colors duration-(--motion-duration-fast) outline-none focus-visible:ring-2 pointer-coarse:h-8;
+  }
+  .prompter-imports__chip--trouble {
+    @apply bg-app-warn/10 text-app-warn hover:bg-app-warn/20 focus-visible:ring-app-warn;
+  }
+  .prompter-imports__icon {
+    @apply size-3 shrink-0;
+  }
+  .prompter-imports__name {
+    @apply truncate;
+  }
+}
+
+/* The compacto Popover / Command primitives size themselves with Tailwind
+ * utilities, which outrank `@layer components`; these are unlayered so they
+ * win (same as `chat-setup`). */
+.prompter-import__picker {
+  @apply w-80 max-w-[calc(100vw-1rem)] overflow-hidden p-0;
+}
+.prompter-import__command {
+  @apply bg-transparent;
+}
+.prompter-import__list {
+  @apply max-h-[min(20rem,50vh)];
+}
+.prompter-import__none {
+  @apply text-app-dim px-4 py-5 text-center text-[12px] text-balance;
+}
+.prompter-import__group {
+  @apply py-0.5;
+}
+.prompter-import__option {
+  @apply gap-2 px-2 py-1.5;
+}
+.prompter-import__option--inside {
+  @apply pl-8;
+}

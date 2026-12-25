@@ -132,6 +132,8 @@ const KIND_PROMPTS = {
   chat: () => import("./chat/system.md?raw"),
   canvas: () => import("./canvas/system.md?raw"),
   moodboard: () => import("./moodboard/system.md?raw"),
+  prompter: () => import("./prompter/system.md?raw"),
+  responsive: () => import("./responsive/system.md?raw"),
   chart: () => import("./chart/system.md?raw"),
   image: () => import("./image/system.md?raw"),
   audio: () => import("./audio/system.md?raw"),
@@ -248,6 +250,20 @@ function attachmentName(path: string) {
   );
 }
 
+/** What the system prompt looks at in a file sent along. */
+type SentAttachment = {
+  path: string;
+  content?: string;
+  /** The prompt a `.prompter` file makes, not the file's own text. */
+  prompt?: boolean;
+};
+type SentMessage = {
+  role: string;
+  content: string;
+  prompt?: { text: string };
+  attachments?: readonly SentAttachment[];
+};
+
 /** A user message that asks for a diagram. */
 const DIAGRAM_ASK =
   /\b(diagrams?|mermaid|flow ?charts?|charts?|visuali[sz]e|draw|sketch|map out|mind ?maps?|timelines?|gantt|erd|sequence|uml)\b/i;
@@ -265,15 +281,27 @@ function lastMermaidBlock(text: string) {
  * so ordinary chats pay nothing for diagram rules.
  */
 function chatMermaidTypes(
-  attachments: readonly { path: string; content?: string }[],
-  history: readonly { role: string; content: string }[],
+  attachments: readonly SentAttachment[],
+  history: readonly SentMessage[],
 ): (MermaidType | undefined)[] | null {
   const types: (MermaidType | undefined)[] = [];
   let relevant = false;
   const latest = [...history].reverse().find((m) => m.role === "user");
-  if (latest && DIAGRAM_ASK.test(latest.content)) {
+  // The ask is the prompts it was sent with plus what was typed.
+  const ask = latest
+    ? [
+        ...(latest.attachments ?? [])
+          .filter((a) => a.prompt)
+          .map((a) => a.content),
+        latest.prompt?.text,
+        latest.content,
+      ]
+        .filter(Boolean)
+        .join("\n\n")
+    : "";
+  if (ask && DIAGRAM_ASK.test(ask)) {
     relevant = true;
-    types.push(guessMermaidType(latest.content));
+    types.push(guessMermaidType(ask));
   }
   for (const a of attachments) {
     if (kindOf(attachmentName(a.path)) !== "mermaid") continue;
@@ -295,7 +323,8 @@ function chatMermaidTypes(
  * The system prompt of a `.chat` conversation:
  * 1. `chat-pane/system.md` — what Bento is, its file types, the ground rules;
  * 2. the format rules of each file type attached anywhere in the
- *    conversation (`attachments`), once per type;
+ *    conversation (`attachments`), once per type; the prompts of
+ *    `.prompter` files don't count, they are not sent as files;
  * 3. Mermaid syntax, only when the conversation is about a diagram (see
  *    {@link chatMermaidTypes});
  * 4. the chat's agent rules from an `agent.md` file, when one is picked:
@@ -304,11 +333,13 @@ function chatMermaidTypes(
  */
 export async function chatSystemPrompt(
   agent?: { path: string; text: string },
-  attachments: readonly { path: string; content?: string }[] = [],
-  history: readonly { role: string; content: string }[] = [],
+  attachments: readonly SentAttachment[] = [],
+  history: readonly SentMessage[] = [],
 ): Promise<string> {
   const types = new Map<string, PromptLoader>();
-  for (const { path } of attachments) {
+  for (const { path, prompt } of attachments) {
+    // Its text is a prompt by now: the board's JSON rules don't apply.
+    if (prompt) continue;
     const { id, load } = promptFor(attachmentName(path));
     types.set(id, load);
   }

@@ -66,6 +66,16 @@
   .ask-ai-panel__question {
     @apply bg-app-accent-faint font-description text-app-bright m-0 self-end rounded-xl rounded-br-sm px-2.5 py-1 text-[12px] leading-[1.45] whitespace-pre-wrap;
   }
+  /* The saved prompt a question was sent with: its name, not its text. */
+  .ask-ai-panel__prompt {
+    @apply text-app-dim flex w-fit max-w-full items-center gap-1 text-[10px];
+  }
+  .ask-ai-panel__prompt-icon {
+    @apply size-3 shrink-0;
+  }
+  .ask-ai-panel__prompt-name {
+    @apply truncate;
+  }
   .ask-ai-panel__error {
     @apply border-app-error bg-app-error/5 text-app-error m-0 rounded-r border-l-2 px-2 py-1 font-mono text-[11px] leading-snug;
   }

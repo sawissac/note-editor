@@ -157,6 +157,8 @@ const SHAPES: Record<Exclude<FileKind, "markdown">, Shape> = {
   chat: ChatShape,
   canvas: CanvasShape,
   moodboard: MoodboardShape,
+  prompter: CanvasShape,
+  responsive: CanvasShape,
   chart: MoodboardShape,
   appinfo: AppInfoShape,
   appstate: AppStateShape,

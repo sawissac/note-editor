@@ -154,7 +154,8 @@ export function PromptList({
  * @param props.defaults - Built-in questions for a workspace without prompts.
  * @param props.disabled - Sending is unavailable (no key, a reply running);
  *   editing stays available.
- * @param props.onSend - A chip was pressed: send this text.
+ * @param props.onSend - A chip was pressed: send this text. `name` is set
+ *   for a saved prompt, absent for a built-in question.
  * @param props.onEdit - The pencil of a prompt was pressed.
  * @param props.onNew - "+" was pressed.
  * @param props.testIdPrefix - Prefix for the chips' test ids.
@@ -175,7 +176,7 @@ export function PromptChips({
   prompts: PromptChoice[] | null;
   defaults?: readonly string[];
   disabled?: boolean;
-  onSend: (text: string) => void;
+  onSend: (text: string, name?: string) => void;
   onEdit: (prompt: PromptChoice) => void;
   onNew: () => void;
   testIdPrefix: string;
@@ -206,7 +207,7 @@ export function PromptChips({
             title={p.text}
             disabled={disabled || !p.text.trim()}
             data-testid={`${testIdPrefix}-prompt-${p.fileId}-${p.name}-button`}
-            onClick={() => onSend(p.text)}
+            onClick={() => onSend(p.text, p.name)}
           >
             <IconScript aria-hidden className="prompt-chips__icon" />
             <span className="prompt-chips__text">{p.name}</span>
@@ -433,7 +434,7 @@ export function PromptEditor({
         <div className="prompt-editor__ai">
           <DictateButton
             voice={voice}
-            testId={`${testIdPrefix}-prompt-voice-button`}
+            testId={`${testIdPrefix}-prompt-voice`}
             label="Dictate the prompt in English"
             disabled={writing}
           />

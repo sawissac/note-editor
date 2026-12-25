@@ -1,7 +1,7 @@
 /* compacto-ui — design tokens.
  *
  * Plain custom properties, no Tailwind at-rules, so this file is importable by
- * anything. The app has a single light theme: these :root values mirror
+ * anything. The built-in theme is dark slate: these :root values mirror
  * APP_THEME in "@/lib/color-themes", which applyAppTheme() also writes at
  * boot, so the first painted frame already matches. */
 
@@ -31,45 +31,45 @@
      on an ancestor to tune one panel, here to tune all of them. */
   --app-texture-alpha: 0.05;
 
-  /* Native scrollbars / form controls follow the light palette. */
-  color-scheme: light;
+  /* Native scrollbars / form controls follow the dark palette. */
+  color-scheme: dark;
 
-  /* --- Surfaces (pale sage tints of #93B1A6) --- */
-  --app-bg: #eef3f1;
-  --app-panel: #ffffff;
-  --app-sidebar: #e3ebe8;
+  /* --- Surfaces (deep blue-greys) --- */
+  --app-bg: #12161c;
+  --app-panel: #1b2028;
+  --app-sidebar: #0c0f12;
   /* The shell floor the rounded panels float on: the theme's own sidebar
      colour, no tint, so every theme (light or dark) keeps its palette. */
   --app-canvas: var(--app-sidebar);
-  --app-hover: rgba(24, 61, 61, 0.06);
-  --app-selected: rgba(92, 131, 116, 0.18);
+  --app-hover: rgba(146, 160, 182, 0.1);
+  --app-selected: rgba(57, 111, 85, 0.28);
 
   /* --- Lines --- */
-  --app-border: rgba(24, 61, 61, 0.12);
-  --app-border-mid: rgba(24, 61, 61, 0.22);
-  --app-border-accent: rgba(92, 131, 116, 0.55);
+  --app-border: rgba(244, 245, 246, 0.12);
+  --app-border-mid: rgba(244, 245, 246, 0.22);
+  --app-border-accent: rgba(57, 111, 85, 0.55);
 
-  /* --- Accent (deep teal #183D3D, muted green #5C8374) --- */
-  --app-accent: #183d3d;
-  --app-accent-dim: #5c8374;
-  --app-accent-faint: rgba(92, 131, 116, 0.12);
+  /* --- Accent (slate blue #92A0B6, forest green #396F55) --- */
+  --app-accent: #92a0b6;
+  --app-accent-dim: #396f55;
+  --app-accent-faint: rgba(57, 111, 85, 0.18);
 
   /* --- Type --- */
-  --app-text: #2a3f3c;
-  --app-bright: #040d12;
-  --app-dim: #52675f;
+  --app-text: #d1d5db;
+  --app-bright: #f4f5f6;
+  --app-dim: #929baa;
 
   /* --- Code surfaces --- */
-  --app-editor: #ffffff;
-  --app-gutter: #eef3f1;
+  --app-editor: #1b2028;
+  --app-gutter: #12161c;
 
   /* --- Status --- */
-  --app-success: #2f7d5b;
+  --app-success: #379069;
   --app-warn: #b7791f;
-  --app-error: #c0392b;
+  --app-error: #d55648;
 
-  /* Foreground for solid accent blocks. */
-  --app-on-solid: #ffffff;
+  /* Foreground for solid accent blocks (dark theme: the page colour). */
+  --app-on-solid: #12161c;
 }
 
 /* Accessibility — honour reduced-motion: drop transforms/slides, keep only

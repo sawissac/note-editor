@@ -22,6 +22,12 @@ export type ChatAttachment = {
   /** Stable workspace id, so a source link survives a rename or move. */
   fileId?: string;
   content: string;
+  /**
+   * `content` is the prompt a `.prompter` file makes: the model is to carry
+   * it out, not read it as a file. `path` names the chain when only one was
+   * sent, e.g. `ideas.prompter (Chain 2)`.
+   */
+  prompt?: true;
 };
 
 export type ChatMessage = {
@@ -30,12 +36,21 @@ export type ChatMessage = {
   content: string;
   /** Files referenced with `@path` (user messages only). */
   attachments?: ChatAttachment[];
+  /**
+   * A saved prompt pressed to send this message (user messages only). The
+   * model gets its text before `content`; the chat shows only its name, so
+   * `content` stays what the user typed (empty when nothing was).
+   */
+  prompt?: ChatMessagePrompt;
   at: number;
   /** Model that wrote an assistant reply. */
   model?: string;
   /** The request failed; `content` holds the error text. */
   error?: boolean;
 };
+
+/** The `.prompt` entry a user message was sent with, snapshotted. */
+export type ChatMessagePrompt = { name: string; text: string };
 
 export type ChatKeyRef = {
   /** Workspace id of the `.gemini` / `.openrouter` file. */
@@ -167,6 +182,7 @@ export function parseChat(text: string): ChatDoc {
       ...(typeof m.model === "string" ? { model: m.model } : {}),
       ...(m.error === true ? { error: true } : {}),
       ...attachmentsOf(m.attachments),
+      ...promptOf(m.prompt),
     });
   }
   return {
@@ -252,6 +268,15 @@ export function unfoldedMessages(doc: Pick<ChatDoc, "messages" | "memory">) {
   return at === -1 ? doc.messages : doc.messages.slice(at + 1);
 }
 
+function promptOf(value: unknown): { prompt?: ChatMessagePrompt } {
+  if (!value || typeof value !== "object") return {};
+  const p = value as Record<string, unknown>;
+  if (typeof p.text !== "string" || !p.text.trim()) return {};
+  return {
+    prompt: { name: typeof p.name === "string" ? p.name : "", text: p.text },
+  };
+}
+
 function attachmentsOf(value: unknown): { attachments?: ChatAttachment[] } {
   if (!Array.isArray(value)) return {};
   const list = value.flatMap((a) =>
@@ -266,6 +291,9 @@ function attachmentsOf(value: unknown): { attachments?: ChatAttachment[] } {
               ? { fileId: (a as ChatAttachment).fileId }
               : {}),
             content: (a as ChatAttachment).content,
+            ...((a as ChatAttachment).prompt === true
+              ? { prompt: true as const }
+              : {}),
           },
         ]
       : [],
@@ -273,16 +301,46 @@ function attachmentsOf(value: unknown): { attachments?: ChatAttachment[] } {
   return list.length ? { attachments: list } : {};
 }
 
+/** The parts of `text` that say something, a blank line apart. */
+const joinParts = (parts: readonly (string | undefined)[]) =>
+  parts.filter((part) => part?.trim()).join("\n\n");
+
+/** The prompts of `.prompter` files sent with a message. */
+const promptFilesOf = (message: Pick<ChatMessage, "attachments">) =>
+  (message.attachments ?? []).filter((a) => a.prompt && a.content.trim());
+
+/**
+ * A message's request without its files: the prompts it was sent with (from
+ * `.prompter` files, then a saved one), then what the user typed.
+ */
+export function promptedText(
+  message: Pick<ChatMessage, "content" | "prompt" | "attachments">,
+) {
+  return joinParts([
+    ...promptFilesOf(message).map((a) => a.content.trim()),
+    message.prompt?.text.trim(),
+    message.content,
+  ]);
+}
+
 /**
  * What the model receives for a message: each referenced file in a
- * `<file path="…">` block, then the message itself.
+ * `<file path="…">` block, each prompt of a `.prompter` file in a
+ * `<prompt path="…">` block, then the saved prompt it was sent with, then
+ * the message itself.
  */
 export function messageText(message: ChatMessage) {
-  if (!message.attachments?.length) return message.content;
-  const files = message.attachments
-    .map((a) => `<file path="${a.path}">\n${a.content}\n</file>`)
-    .join("\n\n");
-  return `Referenced files:\n\n${files}\n\n${message.content}`;
+  const files = (message.attachments ?? [])
+    .filter((a) => !a.prompt)
+    .map((a) => `<file path="${a.path}">\n${a.content}\n</file>`);
+  return joinParts([
+    files.length ? `Referenced files:\n\n${files.join("\n\n")}` : "",
+    ...promptFilesOf(message).map(
+      (a) => `<prompt path="${a.path}">\n${a.content.trim()}\n</prompt>`,
+    ),
+    message.prompt?.text.trim(),
+    message.content,
+  ]);
 }
 
 /** How {@link chatToMarkdown} names and links things. */
@@ -393,12 +451,19 @@ export function chatToMarkdown(doc: ChatDoc, options: ChatMarkdownOptions) {
       day = messageDay;
     }
     parts.push(byline.join(" · "));
-    if (message.attachments?.length) {
-      const files = message.attachments.map((a) => {
-        const href = options.attachmentHref?.(a);
-        return href ? mdLink(a.path, href) : `\`${a.path}\``;
-      });
-      parts.push(`*Files: ${files.join(", ")}*`);
+    const linksTo = (attachments: readonly ChatAttachment[]) =>
+      attachments
+        .map((a) => {
+          const href = options.attachmentHref?.(a);
+          return href ? mdLink(a.path, href) : `\`${a.path}\``;
+        })
+        .join(", ");
+    const files = message.attachments?.filter((a) => !a.prompt) ?? [];
+    if (files.length) parts.push(`*Files: ${linksTo(files)}*`);
+    const promptFiles = message.attachments?.filter((a) => a.prompt) ?? [];
+    if (promptFiles.length) parts.push(`*Prompt: ${linksTo(promptFiles)}*`);
+    if (message.prompt) {
+      parts.push(`*Prompt: ${message.prompt.name || "untitled"}*`);
     }
     const body = message.content.trim();
     if (message.error) {
@@ -409,9 +474,12 @@ export function chatToMarkdown(doc: ChatDoc, options: ChatMarkdownOptions) {
           .join("\n"),
       );
     } else {
-      parts.push(
-        body ? demoteHeadings(normalizeMath(body)) : "*(empty reply)*",
-      );
+      // A message sent with only a prompt or files has no text of its own.
+      if (body || !isUser) {
+        parts.push(
+          body ? demoteHeadings(normalizeMath(body)) : "*(empty reply)*",
+        );
+      }
     }
   });
   if (!doc.messages.length) parts.push("*No messages yet.*");

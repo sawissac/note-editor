@@ -9,6 +9,7 @@ import {
   IconPlayerStopFilled,
   IconReplace,
   IconRowInsertBottom,
+  IconScript,
   IconSparkles,
   IconX,
 } from "@tabler/icons-react";
@@ -20,6 +21,7 @@ import { ShimmerText } from "@/components/craft/shimmer-text";
 import { type AskAiRequest, answerBody } from "@/lib/ask-ai";
 import {
   type ChatMessage,
+  type ChatMessagePrompt,
   type ChatProvider,
   newMessageId,
   providerInfo,
@@ -248,7 +250,9 @@ function placement(
  *
  * The system prompt is the shared rules plus the file type's own, from
  * `src/system-prompts` (code only, never shown in the app); the typed
- * question or picked `.prompt` text is the user message.
+ * question is the user message. A picked `.prompt` goes to the model before
+ * whatever is typed, but its bubble shows only the typed words and the
+ * prompt's name.
  *
  * Uses the provider, key and model picked in the footer (an
  * {@link AiPicker}, shared by every editor and remembered), else the first
@@ -379,9 +383,11 @@ export default function AskAiPanel({
   const last = thread.at(-1);
   const answer = last?.role === "assistant" && !last.error ? last.content : "";
 
-  const ask = async (text: string) => {
+  /** Asks `text`; a saved `prompt` is sent before it but shown by name. */
+  const ask = async (text: string, prompt?: ChatMessagePrompt) => {
     const q = text.trim();
-    if (!q || busy || !aiKey) return;
+    const withPrompt = prompt?.text.trim() ? prompt : undefined;
+    if ((!q && !withPrompt) || busy || !aiKey) return;
     setPicking(false);
     setQuestion("");
     setCopied(false);
@@ -393,6 +399,7 @@ export default function AskAiPanel({
       role: "user",
       content: q,
       at: Date.now(),
+      ...(withPrompt ? { prompt: withPrompt } : {}),
       ...(thread.length
         ? {}
         : {
@@ -556,6 +563,21 @@ export default function AskAiPanel({
                     style={{ transformOrigin: "100% 100%" }}
                     {...POP_IN}
                   >
+                    {msg.prompt ? (
+                      <span
+                        className="ask-ai-panel__prompt"
+                        title={msg.prompt.text}
+                        data-testid={`ask-ai-panel-question-${msg.id}-prompt`}
+                      >
+                        <IconScript
+                          aria-hidden
+                          className="ask-ai-panel__prompt-icon"
+                        />
+                        <span className="ask-ai-panel__prompt-name">
+                          {msg.prompt.name || "Prompt"}
+                        </span>
+                      </span>
+                    ) : null}
                     {msg.content}
                   </m.p>
                 ) : msg.error ? (
@@ -599,7 +621,11 @@ export default function AskAiPanel({
                 defaults={QUICK_ASKS}
                 disabled={!aiKey}
                 testIdPrefix="ask-ai-panel"
-                onSend={(text) => void ask(text)}
+                onSend={(text, name) =>
+                  void (name === undefined
+                    ? ask(text)
+                    : ask(question, { name, text }))
+                }
                 onEdit={setEditing}
                 onNew={() => setEditing(null)}
               />
@@ -718,7 +744,7 @@ export default function AskAiPanel({
             </div>
             <DictateButton
               voice={voice}
-              testId="ask-ai-panel-voice-button"
+              testId="ask-ai-panel-voice"
               label="Dictate a question in English"
               disabled={busy}
             />
