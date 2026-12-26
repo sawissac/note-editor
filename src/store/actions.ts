@@ -27,6 +27,7 @@ import {
   type AppThunk,
   type PersistedWorkspace,
   suspendPersist,
+  CLOUD_BASES_KEY,
   META_KEY,
   TRASH_KEY,
   WORKSPACE_KEY,
@@ -1216,6 +1217,9 @@ export function importWorkspace(
         await storage.setMeta(META_KEY, source.meta ?? initialMetaState);
         // The trash and the version history belong to the old tree.
         await storage.setMeta(TRASH_KEY, []);
+        // So does what was last agreed with the cloud: compared with it, the
+        // new tree would look as if every old file had been deleted here.
+        await storage.setMeta(CLOUD_BASES_KEY, {});
         await clearHistory();
         // The tree is swapped: what's left over belongs to no file now.
         for (const id of await storage.contentKeys()) {

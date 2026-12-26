@@ -177,6 +177,7 @@ export const IMPORT_ACCEPT: Record<string, string[]> = {
   "text/x-diff": [".diff", ".patch"],
   "application/vnd.note-editor.link+json": [".link"],
   "application/vnd.note-editor.logger+json": [".logger"],
+  "application/vnd.note-editor.storage+json": [".storage"],
   "text/x-dotenv": [".env"],
   "application/vnd.note-editor.api-keys+json": [".gemini", ".openrouter"],
   "application/pdf": [".pdf"],

@@ -5,6 +5,7 @@ import { BLANK_LINK } from "@/lib/link-doc";
 import { BLANK_CHART } from "@/lib/chart-doc";
 import { blankChunkDoc } from "@/lib/chunk-doc";
 import { BLANK_LOGGER } from "@/lib/logger-doc";
+import { BLANK_STORAGE } from "@/lib/storage-doc";
 import { MATH_STARTER } from "@/lib/math-starter";
 import { serializeMoodboard, starterMoodboard } from "@/lib/moodboard-doc";
 import { serializePrompter, starterPrompter } from "@/lib/prompter-doc";
@@ -119,6 +120,8 @@ export async function blankContent(
       return BLANK_LINK;
     case "logger":
       return BLANK_LOGGER;
+    case "storage":
+      return BLANK_STORAGE;
     case "qr":
       return serializeQr(defaultQrDoc());
     case "color":

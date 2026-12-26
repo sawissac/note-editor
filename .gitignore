@@ -25,3 +25,8 @@ dist-ssr
 
 # cloudflare
 .wrangler
+
+# local secrets
+.env
+.env.*
+.dev.vars*

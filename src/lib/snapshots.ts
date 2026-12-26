@@ -20,8 +20,8 @@ const store = localforage.createInstance({
 type StoredSnapshot = { blob: Blob; at: number };
 export type Snapshot = { url: string; at: number };
 
-/** Kinds that hold secrets: never pictured, so Home can't leak them. */
-const PRIVATE_KINDS = new Set(["env", "apikeys"]);
+/** Kinds that hold secrets or account links: never pictured, so Home can't leak them. */
+const PRIVATE_KINDS = new Set(["env", "apikeys", "storage"]);
 
 /** Whether a file of this name may be pictured. */
 export function canSnapshot(name: string) {

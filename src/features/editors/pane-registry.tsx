@@ -39,6 +39,7 @@ const MathPane = React.lazy(() => import("@/features/editors/MathPane"));
 const DiffPane = React.lazy(() => import("@/features/editors/DiffPane"));
 const LinkPane = React.lazy(() => import("@/features/editors/LinkPane"));
 const LoggerPane = React.lazy(() => import("@/features/editors/LoggerPane"));
+const StoragePane = React.lazy(() => import("@/features/editors/StoragePane"));
 const TspPane = React.lazy(() => import("@/features/editors/TspPane"));
 const QrPane = React.lazy(() => import("@/features/editors/QrPane"));
 const ColorPane = React.lazy(() => import("@/features/editors/ColorPane"));
@@ -138,6 +139,7 @@ const PANES = {
   diff: plain(DiffPane),
   link: plain(LinkPane),
   logger: plain(LoggerPane),
+  storage: plain(StoragePane),
   qr: plain(QrPane),
   color: plain(ColorPane),
   theme: plain(ThemePane),

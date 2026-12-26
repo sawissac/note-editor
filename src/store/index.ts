@@ -47,6 +47,13 @@ export const SETTINGS_KEY = "settings";
 export const TRASH_KEY = "trash";
 /** Meta key of tags, saved searches and smart folders (meta slice). */
 export const META_KEY = "workspace-meta";
+/**
+ * Meta key of what this device and the cloud last agreed on, per cloud tree
+ * (`.storage` files, `cloud-actions.ts`).
+ */
+export const CLOUD_BASES_KEY = "cloud-bases";
+/** Meta key of when each cloud tree was last synced from this device. */
+export const CLOUD_RUNS_KEY = "cloud-runs";
 
 type PersistedSettings = Pick<SettingsState, "disabledKinds">;
 

@@ -880,6 +880,58 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 - `logger-pane-watch-option-<fileId>` — LoggerPane / picker option
 - `logger-pane-<files|tabs|edits|workspace>-switch` — LoggerPane / "What to log" category switch
 - `logger-pane-open-log-button` — LoggerPane file bar / "Open x.log"
+## StoragePane (.storage)
+- `storage-pane` — StoragePane / root
+- `storage-pane-status-message` — StoragePane / file bar status ("Not connected" / "Signed out" / "Signed in as x")
+- `storage-pane-error-message` — StoragePane / sign-in, upload, download, sync or delete failed
+- `storage-pane-setup-form` — SetupView / the three setup steps
+- `storage-pane-copy-sql-button` — SetupView / "Copy script"
+- `storage-pane-sql-editor-link` — SetupView / "SQL editor" (Supabase)
+- `storage-pane-providers-link` — SetupView / "Sign-in providers" (Supabase)
+- `storage-pane-project-link` — SetupView / "Connect window" (Supabase)
+- `storage-pane-env-input` — SetupView / paste box for the project's .env text
+- `storage-pane-env-message` — SetupView / what the pasted text filled in
+- `storage-pane-entry-mode-button` — SetupView / "Type the URL and key instead" or "Paste .env text instead"
+- `storage-pane-new-project-link` — SetupView / "Create a free one" (Supabase)
+- `storage-pane-step-<1|2|3>-marker` — SetupStep / number, tick or warning
+- `storage-pane-step-<1|2|3>-error-message` — SetupStep / what is still missing
+- `storage-pane-url-input` — SetupView / project URL
+- `storage-pane-key-input` — SetupView / publishable key
+- `storage-pane-connect-button` — SetupView / check the project and save it
+- `storage-pane-connect-cancel-button` — SetupView / back to the connected project
+- `storage-pane-sign-in-form` — SignInView / sign-in form
+- `storage-pane-username-input` — SignInView / username
+- `storage-pane-password-input` — SignInView / password
+- `storage-pane-confirm-password-input` — SignInView / password again, when creating an account
+- `storage-pane-sign-in-button` — SignInView / "Sign in"
+- `storage-pane-sign-up-button` — SignInView / "Create account"
+- `storage-pane-switch-mode-button` — SignInView / "Create an account" or "I have an account"
+- `storage-pane-change-project-button` — SignInView / "Change project"
+- `storage-pane-usage-message` — CloudView / space used and project
+- `storage-pane-sign-out-button` — CloudView / "Sign out"
+- `storage-pane-sync-button` — CloudView / "Sync"
+- `storage-pane-upload-button` — CloudView / "Upload"
+- `storage-pane-download-button` — CloudView / "Download"
+- `storage-pane-progress-message` — CloudView / what the running upload, download or sync is doing
+- `storage-pane-result-message` — CloudView / what the last upload, download or sync did
+- `storage-pane-check-button` — CloudView / "Check again"
+- `storage-pane-summary-message` — CloudView / headline: how this device and the cloud compare
+- `storage-pane-last-run-message` — CloudView / when this device last synced, uploaded or downloaded
+- `storage-pane-<here|cloud|both>-list` — ChangeGroup / files to upload, to download, or changed in both places
+- `storage-pane-<here|cloud|both>-more-button` — ChangeGroup / "Show all N"
+- `storage-pane-change-<fileId>-row` — ChangeGroup / one file or folder
+- `storage-pane-secrets-switch` — CloudView / "Include .env and API key files"
+- `storage-pane-dashboard-link` — CloudView / "Open Supabase"
+- `storage-pane-wipe-button` — CloudView / "Delete all…" (everything in the cloud)
+- `storage-pane-wipe-dialog` — WipeDialog / root
+- `storage-pane-wipe-warning-message` — WipeDialog / files that only the cloud has
+- `storage-pane-wipe-input` — WipeDialog / username, typed to confirm
+- `storage-pane-wipe-cancel-button` — WipeDialog / "Cancel"
+- `storage-pane-wipe-confirm-button` — WipeDialog / "Delete all files"
+- `storage-pane-confirm-dialog` — CloudView / files would be deleted from the cloud
+- `storage-pane-confirm-cancel-button` — CloudView / "Keep in the cloud"
+- `storage-pane-confirm-delete-button` — CloudView / "Delete from the cloud"
+
 ## MathPane (.math)
 - `math-pane` — MathPane / root
 - `math-pane-source-input` — MathPane / expression textarea

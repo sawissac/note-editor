@@ -142,6 +142,7 @@ const RESULT_LABEL: Record<FileKind, string> = {
   diff: "Code",
   link: "Table",
   logger: "Not exported",
+  storage: "Not exported",
   chunkpdf: "Not exported",
   qr: "Image",
   color: "Not exported",

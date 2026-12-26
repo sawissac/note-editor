@@ -25,7 +25,7 @@ diagrams, math, SQL and 30-odd other file kinds, all saved in your browser.
 
 ## ✨ Why Bento
 
-- **🔒 Local-first.** Your files live in IndexedDB on your own machine. No account, no sync server.
+- **🔒 Local-first.** Your files live in IndexedDB on your own machine. No account needed. Cloud storage is optional, and only syncs when you press the button.
 - **🗂️ One workspace, many editors.** A tree explorer, scrollable tabs and split panes. Every file kind opens in its own editor.
 - **⚡ Lazy by design.** Each editor loads only when you open a file of that kind.
 - **🎨 Themeable.** Pick a palette in the status bar, or write your own `.theme` file.
@@ -53,6 +53,7 @@ diagrams, math, SQL and 30-odd other file kinds, all saved in your browser.
 | 🤖 | AI chat and prompts | `.chat` `.prompt` `.gemini` `.openrouter` |
 | 🔗 | Links, bookmarks, QR codes | `.link` `.bookmark` `.qr` |
 | 🛠️ | Logger, env files, random picker, plain text | `.logger` `.env` `.random` `.txt` `.log` |
+| ☁️ | Cloud storage in your own Supabase project (upload and sync by hand) | `.storage` |
 | 🔨 | String builder: templates with random, mock and restyled text | `.txt` |
 
 Open `app.info` in the app for the live list, where you can also switch kinds off.
@@ -128,6 +129,24 @@ pnpm deploy       # build + wrangler deploy to Cloudflare
 | Moodboard | Paste or drop pictures, links, `#hex` colours or text. Drag a tile into any gap or column. Zoom with <kbd>⌘/Ctrl</kbd> + scroll, a trackpad pinch or the tool bar. Export as PNG, or save the swatches as a `.color` palette |
 | Theme | Palette picker in the status bar |
 
+## ☁️ Cloud storage
+
+A `.storage` file keeps the workspace in **your own** [Supabase](https://supabase.com) project, so you can open it on another device. Create a file such as `my.storage` and follow the three steps in it:
+
+1. **Run the SQL script.** Press *Copy script*, paste it into your project's SQL editor and run it ([`src/lib/cloud-setup.sql`](src/lib/cloud-setup.sql)).
+2. **Turn off “Confirm email”** under the project's Email sign-in provider. You sign in with a username, so there is no email to confirm.
+3. **Paste the `.env` text** from the project's Connect window; the URL and publishable key fill in by themselves. Or type the two in. Never use the secret key.
+
+Then create an account with a username and password. Several people can share one project; each only reaches their own files.
+
+- **Upload** sends your changes and changes nothing on this device. **Sync** gets what is new in the cloud first. Nothing syncs by itself.
+- **Download** fills a new or emptied workspace: it gets every file from the cloud, also ones you deleted here, and changes nothing in the cloud.
+- **Delete all files in the cloud** empties your account in the project for good. Files on your devices stay, and other accounts are not touched.
+- A file changed in both places keeps your version, and the cloud's is added as `name (cloud copy).ext`.
+- `.env`, `.gemini` and `.openrouter` files are left out unless you switch them on. Tags, version history and the Trash stay on the device.
+- Contents are not end-to-end encrypted: whoever owns the Supabase project can read them.
+- On Supabase's Free plan a file can be up to 50 MB, all files together 1 GB.
+
 ## 🧱 Stack
 
 - **React 19 + Vite + TypeScript**, Tailwind CSS v4
@@ -138,6 +157,7 @@ pnpm deploy       # build + wrangler deploy to Cloudflare
 - [**compacto-ui**](https://github.com/sawissac/compacto-ui) (`src/components/ui`): app chrome, dialogs, menus, sidebar, theming
 - **shadcn primitives** (`src/components/shadcn`): only as dependencies of the Extend components, bridged to compacto tokens by `styles/compacto/compat-shadcn.css`
 - **@tabler/icons-react**
+- **Supabase** (`src/lib/cloud-api.ts`): optional cloud storage, in the user's own project
 - **Cloudflare Workers** (`worker/`, `wrangler.jsonc`): hosting and `/api/*`
 - **Electron** (`electron/`): desktop shell
 

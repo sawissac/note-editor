@@ -1,0 +1,285 @@
+@reference "../index.css";
+/* StoragePane (`.storage` files) — BEM block `storage-pane`.
+ *
+ * The status is portalled into the file bar, the confirm dialog to <body>. */
+@layer components {
+  /* ── file bar ─────────────────────────────────────────────────── */
+  .storage-pane__status {
+    @apply font-description text-app-dim shrink-0 pr-1 text-[11px];
+  }
+  .storage-pane__status--on {
+    @apply text-app-success font-semibold;
+  }
+
+  /* ── body ─────────────────────────────────────────────────────── */
+  .storage-pane {
+    @apply bg-app-bg @container flex h-full min-h-0 flex-col overflow-auto;
+  }
+  .storage-pane__body {
+    @apply mx-auto flex w-full max-w-2xl flex-col items-stretch gap-6 px-4 py-8;
+  }
+  .storage-pane__section {
+    @apply flex flex-col items-stretch gap-2;
+  }
+  .storage-pane__label {
+    @apply font-title text-app-dim m-0 text-[10px] font-semibold tracking-[0.1em] uppercase;
+  }
+  .storage-pane__hint {
+    @apply font-description text-app-dim m-0 text-[11px] leading-relaxed;
+  }
+  .storage-pane__hint--centered {
+    @apply px-4 pt-3 text-center;
+  }
+  .storage-pane__hint--foot {
+    @apply min-w-0 flex-1 basis-40;
+  }
+  .storage-pane__hint--numbers {
+    @apply tabular-nums;
+  }
+  .storage-pane__icon {
+    @apply size-3.5 shrink-0;
+  }
+  .storage-pane__spinner {
+    @apply animate-spin;
+  }
+  .storage-pane__notice {
+    @apply font-description bg-app-error/10 text-app-error m-0 flex items-start gap-1.5 rounded-md px-3 py-1.5 text-[11px] leading-relaxed;
+  }
+  .storage-pane__result {
+    @apply font-description bg-app-success/10 text-app-text m-0 flex items-start gap-1.5 rounded-md px-3 py-1.5 text-[11px] leading-relaxed;
+  }
+
+  /* ── the panel every screen starts with ───────────────────────── */
+  .storage-pane__panel {
+    @apply border-app-border bg-app-panel flex flex-col overflow-hidden rounded-lg border;
+  }
+  .storage-pane__head {
+    @apply flex items-start gap-3 px-4 pt-4;
+  }
+  .storage-pane__head-text {
+    @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  }
+  .storage-pane__title {
+    @apply font-title text-app-bright m-0 text-[17px] leading-6 font-semibold text-balance;
+  }
+  .storage-pane__tone {
+    @apply text-app-accent flex size-6 shrink-0 items-center justify-center;
+  }
+  .storage-pane__foot {
+    @apply border-app-border flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3;
+  }
+  .storage-pane__actions {
+    @apply flex shrink-0 flex-wrap items-center gap-1.5;
+  }
+  .storage-pane__link {
+    @apply font-description text-app-accent hover:text-app-bright focus-visible:ring-app-accent cursor-pointer rounded-sm border-0 bg-transparent p-0 text-[11px] font-semibold underline underline-offset-2 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .storage-pane__link--alone {
+    @apply min-h-6 self-start;
+  }
+
+  /* ── setup: three steps, joined by a line that turns green ────── */
+  .storage-pane__steps {
+    @apply m-0 flex list-none flex-col px-4 pt-6 pb-4;
+  }
+  .storage-pane__step {
+    @apply after:bg-app-border relative flex gap-3 pb-7 after:absolute after:top-8 after:bottom-2 after:left-[11px] after:w-0.5 after:rounded-full last:pb-0 last:after:hidden;
+  }
+  .storage-pane__step--done {
+    @apply after:bg-app-success;
+  }
+  .storage-pane__marker {
+    @apply font-title bg-app-hover text-app-bright flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold;
+  }
+  .storage-pane__marker--done {
+    @apply bg-app-success/15 text-app-success;
+  }
+  .storage-pane__marker--problem {
+    @apply bg-app-error/15 text-app-error;
+  }
+  .storage-pane__step-body {
+    @apply flex min-w-0 flex-1 flex-col gap-2.5;
+  }
+  .storage-pane__step-head {
+    @apply flex flex-wrap items-start justify-between gap-x-4 gap-y-2;
+  }
+  .storage-pane__step-text {
+    @apply flex min-w-0 flex-1 basis-56 flex-col;
+  }
+  .storage-pane__step-title {
+    @apply font-title text-app-bright m-0 text-[13px] leading-6 font-semibold;
+  }
+  .storage-pane__fields {
+    @apply flex flex-col gap-3;
+  }
+  .storage-pane__fields--panel {
+    @apply px-4 pt-5 pb-4;
+  }
+  .storage-pane__field {
+    @apply flex flex-col gap-1;
+  }
+  .storage-pane__field-name {
+    @apply font-description text-app-text text-[11px] font-semibold;
+  }
+  .storage-pane__env {
+    @apply font-description border-app-border bg-app-bg text-app-text placeholder:text-app-dim focus-visible:border-app-accent min-h-16 w-full resize-y rounded-md border px-2.5 py-1.5 text-[12px] leading-relaxed outline-none disabled:opacity-50;
+  }
+
+  /* ── connected: this device and the cloud, Sync between them ──── */
+  .storage-pane__tone--settled {
+    @apply text-app-success;
+  }
+  .storage-pane__tone--conflict {
+    @apply text-app-warn;
+  }
+  .storage-pane__tone--unknown {
+    @apply text-app-error;
+  }
+  .storage-pane__tone-icon {
+    @apply size-6;
+  }
+
+  .storage-pane__ends {
+    @apply grid grid-cols-[auto_minmax(1rem,1fr)_auto_minmax(1rem,1fr)_auto] items-center gap-3 px-4 pt-6;
+  }
+  .storage-pane__end {
+    @apply flex min-w-0 items-center gap-2.5;
+  }
+  .storage-pane__end--cloud {
+    @apply flex-row-reverse text-right;
+  }
+  .storage-pane__end-icon {
+    @apply bg-app-hover text-app-text flex size-10 shrink-0 items-center justify-center rounded-md;
+  }
+  .storage-pane__end-text {
+    @apply flex min-w-0 flex-col;
+  }
+
+  /* The line between the ends: dashed while they differ, solid once they
+   * match. During a transfer the dashes run the way the files go. */
+  .storage-pane__wire {
+    @apply text-app-border-mid h-0.5 rounded-full;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%) 0 0 /
+      10px 100%;
+  }
+  .storage-pane__wire--settled {
+    @apply text-app-success;
+    background: currentColor;
+  }
+  .storage-pane__wire--up {
+    @apply text-app-accent animate-[storage-pane-flow_500ms_linear_infinite] motion-reduce:animate-none;
+  }
+  .storage-pane__wire--down {
+    @apply text-app-accent animate-[storage-pane-flow_500ms_linear_infinite_reverse] motion-reduce:animate-none;
+  }
+  /* Keeps its height when idle, so a run moves nothing. */
+  .storage-pane__track {
+    @apply h-1.5 px-4;
+  }
+
+  .storage-pane__choices {
+    @apply border-app-border divide-app-border mt-2 grid grid-cols-2 divide-x border-t;
+  }
+  .storage-pane__choice {
+    @apply hover:bg-app-hover focus-visible:ring-app-accent flex cursor-pointer flex-col items-start gap-1 border-0 bg-transparent px-4 py-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50;
+  }
+  .storage-pane__choice-title {
+    @apply font-title text-app-bright flex items-center gap-1.5 text-[12px] font-semibold;
+  }
+
+  /* ── what differs, one group per direction ────────────────────── */
+  .storage-pane__group {
+    @apply font-title text-app-bright m-0 flex items-center gap-1.5 text-[12px] font-semibold;
+  }
+  .storage-pane__group--conflict {
+    @apply text-app-warn;
+  }
+  .storage-pane__count {
+    @apply font-description text-app-dim font-normal tabular-nums;
+  }
+  .storage-pane__changes {
+    @apply border-app-border bg-app-panel m-0 flex list-none flex-col rounded-md border p-1;
+  }
+  .storage-pane__change {
+    @apply hover:bg-app-hover flex min-h-8 min-w-0 shrink-0 items-center gap-2 rounded px-2 py-1;
+  }
+  .storage-pane__change--note {
+    @apply font-description text-app-dim text-[11px] hover:bg-transparent;
+  }
+  .storage-pane__change--action {
+    @apply p-0;
+  }
+  .storage-pane__more {
+    @apply font-description text-app-accent hover:text-app-bright focus-visible:ring-app-accent min-h-8 w-full cursor-pointer rounded border-0 bg-transparent px-2 text-left text-[12px] outline-none focus-visible:ring-2;
+  }
+  .storage-pane__file {
+    @apply flex min-w-0 flex-1 items-baseline gap-2;
+  }
+  .storage-pane__name {
+    @apply font-description text-app-bright min-w-0 truncate text-[12px] font-semibold;
+  }
+  .storage-pane__folder {
+    @apply font-description text-app-dim min-w-0 truncate text-[11px];
+  }
+  .storage-pane__path {
+    @apply font-description min-w-0 flex-1 truncate text-[12px];
+  }
+  .storage-pane__what {
+    @apply font-description text-app-dim shrink-0 text-[11px];
+  }
+  .storage-pane__what--new {
+    @apply text-app-success font-semibold;
+  }
+  .storage-pane__what--deleted {
+    @apply text-app-error font-semibold;
+  }
+
+  /* ── options and account ──────────────────────────────────────── */
+  .storage-pane__card {
+    @apply border-app-border bg-app-panel divide-app-border flex flex-col divide-y rounded-md border;
+  }
+  .storage-pane__option {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5;
+  }
+  .storage-pane__option--switch {
+    @apply cursor-pointer flex-nowrap;
+  }
+  .storage-pane__option-text {
+    @apply flex min-w-0 flex-1 basis-56 flex-col gap-0.5;
+  }
+
+  /* A narrow pane: the ends side by side, Sync under them, no line. */
+  @container (width < 30rem) {
+    .storage-pane__ends {
+      @apply grid-cols-2;
+    }
+    .storage-pane__wire {
+      @apply hidden;
+    }
+    .storage-pane__sync {
+      @apply order-last col-span-2;
+    }
+    .storage-pane__choices {
+      @apply grid-cols-1 divide-x-0 divide-y;
+    }
+  }
+
+  /* ── "Delete from the cloud?" ─────────────────────────────────── */
+  .storage-pane__wipe-form {
+    @apply flex min-h-0 flex-1 flex-col;
+  }
+  .storage-pane__confirm-list {
+    @apply border-app-border bg-app-bg text-app-text m-0 flex list-none flex-col gap-1 rounded-md border px-2.5 py-2;
+  }
+}
+
+/* Unlayered: outranks the dialog body's own utilities. */
+.storage-pane__confirm {
+  @apply flex flex-col gap-3;
+}
+
+@keyframes storage-pane-flow {
+  to {
+    background-position-x: 10px;
+  }
+}

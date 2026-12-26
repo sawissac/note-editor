@@ -58,6 +58,7 @@ const LIB = {
     name: "Mediabunny MP3 encoder",
     pkg: "@mediabunny/mp3-encoder",
   },
+  supabase: { name: "Supabase", pkg: "@supabase/supabase-js" },
   flacEncoder: {
     name: "Mediabunny FLAC encoder",
     pkg: "@mediabunny/flac-encoder",
@@ -93,6 +94,7 @@ export const KIND_LIBRARIES: Record<FileKind, Library[]> = {
   diff: [LIB.pierreDiffs, LIB.jsdiff],
   link: [LIB.yaml, LIB.smolToml, LIB.mathjs, LIB.jsdiff],
   logger: [],
+  storage: [LIB.supabase],
   qr: [LIB.qrStyling],
   color: [LIB.colorThief, LIB.colord, LIB.pica],
   theme: [LIB.colord],

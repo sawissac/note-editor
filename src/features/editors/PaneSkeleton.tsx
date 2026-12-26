@@ -143,6 +143,7 @@ const SHAPES: Record<Exclude<FileKind, "markdown">, Shape> = {
   diff: DiffShape,
   link: AppInfoShape,
   logger: AppInfoShape,
+  storage: AppInfoShape,
   chunkpdf: AppInfoShape,
   pdf: (mode) => <DocumentShape tools={mode === "edit" ? 5 : 3} />,
   docx: () => <DocumentShape tools={6} />,

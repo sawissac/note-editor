@@ -184,6 +184,13 @@ export const KINDS = {
     exts: ["logger"],
     create: ["logger"],
   },
+  storage: {
+    label: "Cloud storage",
+    summary: "Upload and sync files with your own Supabase project",
+    mime: "application/json",
+    exts: ["storage"],
+    create: ["storage"],
+  },
   schema: {
     label: "JSON Schema",
     summary: "Visual schema builder with a raw editor",

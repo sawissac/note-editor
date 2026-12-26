@@ -118,6 +118,7 @@ const KIND_PROMPTS = {
   diff: () => import("./diff/system.md?raw"),
   link: () => import("./link/system.md?raw"),
   logger: () => import("./logger/system.md?raw"),
+  storage: () => import("./storage/system.md?raw"),
   schema: () => import("./schema/system.md?raw"),
   mermaid: () => import("./mermaid/system.md?raw"),
   calendar: () => import("./calendar/system.md?raw"),
