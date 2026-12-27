@@ -48,6 +48,7 @@ import "@glideapps/glide-data-grid/dist/index.css"
 import * as React from "react"
 import { ToolbarGroup } from "@/components/ui/toolbar-group"
 import { FileBarSlot } from "@/features/editors/file-bar-slot"
+import { PaneSkeleton } from "@/features/editors/PaneSkeleton"
 import Papa from "papaparse"
 import { IconDots, IconDownload, IconUpload, IconSearch, IconChevronLeft, IconCircleMinus, IconCirclePlus, IconLoader2, IconChevronRight } from "@tabler/icons-react"
 
@@ -863,9 +864,7 @@ export function CsvViewer({ className, data, search = false }: CsvViewerProps) {
             </EmptyState>
           </div>
         ) : !glide ? (
-          <div className="grid h-full place-items-center bg-background">
-            <InlineSpinner className="size-4" />
-          </div>
+          <PaneSkeleton kind="csv" mode="view" />
         ) : (
           <glide.DataEditor
             ref={search ? gridRef : undefined}

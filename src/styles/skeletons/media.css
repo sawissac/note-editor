@@ -1,0 +1,402 @@
+/* Loading placeholders for the media panes: BEM blocks `qr-skeleton`,
+ * `color-skeleton`, `theme-skeleton`, `image-skeleton` and `audio-skeleton`.
+ * Sizes mirror `qr-pane.css`, `color-pane.css`, `theme-pane.css` (with
+ * `theme-preview.css`), `image-pane.css` and `audio-pane.css`. The mix
+ * `tone-skeleton` colours a swatch. Imported from `src/index.css`. */
+
+@layer components {
+  /* ── QR ───────────────────────────────────────────────────────────── */
+  .qr-skeleton__stage-area {
+    @apply flex h-full min-h-0 flex-col items-center justify-center gap-3 overflow-hidden p-6;
+  }
+  .qr-skeleton__stage {
+    @apply border-app-border bg-app-panel relative aspect-square w-full max-w-[min(26rem,100%)] rounded-lg border p-4;
+  }
+  .qr-skeleton__code {
+    @apply grid size-full grid-cols-10 grid-rows-10 gap-[1%];
+  }
+  .qr-skeleton__module {
+    @apply bg-app-hover rounded-[2px];
+  }
+  .qr-skeleton__finder {
+    @apply bg-app-border relative col-span-3 row-span-3 rounded-lg;
+  }
+  .qr-skeleton__finder--top-left {
+    @apply col-start-1 row-start-1;
+  }
+  .qr-skeleton__finder--top-right {
+    @apply col-start-8 row-start-1;
+  }
+  .qr-skeleton__finder--bottom-left {
+    @apply col-start-1 row-start-8;
+  }
+  .qr-skeleton__ring {
+    @apply bg-app-panel absolute inset-[14%] rounded-md;
+  }
+  .qr-skeleton__eye {
+    @apply absolute inset-[28%] rounded-sm;
+  }
+
+  .qr-skeleton__side {
+    @apply bg-app-panel divide-app-border h-full min-h-0 divide-y overflow-hidden;
+  }
+  .qr-skeleton__section {
+    @apply flex flex-col gap-2.5 p-3;
+  }
+  .qr-skeleton__heading {
+    @apply h-2.5 rounded-sm;
+  }
+  .qr-skeleton__field {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .qr-skeleton__pair {
+    @apply grid grid-cols-2 gap-2;
+  }
+  .qr-skeleton__toggles {
+    @apply flex flex-wrap gap-1.5;
+  }
+  .qr-skeleton__toggle {
+    @apply h-7 rounded-md;
+  }
+  .qr-skeleton__toggle--selected {
+    @apply bg-app-accent/40;
+  }
+  .qr-skeleton__text {
+    @apply h-16 w-full rounded-md;
+  }
+  .qr-skeleton__row {
+    @apply flex min-w-0 items-center gap-2;
+  }
+  .qr-skeleton__chip {
+    @apply size-6 shrink-0 rounded-sm;
+  }
+  .qr-skeleton__logo {
+    @apply size-8 shrink-0 rounded-md;
+  }
+  .qr-skeleton__range {
+    @apply flex items-center gap-2;
+  }
+  .qr-skeleton__track {
+    @apply h-1.5 min-w-0 flex-1 rounded-full;
+  }
+  .qr-skeleton__value {
+    @apply h-6 w-12 shrink-0 rounded-md;
+  }
+  .qr-skeleton__check {
+    @apply flex items-center gap-2;
+  }
+  .qr-skeleton__box {
+    @apply size-3.5 shrink-0 rounded-sm;
+  }
+
+  /* Stand-in palette, faded towards the panel so it does not pass for the
+     file's own colours. */
+  .tone-skeleton {
+    background-color: color-mix(in oklab, var(--tone) 45%, var(--app-panel));
+  }
+  .tone-skeleton--rose {
+    --tone: oklch(0.76 0.09 15);
+  }
+  .tone-skeleton--amber {
+    --tone: oklch(0.84 0.12 85);
+  }
+  .tone-skeleton--olive {
+    --tone: oklch(0.72 0.08 125);
+  }
+  .tone-skeleton--teal {
+    --tone: oklch(0.74 0.08 190);
+  }
+  .tone-skeleton--indigo {
+    --tone: oklch(0.62 0.1 275);
+  }
+  .tone-skeleton--slate {
+    --tone: oklch(0.56 0.03 250);
+  }
+
+  /* ── Colour ───────────────────────────────────────────────────────── */
+  .color-skeleton__stage-area {
+    @apply flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-6;
+  }
+  .color-skeleton__figure {
+    @apply border-app-border bg-app-panel flex max-h-[55%] min-h-0 w-full max-w-[36rem] items-center justify-center rounded-lg border p-3;
+  }
+  .color-skeleton__picture {
+    @apply aspect-4/3 w-full max-w-full rounded-md;
+  }
+  .color-skeleton__strip {
+    @apply border-app-border flex h-28 w-full max-w-[36rem] shrink-0 overflow-hidden rounded-lg border;
+  }
+  .color-skeleton__swatch {
+    @apply relative flex min-w-10 basis-0 flex-col justify-end p-2;
+  }
+  .color-skeleton__tag {
+    @apply bg-app-bg/60 h-1.5 w-8 rounded-full;
+  }
+  .color-skeleton__side {
+    @apply bg-app-panel divide-app-border h-full min-h-0 divide-y overflow-hidden;
+  }
+  .color-skeleton__section {
+    @apply flex flex-col gap-2.5 p-3;
+  }
+  .color-skeleton__heading {
+    @apply h-2.5 rounded-sm;
+  }
+  .color-skeleton__field {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .color-skeleton__row {
+    @apply flex min-w-0 items-center gap-2;
+  }
+  .color-skeleton__button {
+    @apply size-7 shrink-0 rounded-md;
+  }
+  .color-skeleton__chip {
+    @apply size-6 shrink-0 rounded-sm;
+  }
+  .color-skeleton__check {
+    @apply flex items-center gap-2;
+  }
+  .color-skeleton__box {
+    @apply size-3.5 shrink-0 rounded-sm;
+  }
+
+  /* ── Theme ────────────────────────────────────────────────────────── */
+  .theme-skeleton__stage-area {
+    @apply flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-6;
+  }
+  /* The miniature app window, as `theme-preview`. */
+  .theme-skeleton__preview {
+    @apply border-app-border-mid bg-app-bg grid h-80 w-full max-w-[40rem] shrink-0 grid-cols-[9rem_1fr] overflow-hidden rounded-lg border shadow-sm;
+  }
+  .theme-skeleton__sidebar {
+    @apply bg-app-sidebar border-app-border flex flex-col gap-0.5 border-r p-2;
+  }
+  .theme-skeleton__item {
+    @apply flex items-center rounded px-2 py-1.5;
+  }
+  .theme-skeleton__item--selected {
+    @apply bg-app-selected;
+  }
+  .theme-skeleton__item--hover {
+    @apply bg-app-hover;
+  }
+  .theme-skeleton__main {
+    @apply flex min-w-0 flex-col;
+  }
+  .theme-skeleton__tabs {
+    @apply bg-app-sidebar border-app-border flex border-b;
+  }
+  .theme-skeleton__tab {
+    @apply border-app-border flex items-center border-r px-3 py-1.5;
+  }
+  .theme-skeleton__tab--active {
+    @apply bg-app-bg shadow-[inset_0_-2px_0_var(--app-accent)];
+  }
+  .theme-skeleton__body {
+    @apply grid min-h-0 flex-1 grid-cols-[1fr_11rem] gap-2 p-2;
+  }
+  .theme-skeleton__code {
+    @apply bg-app-editor border-app-border flex min-w-0 overflow-hidden rounded-md border;
+  }
+  .theme-skeleton__gutter {
+    @apply bg-app-gutter border-app-border flex flex-col gap-2 border-r px-1.5 py-2;
+  }
+  .theme-skeleton__lines {
+    @apply flex min-w-0 flex-1 flex-col gap-2 py-2 pr-2;
+  }
+  .theme-skeleton__card {
+    @apply bg-app-panel border-app-border flex min-w-0 flex-col gap-1.5 rounded-md border p-2.5;
+  }
+  .theme-skeleton__input {
+    @apply border-app-border-accent h-6 w-full rounded border;
+  }
+  .theme-skeleton__actions {
+    @apply mt-auto flex gap-1.5;
+  }
+  .theme-skeleton__button {
+    @apply border-app-border-mid h-6 w-16 rounded border;
+  }
+  .theme-skeleton__button--solid {
+    @apply bg-app-accent border-transparent;
+  }
+  .theme-skeleton__status {
+    @apply bg-app-sidebar border-app-border flex items-center gap-1.5 border-t px-2 py-1.5;
+  }
+  .theme-skeleton__dot {
+    @apply ml-2 size-1.5 shrink-0 rounded-full first:ml-0;
+  }
+  .theme-skeleton__dot--success {
+    @apply bg-app-success;
+  }
+  .theme-skeleton__dot--warn {
+    @apply bg-app-warn;
+  }
+  .theme-skeleton__dot--error {
+    @apply bg-app-error;
+  }
+  .theme-skeleton__contrast {
+    @apply flex flex-wrap justify-center gap-x-5 gap-y-1;
+  }
+  .theme-skeleton__ratio {
+    @apply flex items-center gap-1.5;
+  }
+
+  .theme-skeleton__side {
+    @apply bg-app-panel divide-app-border h-full min-h-0 divide-y overflow-hidden;
+  }
+  .theme-skeleton__section {
+    @apply flex flex-col gap-2.5 p-3;
+  }
+  .theme-skeleton__heading {
+    @apply h-2.5 rounded-sm;
+  }
+  .theme-skeleton__field {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .theme-skeleton__row {
+    @apply flex min-w-0 items-center gap-2;
+  }
+  .theme-skeleton__icon {
+    @apply size-7 shrink-0 rounded-md;
+  }
+  .theme-skeleton__toggles {
+    @apply flex gap-1.5;
+  }
+  .theme-skeleton__toggle {
+    @apply h-8 flex-1 rounded-md;
+  }
+  .theme-skeleton__palette {
+    @apply h-6 w-full;
+  }
+  .theme-skeleton__token {
+    @apply flex min-w-0 items-center gap-2;
+  }
+  .theme-skeleton__swatch {
+    @apply border-app-border-mid size-4 rounded-sm border;
+  }
+  /* ── Image ────────────────────────────────────────────────────────── */
+  .image-skeleton__viewer {
+    @apply flex h-full min-h-0 min-w-0 flex-col;
+  }
+  .image-skeleton__stage {
+    @apply min-h-0 flex-1 overflow-hidden;
+  }
+  .image-skeleton__canvas {
+    @apply grid h-full w-full place-items-center p-12;
+  }
+  /* Checkerboard behind the picture, as `image-pane__frame`. */
+  .image-skeleton__frame {
+    @apply border-app-border relative block aspect-4/3 w-[min(70%,28rem)] border bg-[repeating-conic-gradient(var(--app-hover)_0_25%,var(--app-bg)_0_50%)] bg-size-[16px_16px];
+  }
+  .image-skeleton__picture {
+    @apply bg-app-panel relative block size-full overflow-hidden;
+  }
+  .image-skeleton__sun {
+    @apply bg-app-warn/70 absolute top-[14%] right-[16%] size-[18%] rounded-full;
+  }
+  .image-skeleton__hill {
+    @apply bg-app-dim/35 absolute bottom-0 [clip-path:polygon(0_100%,50%_0,100%_100%)];
+  }
+  .image-skeleton__hill--far {
+    @apply left-[6%] h-[56%] w-[58%];
+  }
+  .image-skeleton__hill--near {
+    @apply bg-app-dim/65 left-[38%] h-[38%] w-[66%];
+  }
+  .image-skeleton__status {
+    @apply border-app-border bg-app-panel flex h-7 shrink-0 items-center gap-3 overflow-hidden border-t px-3;
+  }
+  .image-skeleton__swatch {
+    @apply size-3 shrink-0 rounded-sm;
+  }
+  .image-skeleton__spacer {
+    @apply flex-1;
+  }
+
+  .image-skeleton__side {
+    @apply bg-app-panel flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .image-skeleton__tabs {
+    @apply border-app-border flex h-9 shrink-0 items-stretch gap-4 border-b px-2;
+  }
+  .image-skeleton__tab {
+    @apply flex items-center;
+  }
+  .image-skeleton__tab--active {
+    @apply shadow-[inset_0_-2px_0_var(--app-accent)];
+  }
+  .image-skeleton__panel {
+    @apply divide-app-border flex flex-col divide-y;
+  }
+  .image-skeleton__section {
+    @apply flex flex-col gap-2.5 p-3;
+  }
+  .image-skeleton__heading {
+    @apply h-2.5 rounded-sm;
+  }
+  .image-skeleton__field {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .image-skeleton__grid {
+    @apply grid grid-cols-2 gap-2;
+  }
+  .image-skeleton__chips {
+    @apply flex w-full flex-wrap gap-1.5;
+  }
+  .image-skeleton__chip {
+    @apply h-7 rounded-md;
+  }
+  .image-skeleton__chip--selected {
+    @apply bg-app-accent/40;
+  }
+  .image-skeleton__tool {
+    @apply h-8 w-full rounded-md;
+  }
+  .image-skeleton__check {
+    @apply flex items-center gap-2;
+  }
+  .image-skeleton__switch {
+    @apply h-4 w-7 shrink-0 rounded-full;
+  }
+
+  /* ── Audio ────────────────────────────────────────────────────────── */
+  .audio-skeleton {
+    @apply bg-app-bg flex h-full min-h-0 flex-col;
+  }
+  .audio-skeleton__scroll {
+    @apply flex min-h-0 flex-1 flex-col justify-center overflow-hidden p-4;
+  }
+  .audio-skeleton__track {
+    @apply flex items-stretch justify-center gap-1.5 pb-1;
+  }
+  .audio-skeleton__clip {
+    @apply border-app-border bg-app-panel flex min-w-0 basis-0 flex-col gap-1 rounded-lg border p-1.5;
+  }
+  .audio-skeleton__clip-head {
+    @apply flex min-w-0 items-center gap-1;
+  }
+  .audio-skeleton__index {
+    @apply size-4 rounded-full;
+  }
+  .audio-skeleton__spacer {
+    @apply flex-1;
+  }
+  .audio-skeleton__wave {
+    @apply bg-app-editor flex h-12 items-center justify-between overflow-hidden rounded-md px-1.5;
+  }
+  .audio-skeleton__bar {
+    @apply w-1 rounded-full;
+  }
+  .audio-skeleton__dock {
+    @apply border-app-border bg-app-panel flex shrink-0 flex-wrap items-center gap-1.5 border-t px-3 py-2;
+  }
+  .audio-skeleton__button {
+    @apply size-8;
+  }
+  .audio-skeleton__position {
+    @apply h-8 w-22;
+  }
+  .audio-skeleton__export {
+    @apply h-8 w-24;
+  }
+}

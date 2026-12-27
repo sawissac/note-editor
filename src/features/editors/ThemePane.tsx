@@ -13,7 +13,7 @@ import {
 import * as React from "react";
 
 import { SuccessCheck } from "@/components/craft/success-check";
-import { IconSwap, TextSwap } from "@/components/craft/swap";
+import { IconSwap } from "@/components/craft/swap";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -47,13 +47,13 @@ import {
   TOKEN_GROUPS,
   TOKEN_INFO,
 } from "@/lib/theme-doc";
-import * as ui from "@/lib/ui-styles";
 import { useActiveThemeSource } from "@/lib/use-active-theme";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getPath } from "@/store/selectors";
 import { ColorField } from "@/features/editors/color-field";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { PaneSplit } from "@/features/editors/pane-split";
 import {
   type PaneProps,
@@ -153,14 +153,11 @@ export default function ThemePane({ id, content, registerSave }: PaneProps) {
   return (
     <>
       <FileBarSlot>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        <PaneBarButton
+          label={copied ? "Copied" : "Copy CSS"}
+          hint="Copy the theme as --app-* CSS variables"
           data-testid="theme-pane-copy-css-button"
           onClick={() => void copyCss()}
-          title="Copy the theme as --app-* CSS variables"
         >
           <IconSwap id={copied ? "done" : "copy"} className="pane-icon">
             {copied ? (
@@ -169,35 +166,29 @@ export default function ThemePane({ id, content, registerSave }: PaneProps) {
               <IconCopy aria-hidden className="pane-icon" />
             )}
           </IconSwap>
-          <TextSwap>{copied ? "Copied" : "Copy CSS"}</TextSwap>
-        </Button>
+        </PaneBarButton>
         {activeSource !== null ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={ui.paneToolbarBtn}
+          <PaneBarButton
+            label="Use default"
+            hint="Paint the app with its built-in theme again"
             data-testid="theme-pane-use-default-button"
             onClick={() => setActiveTheme(null)}
-            title="Paint the app with its built-in theme again"
           >
             <IconRestore aria-hidden className="pane-icon" />
-            Use default
-          </Button>
+          </PaneBarButton>
         ) : null}
-        <Button
-          type="button"
-          size="sm"
-          className={ui.paneToolbarSolidBtn}
-          data-testid="theme-pane-apply-button"
-          data-active={applied || undefined}
-          disabled={applied || Boolean(parseError)}
-          onClick={() => setActiveTheme(doc.theme, id)}
-          title={
+        <PaneBarButton
+          label={applied ? "Applied" : "Apply to app"}
+          hint={
             applied
               ? "The app is painted with this theme; edits show up live"
               : "Paint the whole app with this theme"
           }
+          solid
+          data-testid="theme-pane-apply-button"
+          data-active={applied || undefined}
+          disabled={applied || Boolean(parseError)}
+          onClick={() => setActiveTheme(doc.theme, id)}
         >
           <IconSwap id={applied ? "on" : "off"} className="pane-icon">
             {applied ? (
@@ -206,8 +197,7 @@ export default function ThemePane({ id, content, registerSave }: PaneProps) {
               <IconPaint aria-hidden className="pane-icon" />
             )}
           </IconSwap>
-          <TextSwap>{applied ? "Applied" : "Apply to app"}</TextSwap>
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       <div className="theme-pane" data-testid="theme-pane">

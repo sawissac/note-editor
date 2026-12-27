@@ -64,10 +64,47 @@ export const PRESET_ICONS: Record<PresetKind, TablerIcon> = {
 /** The longer side of the frame drawn beside an aspect ratio, px. */
 const FRAME_SIZE = 20;
 
+/** Canvas pixels of the picture on the node: sharp when zoomed in a bit. */
+const PICTURE_PIXELS = { width: 640, height: 480 };
+/** And of one in the dropdown. */
+const THUMB_PIXELS = { width: 160, height: 120 };
+
 /**
- * The inside of a preset node: a dropdown of its set's options, and whether
- * they are in the prompt. The options' wording never shows here, only their
- * names; it is read in the prompt on the right.
+ * Sets shown as a simple 3D object, and which of their options one cannot
+ * tell (it stands in for the nearest one): these have no picture of their
+ * own in the dropdown.
+ */
+const DRAWN: Partial<Record<PresetKind, ReadonlySet<string>>> = {
+  position: new Set([
+    "power-stance",
+    "arms-crossed",
+    "cross-legged",
+    "fighting",
+    "over-shoulder",
+  ]),
+  lighting: new Set(),
+  camera: new Set(),
+};
+
+/** Whether a node of this set shows a picture once something is picked. */
+export const showsPicture = (preset: PresetKind) => preset in DRAWN;
+
+/** From this width there is room to open the options beside the node. */
+const WIDE_SCREEN = "(min-width: 48rem)";
+
+/**
+ * The inside of a preset node: a dropdown of its set's options, a picture of
+ * what the picked ones look like, and whether they are in the prompt. The
+ * options' wording never shows here, only their names; it is read in the
+ * prompt on the right.
+ *
+ * The picture is one simple 3D object that shows all picks together: a box
+ * for character position (sitting + side profile + left third), a ball for
+ * lighting, a cylinder for the camera; the other sets have none
+ * ({@link DRAWN}). The options have small pictures of their own in the
+ * dropdown, so each is seen before it is picked. The dropdown opens beside
+ * the node where the screen is wide enough: the picture on the node changes
+ * in view while options are toggled. Pictures never reach the prompt.
  *
  * Most sets take any number of options: the dropdown is searchable and
  * stays open while they are toggled, and the button names them in the order
@@ -78,8 +115,9 @@ const FRAME_SIZE = 20;
  *
  * Test ids (`<testId>` from the caller): `<testId>-options-button`,
  * `<testId>-options-list`, `<testId>-<optionId>-item`,
- * `<testId>-status-message`; not on a one-choice set:
- * `<testId>-search-input`, `<testId>-clear-button`.
+ * `<testId>-status-message`, `<testId>-picture` (once something is
+ * picked); not on a one-choice set: `<testId>-search-input`,
+ * `<testId>-clear-button`.
  *
  * CSS: BEM block `prompter-preset` (`src/styles/prompter-preset.css`).
  * `nodrag` / `nopan` are React Flow's behaviour hooks.
@@ -114,6 +152,7 @@ export function PrompterPreset({
   const picked = pickedOptions(preset, picks);
   const inPrompt = linked && hasPrompt(preset, picks);
   const names = picked.map((option) => option.name).join(", ");
+  const untold = DRAWN[preset];
 
   const trigger = (
     <button
@@ -203,6 +242,8 @@ export function PrompterPreset({
           </PopoverTrigger>
           <PopoverContent
             {...outside.content}
+            side={window.matchMedia(WIDE_SCREEN).matches ? "right" : "bottom"}
+            sideOffset={16}
             align="start"
             className="prompter-preset__picker"
             aria-label={`${title} options`}
@@ -219,6 +260,11 @@ export function PrompterPreset({
                 placeholder="Search options…"
                 data-testid={`${testId}-search-input`}
               />
+              <p className="prompter-preset__tip">
+                {onePerGroup
+                  ? "Pick one from each group. They work together."
+                  : "Pick as many as you like. They work together."}
+              </p>
               <CommandList
                 className="prompter-preset__list"
                 aria-multiselectable
@@ -256,7 +302,21 @@ export function PrompterPreset({
                               <IconCheck className="prompter-preset__check" />
                             ) : null}
                           </span>
-                          {option.name}
+                          <span className="prompter-preset__option-name">
+                            {option.name}
+                          </span>
+                          {untold && !untold.has(option.id) ? (
+                            <span
+                              aria-hidden
+                              className="prompter-preset__thumb"
+                            >
+                              <ScenePicture
+                                preset={preset}
+                                picks={[option.id]}
+                                thumb
+                              />
+                            </span>
+                          ) : null}
                         </CommandItem>
                       );
                     })}
@@ -267,6 +327,19 @@ export function PrompterPreset({
           </PopoverContent>
         </Popover>
       )}
+
+      {untold && picked.length ? (
+        <div
+          className="prompter-preset__picture"
+          data-testid={`${testId}-picture`}
+        >
+          <ScenePicture
+            preset={preset}
+            picks={picked.map((option) => option.id)}
+            label={`Preview: ${names}`}
+          />
+        </div>
+      ) : null}
 
       {note ? <p className="prompter-preset__note">{note}</p> : null}
 
@@ -296,6 +369,73 @@ export function PrompterPreset({
         ) : null}
       </footer>
     </div>
+  );
+}
+
+/**
+ * One 3D picture (`@/lib/preset-scene`), drawn again when the picks change.
+ * three.js loads with the first one. Without WebGL it says so on the node
+ * and leaves a thumbnail empty.
+ */
+function ScenePicture({
+  preset,
+  picks,
+  label,
+  thumb = false,
+}: {
+  preset: PresetKind;
+  picks: readonly string[];
+  /** Read out for the picture; thumbnails stand beside their name. */
+  label?: string;
+  thumb?: boolean;
+}) {
+  const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const [state, setState] = React.useState<"loading" | "drawn" | "failed">(
+    "loading",
+  );
+  // The array is new on every render, the picks in it seldom.
+  const key = picks.join(" ");
+
+  React.useEffect(() => {
+    let live = true;
+    let cancel: (() => void) | undefined;
+    const done = (drawn: boolean) => {
+      if (live) setState(drawn ? "drawn" : "failed");
+    };
+    import("@/lib/preset-scene/renderer").then(
+      ({ queueScene }) => {
+        const canvas = canvasRef.current;
+        if (!live || !canvas) return;
+        cancel = queueScene(canvas, preset, key.split(" "), thumb, done);
+      },
+      () => done(false),
+    );
+    return () => {
+      live = false;
+      cancel?.();
+    };
+  }, [preset, key, thumb]);
+
+  const size = thumb ? THUMB_PIXELS : PICTURE_PIXELS;
+  return (
+    <>
+      <canvas
+        ref={canvasRef}
+        width={size.width}
+        height={size.height}
+        role={label ? "img" : undefined}
+        aria-label={label}
+        className={cn(
+          "prompter-preset__scene",
+          state === "drawn" && "prompter-preset__scene--drawn",
+        )}
+      />
+      {state === "failed" && !thumb ? (
+        <p className="prompter-preset__trouble">
+          No preview: 3D graphics (WebGL) did not start in this browser.
+        </p>
+      ) : null}
+    </>
   );
 }
 

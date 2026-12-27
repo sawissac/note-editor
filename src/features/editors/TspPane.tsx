@@ -12,7 +12,6 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
-import { Button } from "@/components/ui/button";
 import {
   ResizableGroup,
   ResizableHandle,
@@ -41,6 +40,7 @@ import type {
   EditorMarker,
 } from "@/features/editors/CodeEditor";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import {
   type PaneProps,
@@ -325,17 +325,13 @@ export default function TspPane({
             {plural(errorCount, "error")}
           </button>
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="tsp-pane__toggle"
-          data-active={inlayHints || undefined}
-          aria-pressed={inlayHints}
-          aria-label="Inline type hints"
-          title={
+        <PaneBarButton
+          label="Inline type hints"
+          hint={
             inlayHints ? "Hide inline type hints" : "Show inline type hints"
           }
+          data-active={inlayHints || undefined}
+          aria-pressed={inlayHints}
           data-testid="tsp-pane-inlay-toggle-button"
           onClick={() =>
             setInlayHints((on) => {
@@ -349,53 +345,39 @@ export default function TspPane({
           }
         >
           <IconCodeDots aria-hidden className="pane-icon" />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="tsp-pane__toggle"
+        </PaneBarButton>
+        <PaneBarButton
+          label={showOutput ? "Hide console" : "Show console"}
           data-active={showOutput || undefined}
           aria-pressed={showOutput}
-          aria-label={showOutput ? "Hide console" : "Show console"}
-          title={showOutput ? "Hide console" : "Show console"}
           data-testid="tsp-pane-output-toggle-button"
           onClick={() => setShowOutput((v) => !v)}
         >
           <IconTerminal2 aria-hidden className="pane-icon" />
-        </Button>
+        </PaneBarButton>
         {live ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="tsp-pane__action"
-            title="Stop the running code"
+          <PaneBarButton
+            label="Stop"
+            hint="Stop the running code"
             data-testid="tsp-pane-stop-button"
             onClick={() => stop(true)}
           >
-            <IconPlayerStop className="tsp-pane__icon" />
-            Stop
-          </Button>
+            <IconPlayerStop aria-hidden className="pane-icon" />
+          </PaneBarButton>
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="tsp-pane__action"
-          title={`Compile and run (${mod}Enter)`}
+        <PaneBarButton
+          label="Run"
+          hint={`Compile and run (${mod}Enter)`}
           disabled={status.state === "compiling"}
           data-testid="tsp-pane-run-button"
           onClick={() => void execute()}
         >
           {busy ? (
-            <IconLoader2 className="tsp-pane__icon tsp-pane__icon--spin" />
+            <IconLoader2 aria-hidden className="pane-icon animate-spin" />
           ) : (
-            <IconPlayerPlay className="tsp-pane__icon" />
+            <IconPlayerPlay aria-hidden className="pane-icon" />
           )}
-          Run
-          <span className="tsp-pane__shortcut">{mod}↵</span>
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
       <ResizableGroup orientation="vertical">
         <ResizablePanel id="tsp-source" defaultSize="62%" minSize="120px">

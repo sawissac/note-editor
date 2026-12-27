@@ -13,11 +13,11 @@ import { Provider } from "react-redux";
 import { BentoLogo } from "@/components/bento-logo";
 import { ScrollRow } from "@/components/scroll-row";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { FileBarSlotProvider } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import type { PaneProps } from "@/features/editors/pane-context";
 import { renderPane } from "@/features/editors/pane-registry";
 import { PaneSkeleton } from "@/features/editors/PaneSkeleton";
@@ -31,7 +31,6 @@ import { kindDef } from "@/lib/kind-registry";
 import { glide, quick } from "@/lib/motion";
 import { isStorageInMemory, storage } from "@/lib/storage";
 import { serializeTheme } from "@/lib/theme-doc";
-import * as ui from "@/lib/ui-styles";
 import { useActiveTheme } from "@/lib/use-active-theme";
 import { createMemoryStore, useAppDispatch, useAppSelector } from "@/store";
 import { openFile } from "@/store/actions";
@@ -526,7 +525,7 @@ function DeskEditor({ id }: { id: string }) {
       </p>
     );
   } else {
-    body = <PaneSkeleton kind={kind} mode={mode} />;
+    body = <PaneSkeleton kind={kind} mode={mode} name={name} id={id} />;
   }
 
   return (
@@ -571,14 +570,21 @@ function DeskEditor({ id }: { id: string }) {
         {viewer ? (
           <ButtonGroup role="radiogroup" aria-label="Mode">
             {(["edit", "view"] as const).map((value) => (
-              <Button
+              <PaneBarButton
                 key={value}
-                variant="outline"
-                size="sm"
                 role="radio"
                 aria-checked={mode === value}
                 data-active={mode === value || undefined}
-                title={
+                label={
+                  value === "edit"
+                    ? raw
+                      ? "Raw"
+                      : "Edit"
+                    : kind === "csv"
+                      ? "Table"
+                      : "View"
+                }
+                hint={
                   value === "edit"
                     ? raw
                       ? "Edit the raw text source"
@@ -590,27 +596,20 @@ function DeskEditor({ id }: { id: string }) {
                 onClick={() =>
                   dispatch(tabsActions.modeSet({ id, mode: value }))
                 }
-                // The app's pane-toolbar button style (as in EditorArea): a
-                // BEM rule would lose to the Button's own size utilities.
-                className={ui.paneToolbarBtn}
                 data-testid={`welcome-desk-preview-mode-${value}-button`}
               >
                 {value === "edit" ? (
-                  <>
-                    {raw ? <IconCode aria-hidden /> : <IconEdit aria-hidden />}
-                    {raw ? "Raw" : "Edit"}
-                  </>
+                  raw ? (
+                    <IconCode aria-hidden />
+                  ) : (
+                    <IconEdit aria-hidden />
+                  )
+                ) : kind === "csv" ? (
+                  <IconTable aria-hidden />
                 ) : (
-                  <>
-                    {kind === "csv" ? (
-                      <IconTable aria-hidden />
-                    ) : (
-                      <IconEye aria-hidden />
-                    )}
-                    {kind === "csv" ? "Table" : "View"}
-                  </>
+                  <IconEye aria-hidden />
                 )}
-              </Button>
+              </PaneBarButton>
             ))}
           </ButtonGroup>
         ) : null}
@@ -622,7 +621,16 @@ function DeskEditor({ id }: { id: string }) {
           retryLabel="Try again"
         >
           <FileBarSlotProvider slot={barSlot}>
-            <React.Suspense fallback={<PaneSkeleton kind={kind} mode={mode} />}>
+            <React.Suspense
+              fallback={
+                <PaneSkeleton
+                  kind={kind}
+                  mode={mode}
+                  name={name}
+                  id={id}
+                />
+              }
+            >
               {body}
             </React.Suspense>
           </FileBarSlotProvider>

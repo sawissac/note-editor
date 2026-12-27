@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { FileBarSlot } from "@/features/editors/file-bar-slot"
+import { PageSkeleton } from "@/features/editors/PaneSkeleton"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
 import {
   useRegisterDocumentBytes,
@@ -270,7 +271,6 @@ function TextColorGlyph(props: InlineRegistryIconProps) {
 }
 const DOCX_MIME_TYPE =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-const DOCX_LOADING_INDICATOR_DELAY_MS = 300
 const DOCX_THUMBNAIL_WIDTH = 92
 const DOCX_EDITOR_DEFAULT_ZOOM_SCALE = 100
 
@@ -628,22 +628,6 @@ function normalizeDocxZoomScale(value: number | undefined): number {
     ? value
     : DOCX_EDITOR_DEFAULT_ZOOM_SCALE
 }
-function useDelayedLoadingIndicator(isLoading: boolean, delayMs: number) {
-  const [showSpinner, setShowSpinner] = React.useState(false)
-  const [previousIsLoading, setPreviousIsLoading] = React.useState(isLoading)
-  if (previousIsLoading !== isLoading) {
-    setPreviousIsLoading(isLoading)
-    setShowSpinner(false)
-  }
-  React.useEffect(() => {
-    if (!isLoading) return
-    const timeoutId = window.setTimeout(() => {
-      setShowSpinner(true)
-    }, delayMs)
-    return () => window.clearTimeout(timeoutId)
-  }, [delayMs, isLoading])
-  return isLoading && showSpinner
-}
 function isDocxPaddingWarning(args: unknown[]) {
   return (
     typeof args[0] === "string" &&
@@ -803,14 +787,11 @@ function ToolbarTooltip({
     </Tooltip>
   )
 }
-function EditorLoadingSurface({
-  showSpinner = true,
-}: {
-  showSpinner?: boolean
-}) {
+/** Runs through the viewport's bottom padding, as a page would. */
+function EditorLoadingSurface() {
   return (
-    <div className="grid h-full min-h-52 place-items-center bg-transparent">
-      {showSpinner ? <InlineSpinner className="size-4" /> : null}
+    <div className="-mb-4 h-[calc(100%+1rem)] min-h-52">
+      <PageSkeleton />
     </div>
   )
 }
@@ -1848,13 +1829,7 @@ function DocxEditorContent({
   const { layout: pageLayout } = useDocxPageLayout(editor)
   const { importDocxFile, setDocumentTheme, status } = editor
   const [reportedPageCount, setReportedPageCount] = React.useState(0)
-  const shouldShowDocumentSpinner = useDelayedLoadingIndicator(
-    isLoadingDocument,
-    DOCX_LOADING_INDICATOR_DELAY_MS
-  )
-  const loadingState = (
-    <EditorLoadingSurface showSpinner={shouldShowDocumentSpinner} />
-  )
+  const loadingState = <EditorLoadingSurface />
   const renderTrackedChangeCard = React.useMemo(
     () => createDocxTrackedChangeCardRenderer(editor.documentTheme),
     [editor.documentTheme]

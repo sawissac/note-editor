@@ -1,5 +1,6 @@
 import * as React from "react"
 import { FileBarSlot, useInFileBar } from "@/features/editors/file-bar-slot"
+import { PaneSkeleton } from "@/features/editors/PaneSkeleton"
 import { ScrollRow } from "@/components/scroll-row"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
 import { createPluginRegistration } from "@embedpdf/core"
@@ -1783,48 +1784,55 @@ function PdfEditorDocumentStatus({
   onUploadFile?: (file: File) => void
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null)
+  if (state === "loading") {
+    return (
+      <div
+        data-slot="pdf-editor-document-status"
+        data-state={state}
+        className="h-full min-h-0 min-w-0 flex-1"
+      >
+        <PaneSkeleton kind="pdf" mode="edit" />
+      </div>
+    )
+  }
   return (
     <div
       data-slot="pdf-editor-document-status"
       data-state={state}
       className="text-muted-foreground grid min-h-0 flex-1 place-items-center p-6 text-center text-sm"
     >
-      {state === "loading" ? (
-        <InlineSpinner className="size-4" />
-      ) : (
-        <div className="flex max-w-sm flex-col items-center gap-3">
-          <div role={state === "error" ? "alert" : undefined}>
-            {state === "error"
-              ? (errorMessage ?? "The PDF could not be loaded.")
-              : "Open a PDF to start editing"}
-          </div>
-          {onUploadFile ? (
-            <>
-              <input
-                ref={inputRef}
-                type="file"
-                accept="application/pdf,.pdf"
-                className="sr-only"
-                tabIndex={-1}
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  if (file) onUploadFile(file)
-                  event.currentTarget.value = ""
-                }}
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => inputRef.current?.click()}
-              >
-                <UploadGlyph className="size-4" />
-                Open PDF
-              </Button>
-            </>
-          ) : null}
+      <div className="flex max-w-sm flex-col items-center gap-3">
+        <div role={state === "error" ? "alert" : undefined}>
+          {state === "error"
+            ? (errorMessage ?? "The PDF could not be loaded.")
+            : "Open a PDF to start editing"}
         </div>
-      )}
+        {onUploadFile ? (
+          <>
+            <input
+              ref={inputRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              className="sr-only"
+              tabIndex={-1}
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                if (file) onUploadFile(file)
+                event.currentTarget.value = ""
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => inputRef.current?.click()}
+            >
+              <UploadGlyph className="size-4" />
+              Open PDF
+            </Button>
+          </>
+        ) : null}
+      </div>
     </div>
   )
 }

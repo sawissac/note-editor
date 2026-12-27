@@ -47,12 +47,12 @@ import {
   suggestLight,
   themeFromPalette,
 } from "@/lib/theme-doc";
-import * as ui from "@/lib/ui-styles";
 import { createSiblingFile, saveContent } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getPath } from "@/store/selectors";
 import { ColorField } from "@/features/editors/color-field";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { PaneSplit } from "@/features/editors/pane-split";
 import {
   type PaneProps,
@@ -200,35 +200,29 @@ export default function ColorPane({ id, name, content, registerSave }: PaneProps
   return (
     <>
       <FileBarSlot>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        <PaneBarButton
+          label={copied === "css" ? "Copied" : "Copy CSS"}
+          hint="Copy the palette as CSS custom properties"
           data-testid="color-pane-copy-css-button"
           disabled={!hexes.length}
           onClick={() => void copyText(paletteCss(doc), "css")}
-          title="Copy the palette as CSS custom properties"
         >
           {copied === "css" ? (
             <IconCheck aria-hidden className="pane-icon" />
           ) : (
             <IconCopy aria-hidden className="pane-icon" />
           )}
-          {copied === "css" ? "Copied" : "Copy CSS"}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          className={ui.paneToolbarSolidBtn}
+        </PaneBarButton>
+        <PaneBarButton
+          label="Make theme"
+          hint="Create a .theme for the app from this palette"
+          solid
           data-testid="color-pane-make-theme-button"
           disabled={!hexes.length}
           onClick={makeTheme}
-          title="Create a .theme for the app from this palette"
         >
           <IconPalette aria-hidden className="pane-icon" />
-          Make theme
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       <div className="color-pane" data-testid="color-pane" onPaste={onPaste}>

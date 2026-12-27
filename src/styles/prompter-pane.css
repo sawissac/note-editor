@@ -22,7 +22,8 @@
     stroke-dashoffset: 0;
   }
 }
-/* Dots travelling along a link, earlier note → later note. */
+/* Dots travelling along a link, earlier note → later note: one period of the
+   dash pattern (24px), in steps of a pixel. */
 @keyframes prompter-edge-flow {
   to {
     stroke-dashoffset: -24;
@@ -384,8 +385,10 @@
   .prompter-edge__flow {
     @apply stroke-app-bright/0 pointer-events-none fill-none stroke-[3] [stroke-dasharray:0_24] [stroke-linecap:round];
   }
+  /* `steps`: it never stops, and a link is painted again for every new
+     position. A pixel at a time looks the same as every frame, for less. */
   .prompter-edge__flow--active {
-    @apply stroke-app-bright/70 animate-[prompter-edge-flow_1.1s_linear_infinite] motion-reduce:animate-none;
+    @apply stroke-app-bright/70 animate-[prompter-edge-flow_1.1s_steps(24)_infinite] motion-reduce:animate-none;
   }
   /* Wide, invisible: makes the link easy to hover and click. */
   .prompter-edge__hit {
@@ -439,9 +442,11 @@
   }
 
   /* ── board toolbar ─────────────────────────────────────────────── */
-  /* Floating bar, bottom centre of the board: New note | zoom | fit. */
+  /* Floating bar, bottom centre of the board: New note | zoom | fit. Solid,
+     no backdrop blur: the links move under it all the time, and each frame
+     would be blurred again. */
   .prompter-toolbar {
-    @apply border-app-border bg-app-panel/95 flex items-center gap-0.5 rounded-xl border p-1 shadow-lg shadow-black/20 backdrop-blur-sm;
+    @apply border-app-border bg-app-panel flex items-center gap-0.5 rounded-xl border p-1 shadow-lg shadow-black/20;
   }
   /* New note / New variables note: a soft accent tint, not a solid fill. */
   .prompter-toolbar__add {
@@ -502,9 +507,6 @@
   }
   .prompter-preview__layout-icon {
     @apply size-3.5;
-  }
-  .prompter-preview__copy {
-    @apply shrink-0;
   }
   .prompter-preview__body {
     @apply relative flex min-h-0 flex-1 flex-col overflow-hidden [contain:strict];

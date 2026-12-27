@@ -3,6 +3,7 @@
 import * as React from "react"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
 import { FileBarSlot } from "@/features/editors/file-bar-slot"
+import { PaneSkeleton, SheetSkeleton } from "@/features/editors/PaneSkeleton"
 import {
   useXlsxViewer,
   useXlsxViewerController,
@@ -61,7 +62,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { IconDots, IconMoon, IconDownload, IconUpload, IconSearch, IconChevronLeft, IconCircleMinus, IconCirclePlus, IconLoader2, IconChevronRight } from "@tabler/icons-react"
+import { IconDots, IconMoon, IconDownload, IconUpload, IconSearch, IconChevronLeft, IconCircleMinus, IconCirclePlus, IconChevronRight } from "@tabler/icons-react"
 import { useTouchSelectionGuard } from "@/components/extend/document-touch"
 import "@/styles/office-touch.css"
 
@@ -122,7 +123,6 @@ export function renderXlsxContextMenu({
     </div>
   )
 }
-const XLSX_LOADING_INDICATOR_DELAY_MS = 300
 const XLSX_DROPDOWN_Z_INDEX_CLASS = "z-40"
 const XLSX_SEARCH_BATCH_ROW_COUNT = 500
 const XLSX_SEARCH_DEBOUNCE_MS = 300
@@ -424,22 +424,6 @@ function scrollXlsxCellIntoView({
     behavior: "auto",
   })
 }
-function useDelayedLoadingIndicator(isLoading: boolean, delayMs: number) {
-  const [showSpinner, setShowSpinner] = React.useState(false)
-  const [previousIsLoading, setPreviousIsLoading] = React.useState(isLoading)
-  if (previousIsLoading !== isLoading) {
-    setPreviousIsLoading(isLoading)
-    setShowSpinner(false)
-  }
-  React.useEffect(() => {
-    if (!isLoading) return
-    const timeoutId = window.setTimeout(() => {
-      setShowSpinner(true)
-    }, delayMs)
-    return () => window.clearTimeout(timeoutId)
-  }, [delayMs, isLoading])
-  return isLoading && showSpinner
-}
 function ToolbarTooltip({
   label,
   children,
@@ -454,17 +438,6 @@ function ToolbarTooltip({
       </TooltipTrigger>
       <TooltipContent side="bottom">{label}</TooltipContent>
     </Tooltip>
-  )
-}
-function ViewerLoadingSurface({
-  showSpinner = true,
-}: {
-  showSpinner?: boolean
-}) {
-  return (
-    <div className="grid h-full min-h-52 w-full min-w-full place-items-center bg-transparent">
-      {showSpinner ? <InlineSpinner className="size-4" /> : null}
-    </div>
   )
 }
 function WorkbookFileActionsMenu({
@@ -1273,6 +1246,7 @@ const WorkbookSheetTabsInner = React.memo(function WorkbookSheetTabsInner({
 export function XlsxWorkbookSurface({
   className,
   isDark,
+  loadingState,
   onDownload,
   onIsDarkChange,
   onUploadClick,
@@ -1287,6 +1261,7 @@ export function XlsxWorkbookSurface({
 }: {
   className?: string
   isDark: boolean
+  loadingState?: React.ReactNode
   onDownload?: () => void
   onIsDarkChange: (checked: boolean) => void
   onUploadClick: () => void
@@ -1396,7 +1371,7 @@ export function XlsxWorkbookSurface({
                 </div>
               </div>
             }
-            loadingState={<ViewerLoadingSurface />}
+            loadingState={loadingState ?? <SheetSkeleton />}
             renderScroller={renderSearchableScroller}
             errorState={
               <div className="grid h-full w-full min-w-full place-items-center p-6 text-sm text-destructive">
@@ -1418,6 +1393,7 @@ export function XlsxViewerPreview({
   className,
   fileName,
   isDark,
+  loadingState,
   onIsDarkChange,
   persistenceKey,
   showDownload = true,
@@ -1429,6 +1405,8 @@ export function XlsxViewerPreview({
   className?: string
   fileName?: string
   isDark: boolean
+  /** Shown while the workbook loads; default: spreadsheet placeholders. */
+  loadingState?: React.ReactNode
   onIsDarkChange: (isDark: boolean) => void
   persistenceKey?: string
   showDownload?: boolean
@@ -1443,6 +1421,7 @@ export function XlsxViewerPreview({
       className={className}
       effectiveIsDark={isDark}
       fileName={fileName}
+      loadingState={loadingState}
       persistenceKey={persistenceKey}
       setNightRenderEnabled={onIsDarkChange}
       shouldRenderNightMode
@@ -1458,6 +1437,7 @@ function XlsxViewerContent({
   className,
   effectiveIsDark,
   fileName,
+  loadingState,
   persistenceKey,
   setNightRenderEnabled,
   shouldRenderNightMode,
@@ -1470,6 +1450,7 @@ function XlsxViewerContent({
   className?: string
   effectiveIsDark: boolean
   fileName?: string
+  loadingState?: React.ReactNode
   persistenceKey?: string
   setNightRenderEnabled: (checked: boolean) => void
   shouldRenderNightMode: boolean
@@ -1498,10 +1479,6 @@ function XlsxViewerContent({
   const [workbookBuffer, setWorkbookBuffer] =
     React.useState<ArrayBuffer | null>(null)
   const [loadError, setLoadError] = React.useState<string>()
-  const shouldShowLoadingSpinner = useDelayedLoadingIndicator(
-    !workbookBuffer && !loadError && !uploadedWorkbook,
-    XLSX_LOADING_INDICATOR_DELAY_MS
-  )
   React.useEffect(() => {
     let isCurrent = true
     async function loadWorkbook(): Promise<void> {
@@ -1641,7 +1618,7 @@ function XlsxViewerContent({
           showUploadButton={showUpload}
           toolbarActions={toolbarActions}
         />
-        <ViewerLoadingSurface showSpinner={shouldShowLoadingSpinner} />
+        {loadingState ?? <PaneSkeleton kind="xlsx" mode="view" />}
       </div>
     )
   }
@@ -1658,6 +1635,7 @@ function XlsxViewerContent({
         className={className}
         fileName={activeFileName}
         isDark={effectiveIsDark}
+        loadingState={loadingState}
         onDownload={() => downloadWorkbookBuffer(activeBuffer, activeFileName)}
         onIsDarkChange={setNightRenderEnabled}
         onUploadClick={() => fileInputRef.current?.click()}
@@ -1680,6 +1658,7 @@ function XlsxWorkbookLoadedViewer({
   className,
   fileName,
   isDark,
+  loadingState,
   onDownload,
   onIsDarkChange,
   onUploadClick,
@@ -1696,6 +1675,7 @@ function XlsxWorkbookLoadedViewer({
   className?: string
   fileName: string
   isDark: boolean
+  loadingState?: React.ReactNode
   onDownload: () => void
   onIsDarkChange: (checked: boolean) => void
   onUploadClick: () => void
@@ -1729,6 +1709,7 @@ function XlsxWorkbookLoadedViewer({
       <XlsxWorkbookSurface
         className={className}
         isDark={isDark}
+        loadingState={loadingState}
         onDownload={onDownload}
         onIsDarkChange={onIsDarkChange}
         onUploadClick={onUploadClick}
@@ -1879,11 +1860,6 @@ function InlineComposeRefs<T>(...refs: Array<React.Ref<T> | undefined>) {
       else ref.current = node
     }
   }
-}
-function InlineSpinner({ className, ...props }: InlineRegistryIconProps) {
-  return (
-    <IconLoader2 role="status" aria-label="Loading" className={cn("size-4 animate-spin", className)} {...props} />
-  )
 }
 type InlineRegistryIconProps = Omit<
   React.ComponentProps<"svg">,

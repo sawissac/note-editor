@@ -1,5 +1,6 @@
 import * as React from "react"
 import { FileBarSlot } from "@/features/editors/file-bar-slot"
+import { PaneSkeleton, SheetSkeleton } from "@/features/editors/PaneSkeleton"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
 import "@/styles/office-touch.css"
 import {
@@ -68,7 +69,7 @@ import {
   XLSX_CONTEXT_MENU_CLASS_NAME,
   xlsxContextMenuStyle,
 } from "@/components/extend/xlsx-viewer"
-import { IconBorderAll, IconBorderBottom, IconBorderLeft, IconBorderNone, IconBorderRight, IconBorderTop, IconCalendar, IconCurrencyDollar, IconMoon, IconPaint, IconPercentage, IconSun, IconTextColor, IconHash, IconTextWrap, IconArrowMerge, IconChevronDown, IconArrowsSplit, IconGrid4x4, IconTableMinus, IconDots, IconDownload, IconUpload, IconArrowBackUp, IconArrowForwardUp, IconBold, IconItalic, IconUnderline, IconStrikethrough, IconDropletOff, IconAlignLeft, IconAlignCenter, IconAlignRight, IconAlignBoxTopCenter, IconAlignBoxCenterMiddle, IconAlignBoxBottomCenter, IconPlus, IconTrash, IconCircleMinus, IconCirclePlus, IconLoader2 } from "@tabler/icons-react"
+import { IconBorderAll, IconBorderBottom, IconBorderLeft, IconBorderNone, IconBorderRight, IconBorderTop, IconCalendar, IconCurrencyDollar, IconMoon, IconPaint, IconPercentage, IconSun, IconTextColor, IconHash, IconTextWrap, IconArrowMerge, IconChevronDown, IconArrowsSplit, IconGrid4x4, IconTableMinus, IconDots, IconDownload, IconUpload, IconArrowBackUp, IconArrowForwardUp, IconBold, IconItalic, IconUnderline, IconStrikethrough, IconDropletOff, IconAlignLeft, IconAlignCenter, IconAlignRight, IconAlignBoxTopCenter, IconAlignBoxCenterMiddle, IconAlignBoxBottomCenter, IconPlus, IconTrash, IconCircleMinus, IconCirclePlus } from "@tabler/icons-react"
 
 function BorderAll01Glyph(props: InlineRegistryIconProps) {
   return (
@@ -145,7 +146,6 @@ function TextWrapGlyph(props: InlineRegistryIconProps) {
     <IconTextWrap {...props} />
   )
 }
-const XLSX_LOADING_INDICATOR_DELAY_MS = 300
 const XLSX_EDITOR_READ_ONLY_THRESHOLD_BYTES = 5 * 1024 * 1024
 const XLSX_DROPDOWN_Z_INDEX_CLASS = "z-40"
 const ZOOM_OPTIONS = [50, 75, 100, 125, 150, 200, 400] as const
@@ -252,22 +252,6 @@ function formatWorkbookName(fileName: string | undefined, url: string) {
   } catch {
     return rawName
   }
-}
-function useDelayedLoadingIndicator(isLoading: boolean, delayMs: number) {
-  const [showSpinner, setShowSpinner] = React.useState(false)
-  const [previousIsLoading, setPreviousIsLoading] = React.useState(isLoading)
-  if (previousIsLoading !== isLoading) {
-    setPreviousIsLoading(isLoading)
-    setShowSpinner(false)
-  }
-  React.useEffect(() => {
-    if (!isLoading) return
-    const timeoutId = window.setTimeout(() => {
-      setShowSpinner(true)
-    }, delayMs)
-    return () => window.clearTimeout(timeoutId)
-  }, [delayMs, isLoading])
-  return isLoading && showSpinner
 }
 function normalizeHexColor(value: string, fallback = DEFAULT_TEXT_COLOR) {
   const trimmed = value.trim()
@@ -626,17 +610,6 @@ function ToolbarTooltip({
       </TooltipTrigger>
       <TooltipContent side="bottom">{label}</TooltipContent>
     </Tooltip>
-  )
-}
-function EditorLoadingSurface({
-  showSpinner = true,
-}: {
-  showSpinner?: boolean
-}) {
-  return (
-    <div className="grid h-full min-h-52 w-full min-w-full place-items-center bg-transparent">
-      {showSpinner ? <InlineSpinner className="size-4" /> : null}
-    </div>
   )
 }
 function ToolbarIconButton({
@@ -1979,7 +1952,7 @@ export function XlsxEditorSurface({
                 </div>
               </div>
             }
-            loadingState={<EditorLoadingSurface />}
+            loadingState={<SheetSkeleton />}
             renderScroller={renderXlsxScroller}
             errorState={
               <div className="grid h-full w-full min-w-full place-items-center p-6 text-sm text-destructive">
@@ -2051,10 +2024,6 @@ function XlsxEditorContent({
   const displayFileName = uploadedWorkbook?.fileName ?? sourceFileName
   const workbookIdentity =
     uploadedWorkbook?.identity ?? `${url ?? "empty"}::${displayFileName}`
-  const shouldShowLoadingSpinner = useDelayedLoadingIndicator(
-    !workbookBuffer && !loadError && !uploadedWorkbook,
-    XLSX_LOADING_INDICATOR_DELAY_MS
-  )
   React.useEffect(() => {
     let isCurrent = true
     async function loadWorkbook(): Promise<void> {
@@ -2179,7 +2148,7 @@ function XlsxEditorContent({
           className="hidden"
           onChange={handleUpload}
         />
-        <EditorLoadingSurface showSpinner={shouldShowLoadingSpinner} />
+        <PaneSkeleton kind="xlsx" mode="edit" />
       </div>
     )
   }
@@ -2260,8 +2229,3 @@ type InlineRegistryIconProps = Omit<
   React.ComponentProps<"svg">,
   "children" | "strokeWidth"
 > & { strokeWidth?: number }
-function InlineSpinner({ className, ...props }: InlineRegistryIconProps) {
-  return (
-    <IconLoader2 role="status" aria-label="Loading" className={cn("size-4 animate-spin", className)} {...props} />
-  )
-}

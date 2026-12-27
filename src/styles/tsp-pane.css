@@ -2,29 +2,12 @@
 
 /* TspPane (`.tsp` TypeScript playgrounds) — BEM block `tsp-pane`.
  *
- * File-bar controls are portalled into the app's file bar. The toggles and
- * Run / Stop restyle compacto Buttons, whose size utilities sit in
- * Tailwind's utilities layer, so those rules stay unlayered (as in
- * sql-pane.css); everything else lives in `@layer components`. */
-
-/* ── file bar (unlayered: restyles compacto Buttons) ────────────── */
-.tsp-pane__toggle {
-  @apply bg-app-bg text-app-dim hover:text-app-bright data-active:bg-app-selected data-active:text-app-accent h-7 w-7 px-0 pointer-coarse:w-9;
-}
-.tsp-pane__action {
-  @apply bg-app-bg font-title text-app-dim hover:text-app-bright h-7 gap-1 px-2 text-[11px] font-semibold tracking-[0.06em] uppercase;
-}
+ * The file-bar buttons are PaneBarButton (see pane-controls.css); everything
+ * here lives in `@layer components`. */
 
 @layer components {
   .tsp-pane__icon {
     @apply size-3.5 shrink-0;
-  }
-  .tsp-pane__icon--spin {
-    @apply animate-spin;
-  }
-  /* The ⌘↵ hint inside Run; touch usually has no keyboard. */
-  .tsp-pane__shortcut {
-    @apply text-app-dim pointer-coarse:hidden;
   }
   .tsp-pane__errors {
     @apply font-title text-app-error hover:bg-app-error/10 focus-visible:ring-app-error flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-semibold outline-none focus-visible:ring-2;

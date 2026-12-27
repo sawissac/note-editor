@@ -68,3 +68,14 @@
 .pane-icon {
   @apply size-3.5 shrink-0;
 }
+/* The tooltip of an icon-only file-bar button (`PaneBarButton`): what it is,
+   and under it what exactly happens. */
+.pane-bar-tip {
+  @apply flex flex-col gap-0.5;
+}
+.pane-bar-tip__label {
+  @apply text-app-bright font-semibold;
+}
+.pane-bar-tip__hint {
+  @apply text-app-dim;
+}

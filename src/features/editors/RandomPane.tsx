@@ -22,11 +22,11 @@ import {
   parseRandomValues,
   RANDOM_STARTER,
 } from "@/lib/random-doc";
-import * as ui from "@/lib/ui-styles";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import type { TabMode } from "@/store/tabs-slice";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import {
   type PaneProps,
@@ -568,12 +568,10 @@ function CopyResult({ picks }: { picks: string[] | null }) {
   const [copied, setCopied] = React.useState(false);
   React.useEffect(() => setCopied(false), [picks]);
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      className={cn(ui.paneToolbarBtn)}
+    <PaneBarButton
+      label={copied ? "Copied" : "Copy result"}
+      hint="Copy the picked values"
       data-testid="random-pane-copy-button"
-      title="Copy the picked values"
       disabled={!picks?.length}
       onClick={async () => {
         if (!picks?.length) return;
@@ -585,9 +583,12 @@ function CopyResult({ picks }: { picks: string[] | null }) {
         }
       }}
     >
-      {copied ? <IconCheck /> : <IconCopy />}
-      {copied ? "Copied" : "Copy result"}
-    </Button>
+      {copied ? (
+        <IconCheck aria-hidden className="pane-icon" />
+      ) : (
+        <IconCopy aria-hidden className="pane-icon" />
+      )}
+    </PaneBarButton>
   );
 }
 

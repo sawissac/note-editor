@@ -1,0 +1,669 @@
+/* Loading placeholders for the board-like editors: canvas, prompter
+ * (node board), moodboard, kanban, responsive, chart and app.state.
+ * BEM blocks `canvas-skeleton`, `prompter-skeleton`, `moodboard-skeleton`,
+ * `kanban-skeleton`, `responsive-skeleton`, `chart-skeleton` and
+ * `app-state-skeleton`. Sizes mirror `canvas-pane.css`, `prompter-pane.css`,
+ * `moodboard-pane.css`, `responsive-pane.css`, `chart-pane.css` and
+ * `app-state-pane.css`; kanban has no stylesheet of its own, so its values
+ * come from the Tailwind classes in `KanbanPane.tsx`. Imported from
+ * `src/index.css`. */
+
+@layer components {
+  /* ── canvas ──────────────────────────────────────────────────────── */
+  .canvas-skeleton {
+    @apply @container relative isolate h-full min-h-0 overflow-hidden bg-white;
+  }
+  .canvas-skeleton__island {
+    @apply border-app-border bg-app-panel/95 absolute z-10 flex rounded-xl border p-1 shadow-lg shadow-black/5;
+  }
+  .canvas-skeleton__island--tools {
+    @apply top-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5;
+  }
+  .canvas-skeleton__island--view {
+    @apply bottom-3 left-3 items-center gap-0.5;
+  }
+  .canvas-skeleton__island--export {
+    @apply right-3 bottom-3 items-center;
+  }
+  .canvas-skeleton__cell {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-md;
+  }
+  .canvas-skeleton__cell--tool {
+    @apply size-9 rounded-lg;
+  }
+  .canvas-skeleton__cell--on {
+    @apply bg-app-accent-faint ring-app-border-accent ring-1 ring-inset;
+  }
+  .canvas-skeleton__icon {
+    @apply size-4.5 shrink-0;
+  }
+  .canvas-skeleton__divider {
+    @apply bg-app-border mx-0.5 h-5 w-px shrink-0 self-center;
+  }
+  .canvas-skeleton__zoom {
+    @apply mx-1 h-3 w-11 shrink-0;
+  }
+  .canvas-skeleton__export {
+    @apply flex h-8 items-center gap-1.5 px-2.5;
+  }
+  /* Drawn on the board in outline, as the pane's own shapes are. */
+  .canvas-skeleton__shape {
+    @apply absolute;
+  }
+  .canvas-skeleton__shape--rect {
+    @apply top-[22%] left-[24%] h-[18%] w-[22%] rounded-sm border-2 border-neutral-300;
+  }
+  .canvas-skeleton__shape--ellipse {
+    @apply top-[20%] left-[56%] h-[24%] w-[18%] rounded-full border-2 border-neutral-300;
+  }
+  .canvas-skeleton__shape--line {
+    @apply top-[62%] left-[30%] h-0.5 w-[30%] rotate-[-12deg] rounded-full bg-neutral-300;
+  }
+  .canvas-skeleton__shape--note {
+    --app-hover: rgb(15 23 42 / 0.09);
+    @apply top-[46%] left-[58%] flex w-[20%] flex-col gap-2 rounded-sm border-2 border-neutral-300 p-3;
+  }
+  .canvas-skeleton__export-label {
+    @apply flex items-center;
+  }
+
+  /* ── prompter (node board + preview) ─────────────────────────────── */
+  .prompter-skeleton {
+    @apply bg-app-bg h-full min-h-0;
+  }
+  /* Square grid, as the real board draws it. */
+  .prompter-skeleton__board {
+    @apply bg-app-canvas relative h-full min-h-0 w-full overflow-hidden;
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--app-border) 45%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--app-border) 45%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 24px 24px;
+  }
+  /* The cards' box, centred like the board's own "fit view". */
+  .prompter-skeleton__flow {
+    @apply absolute top-1/2 left-1/2 h-[380px] w-[580px] -translate-x-1/2 -translate-y-1/2;
+  }
+  .prompter-skeleton__links {
+    @apply absolute inset-0 size-full;
+  }
+  .prompter-skeleton__link {
+    @apply stroke-app-border-mid fill-none stroke-[2.5];
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .prompter-skeleton__note {
+    @apply border-app-border-mid bg-app-panel absolute flex w-60 flex-col rounded-lg border shadow-[0_10px_28px_-14px_rgb(0_0_0/0.55)];
+  }
+  .prompter-skeleton__note--chained {
+    @apply border-app-border-accent;
+  }
+  .prompter-skeleton__badge {
+    @apply absolute -top-2.5 -left-2.5 z-10 size-6 rounded-full;
+  }
+  .prompter-skeleton__head {
+    @apply border-app-border bg-app-bg flex h-8 items-center justify-between gap-1.5 rounded-t-lg border-b pr-1 pl-2.5;
+  }
+  .prompter-skeleton__title {
+    @apply flex min-w-0 flex-1 items-center gap-1.5;
+  }
+  .prompter-skeleton__grip {
+    @apply size-3.5 shrink-0 rounded-sm;
+  }
+  .prompter-skeleton__button {
+    @apply size-7 shrink-0 rounded-lg;
+  }
+  .prompter-skeleton__text {
+    @apply flex h-20 flex-col gap-2.5 px-3 py-3.5;
+  }
+  .prompter-skeleton__dot {
+    @apply border-app-border-mid bg-app-panel absolute top-1/2 z-10 size-2.5 -translate-y-1/2 rounded-full border-2;
+  }
+  .prompter-skeleton__dot--in {
+    @apply -left-1.5;
+  }
+  .prompter-skeleton__dot--out {
+    @apply -right-1.5;
+  }
+  .prompter-skeleton__dot--chained {
+    @apply border-app-accent;
+  }
+  .prompter-skeleton__toolbar {
+    @apply border-app-border bg-app-panel absolute z-10 flex items-center gap-0.5 rounded-xl border p-1 shadow-lg shadow-black/20;
+  }
+  .prompter-skeleton__toolbar--top {
+    @apply top-3 left-3;
+  }
+  .prompter-skeleton__toolbar--bottom {
+    @apply bottom-3 left-1/2 -translate-x-1/2;
+  }
+  .prompter-skeleton__button--add {
+    @apply bg-app-accent-faint;
+  }
+  .prompter-skeleton__button--on {
+    @apply bg-app-selected;
+  }
+  .prompter-skeleton__level {
+    @apply h-3.5 w-11 shrink-0;
+  }
+  .prompter-skeleton__divider {
+    @apply bg-app-border mx-1 h-4 w-px shrink-0;
+  }
+  .prompter-skeleton__preview {
+    @apply border-app-border bg-app-bg flex h-full min-h-0 flex-col;
+  }
+  .prompter-skeleton__bar {
+    @apply border-app-border flex h-10 shrink-0 items-center gap-2 border-b px-3;
+  }
+  .prompter-skeleton__pills {
+    @apply flex min-w-0 flex-1 items-center gap-1;
+  }
+  .prompter-skeleton__pill {
+    @apply h-6 w-20 shrink-0 rounded-full;
+  }
+  .prompter-skeleton__switch {
+    @apply border-app-border flex items-center gap-0.5 rounded-lg border p-0.5;
+  }
+  .prompter-skeleton__option {
+    @apply size-6 shrink-0 rounded-md;
+  }
+  .prompter-skeleton__body {
+    @apply flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-4;
+  }
+  .prompter-skeleton__item {
+    @apply flex items-center gap-2.5;
+  }
+  .prompter-skeleton__bullet {
+    @apply size-1.5 shrink-0 rounded-full;
+  }
+  .prompter-skeleton__foot {
+    @apply border-app-border flex h-7 shrink-0 items-center border-t px-3;
+  }
+
+  /* ── moodboard ───────────────────────────────────────────────────── */
+  .moodboard-skeleton {
+    @apply bg-app-bg h-full min-h-0;
+  }
+  .moodboard-skeleton__stage {
+    @apply @container relative isolate h-full min-h-0 overflow-hidden;
+  }
+  .moodboard-skeleton__sheet {
+    @apply bg-app-bg flex h-full w-full flex-col gap-5 overflow-hidden px-6 pt-14 pb-6 max-md:px-4;
+  }
+  .moodboard-skeleton__title {
+    @apply h-8 w-1/2 max-w-full shrink-0 rounded-md;
+  }
+  .moodboard-skeleton__grid {
+    @apply flex items-start gap-3;
+  }
+  .moodboard-skeleton__column {
+    @apply flex min-w-0 flex-1 flex-col gap-3;
+  }
+  .moodboard-skeleton__picture {
+    @apply block w-full;
+  }
+  .moodboard-skeleton__note {
+    @apply border-app-border bg-app-sidebar flex flex-col gap-2.5 border p-4;
+  }
+  .moodboard-skeleton__swatch {
+    @apply bg-app-border flex aspect-square w-full flex-col justify-end gap-1.5 rounded-md p-3;
+  }
+  .moodboard-skeleton__dock {
+    @apply absolute top-3 left-1/2 z-10 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center gap-1.5;
+  }
+  .moodboard-skeleton__island {
+    @apply border-app-border bg-app-panel/95 flex max-w-full items-center gap-0.5 overflow-hidden rounded-xl border p-1 shadow-lg shadow-black/5;
+  }
+  .moodboard-skeleton__tool {
+    @apply flex h-9 shrink-0 items-center gap-1.5 px-2.5;
+  }
+  .moodboard-skeleton__tool-label {
+    @apply flex items-center;
+  }
+  .moodboard-skeleton__icon {
+    @apply size-4.5 shrink-0 rounded-sm;
+  }
+  .moodboard-skeleton__divider {
+    @apply bg-app-border mx-0.5 h-5 w-px shrink-0 self-center;
+  }
+  .moodboard-skeleton__option {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-md;
+  }
+  .moodboard-skeleton__zoom {
+    @apply mx-1 h-3 w-11 shrink-0;
+  }
+  .moodboard-skeleton__side {
+    @apply bg-app-panel divide-app-border flex h-full min-h-0 flex-col divide-y overflow-hidden;
+  }
+  .moodboard-skeleton__section {
+    @apply flex flex-col gap-3 px-4 py-3.5;
+  }
+  .moodboard-skeleton__field {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+  .moodboard-skeleton__segmented {
+    @apply grid w-full auto-cols-fr grid-flow-col gap-1;
+  }
+  .moodboard-skeleton__segment {
+    @apply h-7 w-full rounded-md;
+  }
+  .moodboard-skeleton__switch {
+    @apply flex items-center justify-between gap-3;
+  }
+  .moodboard-skeleton__toggle {
+    @apply h-4.5 w-8 shrink-0 rounded-full;
+  }
+  .moodboard-skeleton__tips {
+    @apply mt-auto flex flex-col gap-1.5 px-4 py-3.5;
+  }
+  .moodboard-skeleton__tip {
+    @apply flex items-center gap-2;
+  }
+  .moodboard-skeleton__key {
+    @apply h-4 w-6 shrink-0 rounded;
+  }
+
+  /* ── kanban ──────────────────────────────────────────────────────── */
+  .kanban-skeleton {
+    @apply bg-app-panel flex h-full min-h-0 flex-col;
+  }
+  .kanban-skeleton__list {
+    @apply flex min-h-0 flex-1 items-start gap-3 overflow-hidden p-4;
+  }
+  .kanban-skeleton__column {
+    @apply border-app-border bg-app-sidebar flex max-h-full w-72 shrink-0 flex-col overflow-hidden rounded-lg border;
+  }
+  .kanban-skeleton__head {
+    @apply flex shrink-0 items-center gap-1.5 px-3 pt-2.5 pb-1.5;
+  }
+  .kanban-skeleton__title {
+    @apply flex min-w-0 flex-1 items-center;
+  }
+  .kanban-skeleton__count {
+    @apply h-3 w-5 shrink-0 rounded-full;
+  }
+  .kanban-skeleton__menu {
+    @apply size-6 shrink-0 rounded-md;
+  }
+  .kanban-skeleton__cards {
+    @apply flex min-h-2 flex-col gap-1.5 overflow-hidden px-2 pb-1;
+  }
+  .kanban-skeleton__card {
+    @apply border-app-border bg-app-panel flex shrink-0 flex-col gap-2 rounded-md border px-2.5 py-2;
+  }
+  .kanban-skeleton__card--tinted {
+    @apply border-l-app-accent border-l-[3px];
+  }
+  .kanban-skeleton__meta {
+    @apply flex items-center gap-2;
+  }
+  .kanban-skeleton__meta-icon {
+    @apply size-3.5 shrink-0 rounded-sm;
+  }
+  .kanban-skeleton__add {
+    @apply m-1 flex h-7 items-center gap-1.5 px-2;
+  }
+  .kanban-skeleton__add-icon {
+    @apply size-3.5 shrink-0 rounded-sm;
+  }
+  .kanban-skeleton__add-column {
+    @apply border-app-border-mid flex h-10 w-72 shrink-0 items-center gap-2 rounded-lg border border-dashed px-3;
+  }
+
+  /* ── responsive ──────────────────────────────────────────────────── */
+  .responsive-skeleton {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .responsive-skeleton__tabs {
+    @apply border-app-border flex h-11 shrink-0 items-center gap-1 border-b px-2;
+  }
+  .responsive-skeleton__tab {
+    @apply flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5;
+  }
+  .responsive-skeleton__tab--active {
+    @apply bg-app-selected ring-app-border-accent ring-1 ring-inset;
+  }
+  .responsive-skeleton__favicon {
+    @apply size-4 shrink-0 rounded-[3px];
+  }
+  .responsive-skeleton__close {
+    @apply size-5 shrink-0 rounded-md;
+  }
+  .responsive-skeleton__devices {
+    @apply ml-auto h-8 w-20 shrink-0 rounded-lg;
+  }
+  .responsive-skeleton__stage {
+    @apply bg-app-canvas relative min-w-0 flex-1 overflow-hidden;
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--app-border) 45%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--app-border) 45%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 24px 24px;
+  }
+  .responsive-skeleton__address {
+    @apply absolute inset-x-3 top-3 z-10 flex justify-center;
+  }
+  .responsive-skeleton__address-bar {
+    @apply border-app-border bg-app-panel/95 flex h-10 w-full max-w-md min-w-0 items-center gap-2 rounded-xl border pr-1.5 pl-3 shadow-lg shadow-black/20;
+  }
+  .responsive-skeleton__row {
+    @apply absolute inset-0 flex items-center justify-center gap-12;
+  }
+  .responsive-skeleton__screen {
+    @apply relative shrink-0;
+  }
+  .responsive-skeleton__screen--phone {
+    @apply h-72 w-36;
+  }
+  .responsive-skeleton__screen--tablet {
+    @apply h-72 w-52;
+  }
+  .responsive-skeleton__screen--laptop {
+    @apply h-55 w-88;
+  }
+  .responsive-skeleton__caption {
+    @apply absolute bottom-full left-0 flex h-8 min-w-24 items-center gap-2 pb-1;
+  }
+  .responsive-skeleton__glyph {
+    @apply size-4 shrink-0 rounded-sm;
+  }
+  .responsive-skeleton__body {
+    @apply bg-app-panel relative size-full;
+    box-shadow:
+      0 0 0 1px var(--app-border-mid),
+      0 24px 48px -16px rgb(0 0 0 / 0.35);
+  }
+  .responsive-skeleton__body--phone {
+    @apply rounded-[2rem] p-2.5;
+  }
+  .responsive-skeleton__body--tablet {
+    @apply rounded-[1.25rem] p-2.5;
+  }
+  .responsive-skeleton__body--laptop {
+    @apply rounded-xl p-2;
+  }
+  .responsive-skeleton__glass {
+    @apply bg-app-canvas relative isolate size-full overflow-hidden rounded-md;
+  }
+  .responsive-skeleton__glass--phone {
+    @apply rounded-[1.5rem];
+  }
+  .responsive-skeleton__glass--tablet {
+    @apply rounded-lg;
+  }
+  .responsive-skeleton__glass--laptop {
+    @apply rounded-sm;
+  }
+  .responsive-skeleton__cover {
+    @apply absolute inset-0 rounded-none;
+  }
+  .responsive-skeleton__home {
+    @apply ring-app-border-mid pointer-events-none absolute bottom-3.5 left-1/2 size-9 -translate-x-1/2 rounded-full ring-2;
+  }
+  .responsive-skeleton__stand {
+    @apply bg-app-border-mid absolute top-full left-1/2 h-4 w-[114%] -translate-x-1/2 rounded-b-2xl;
+  }
+  .responsive-skeleton__foot {
+    @apply absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-3;
+  }
+  .responsive-skeleton__screens {
+    @apply flex items-center -space-x-2;
+  }
+  .responsive-skeleton__avatar {
+    @apply size-7 shrink-0 rounded-full;
+  }
+  .responsive-skeleton__tools {
+    @apply border-app-border bg-app-panel/95 flex h-10 items-center gap-0.5 rounded-xl border px-1 shadow-lg shadow-black/20;
+  }
+  .responsive-skeleton__cell {
+    @apply size-7 shrink-0 rounded-lg;
+  }
+  .responsive-skeleton__divider {
+    @apply bg-app-border mx-0.5 h-5 w-px shrink-0;
+  }
+  .responsive-skeleton__level {
+    @apply mx-1 h-3 w-11 shrink-0;
+  }
+  .responsive-skeleton__plus {
+    @apply size-10 shrink-0 rounded-full;
+  }
+
+  /* ── chart ───────────────────────────────────────────────────────── */
+  .chart-skeleton {
+    @apply bg-app-bg flex h-full min-h-0 max-md:flex-col;
+  }
+  .chart-skeleton__palette {
+    @apply border-app-border bg-app-sidebar flex w-60 shrink-0 flex-col gap-1.5 overflow-hidden border-r p-3 max-md:w-full max-md:flex-row max-md:items-stretch max-md:overflow-hidden max-md:border-r-0 max-md:border-b;
+  }
+  .chart-skeleton__label {
+    @apply px-1 pb-1 max-md:hidden;
+  }
+  .chart-skeleton__tool-item {
+    @apply border-app-border bg-app-bg flex w-full items-center gap-2.5 rounded-md border px-2.5 py-2;
+  }
+  .chart-skeleton__tool-icon {
+    @apply size-8 shrink-0 rounded-md;
+  }
+  .chart-skeleton__tool-text {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+  .chart-skeleton__hint {
+    @apply flex max-md:hidden;
+  }
+  .chart-skeleton__board {
+    @apply min-h-0 min-w-0 flex-1 overflow-hidden p-4;
+  }
+  .chart-skeleton__grid {
+    @apply grid grid-cols-1 items-start gap-4 lg:grid-cols-2;
+  }
+  .chart-skeleton__card {
+    @apply border-app-border bg-app-panel flex min-w-0 flex-col rounded-lg border;
+  }
+  .chart-skeleton__card--wide {
+    @apply lg:col-span-2;
+  }
+  .chart-skeleton__head {
+    @apply flex items-center gap-1 px-2 pt-2;
+  }
+  .chart-skeleton__grip {
+    @apply size-6 shrink-0 rounded-md;
+  }
+  .chart-skeleton__type {
+    @apply size-4 shrink-0 rounded-sm;
+  }
+  .chart-skeleton__title {
+    @apply flex min-w-0 flex-1 items-center px-1.5;
+  }
+  .chart-skeleton__tool {
+    @apply size-6 shrink-0 rounded-md;
+  }
+  .chart-skeleton__settings {
+    @apply border-app-border mx-3 mt-2 flex flex-wrap items-end gap-2 border-b pb-3;
+  }
+  .chart-skeleton__field {
+    @apply flex min-w-0 flex-col gap-1;
+  }
+  .chart-skeleton__select {
+    @apply h-8 max-w-full rounded-md;
+  }
+  .chart-skeleton__body {
+    @apply flex min-h-0 flex-col px-3 pt-2 pb-3;
+  }
+  .chart-skeleton__view {
+    @apply relative h-65 w-full;
+  }
+  .chart-skeleton__curve {
+    @apply absolute inset-0 size-full overflow-visible;
+  }
+  .chart-skeleton__guide {
+    @apply stroke-app-border fill-none stroke-1;
+    vector-effect: non-scaling-stroke;
+  }
+  .chart-skeleton__stroke {
+    @apply stroke-app-border-mid fill-none stroke-[3];
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .chart-skeleton__plot {
+    @apply border-app-border-mid flex h-65 items-stretch gap-3 border-b border-l px-3 pt-2;
+  }
+  .chart-skeleton__slot {
+    @apply flex min-w-0 flex-1 items-end justify-center;
+  }
+  .chart-skeleton__bar {
+    @apply w-full rounded-t-md rounded-b-none;
+  }
+  .chart-skeleton__ticks {
+    @apply mt-1.5 flex gap-3 px-3;
+  }
+  .chart-skeleton__ring-wrap {
+    @apply flex h-65 items-center justify-center gap-8;
+  }
+  .chart-skeleton__ring {
+    @apply border-app-hover border-t-app-border-mid border-r-app-border-mid size-44 shrink-0 rounded-full border-[18px];
+  }
+  .chart-skeleton__legend {
+    @apply flex flex-col gap-2.5;
+  }
+  .chart-skeleton__legend-item {
+    @apply flex items-center gap-2;
+  }
+  .chart-skeleton__swatch {
+    @apply size-3 shrink-0 rounded-sm;
+  }
+  .chart-skeleton__rows {
+    @apply flex h-65 flex-col justify-center gap-3;
+  }
+  .chart-skeleton__row {
+    @apply flex items-center gap-3;
+  }
+  .chart-skeleton__track {
+    @apply flex min-w-0 flex-1 items-center;
+  }
+  .chart-skeleton__hbar {
+    @apply h-5 rounded-sm;
+  }
+
+  /* ── app.state (state tree + details) ────────────────────────────── */
+  .app-state-skeleton {
+    @apply bg-app-bg h-full min-h-0;
+  }
+  .app-state-skeleton__stage {
+    @apply relative h-full min-h-0 overflow-hidden;
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--app-border) 45%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--app-border) 45%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 24px 24px;
+  }
+  .app-state-skeleton__links {
+    @apply absolute inset-0 size-full;
+  }
+  .app-state-skeleton__link {
+    @apply stroke-app-border-mid fill-none stroke-[1.25];
+    vector-effect: non-scaling-stroke;
+  }
+  .app-state-skeleton__item {
+    @apply absolute size-0;
+  }
+  .app-state-skeleton__dot {
+    @apply absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2;
+  }
+  .app-state-skeleton__dot--object {
+    @apply border-app-accent bg-app-panel;
+  }
+  .app-state-skeleton__dot--array {
+    @apply border-app-warn bg-app-panel;
+  }
+  .app-state-skeleton__dot--string {
+    @apply border-app-success bg-app-success;
+  }
+  .app-state-skeleton__dot--number {
+    @apply border-app-warn bg-app-warn;
+  }
+  .app-state-skeleton__dot--boolean {
+    @apply border-app-accent-dim bg-app-accent-dim;
+  }
+  .app-state-skeleton__dot--selected {
+    @apply border-app-bright scale-125;
+  }
+  .app-state-skeleton__label {
+    @apply absolute top-1/2 left-3.5 -translate-y-1/2;
+  }
+  .app-state-skeleton__hint {
+    @apply border-app-border bg-app-panel/80 absolute bottom-3 left-3 flex rounded-md border px-2 py-1.5 backdrop-blur-sm;
+  }
+  .app-state-skeleton__side {
+    @apply bg-app-panel divide-app-border flex h-full min-h-0 flex-col divide-y overflow-hidden;
+  }
+  .app-state-skeleton__section {
+    @apply flex flex-col gap-2.5 p-3;
+  }
+  .app-state-skeleton__section--grow {
+    @apply min-h-40 flex-1;
+  }
+  .app-state-skeleton__counts {
+    @apply grid grid-cols-2 gap-2;
+  }
+  .app-state-skeleton__count {
+    @apply border-app-border bg-app-bg flex flex-col gap-2 rounded-md border px-2.5 py-2;
+  }
+  .app-state-skeleton__count-value {
+    @apply h-4.5 w-10 rounded-sm;
+  }
+  .app-state-skeleton__detail {
+    @apply border-app-border bg-app-bg flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-md border p-2;
+  }
+  .app-state-skeleton__legend {
+    @apply grid grid-cols-3 gap-1.5;
+  }
+  .app-state-skeleton__legend-item {
+    @apply flex items-center gap-1.5;
+  }
+  .app-state-skeleton__swatch {
+    @apply size-3 shrink-0 rounded-full;
+  }
+}
+
+/* Narrow boards: the same rules as above, by the board's own width. */
+@container (width < 40rem) {
+  .canvas-skeleton__island--tools {
+    @apply gap-0;
+  }
+  .canvas-skeleton__export-label {
+    @apply sr-only;
+  }
+}
+
+@container (width < 44rem) {
+  .moodboard-skeleton__tool {
+    @apply px-2;
+  }
+  .moodboard-skeleton__tool-label {
+    @apply hidden;
+  }
+  .moodboard-skeleton__column--extra {
+    @apply hidden;
+  }
+}

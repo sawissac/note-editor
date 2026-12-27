@@ -290,9 +290,6 @@
 
 /* ── audio-pane × compacto ────────────────────────────────────────────
  * Unlayered so these outrank the components' own utilities, without `!`. */
-.audio-pane__bar-icon {
-  @apply w-7 px-0;
-}
 .audio-recorder__device {
   @apply w-64 max-w-full;
 }

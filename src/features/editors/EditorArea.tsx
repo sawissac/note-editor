@@ -93,6 +93,7 @@ import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import { PaneSkeleton } from "@/features/editors/PaneSkeleton";
 import { renderPane } from "@/features/editors/pane-registry";
 import { KIND_IDS, kindDef } from "@/lib/kind-registry";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   PaneFocusProvider,
@@ -657,7 +658,7 @@ function FilePane({
   if (state.status === "loading") {
     // Same skeleton the pane's Suspense shows while its chunk loads, so
     // reading the file and loading the editor read as one continuous state.
-    body = <PaneSkeleton kind={kind} mode={mode} />;
+    body = <PaneSkeleton kind={kind} mode={mode} name={name} id={id} />;
   } else if (state.status === "error") {
     body = (
       <PaneMessage tone="error">
@@ -744,7 +745,14 @@ function FilePane({
                     out of a blur once its skeleton goes. */}
                 <SkeletonRevealScope target={bodyRef}>
                   <React.Suspense
-                    fallback={<PaneSkeleton kind={kind} mode={mode} />}
+                    fallback={
+                      <PaneSkeleton
+                        kind={kind}
+                        mode={mode}
+                        name={name}
+                        id={id}
+                      />
+                    }
                   >
                     {body}
                   </React.Suspense>
@@ -891,6 +899,7 @@ function PaneToolbar({
         <ButtonGroup role="radiogroup" aria-label="Mode">
           <ModeButton
             active={mode === "edit"}
+            label={kind === "csv" || kind === "schema" ? "Raw" : "Edit"}
             hint={
               kind === "csv" || kind === "schema"
                 ? "Edit the raw text source"
@@ -899,10 +908,12 @@ function PaneToolbar({
             onClick={() => onMode("edit")}
           >
             {kind === "csv" || kind === "schema" ? <IconCode /> : <IconEdit />}
-            {kind === "csv" || kind === "schema" ? "Raw" : "Edit"}
           </ModeButton>
           <ModeButton
             active={mode === "view"}
+            label={
+              kind === "csv" ? "Table" : kind === "schema" ? "Builder" : "View"
+            }
             hint={
               kind === "csv"
                 ? "Show as a sortable table"
@@ -919,7 +930,6 @@ function PaneToolbar({
             ) : (
               <IconEye />
             )}
-            {kind === "csv" ? "Table" : kind === "schema" ? "Builder" : "View"}
           </ModeButton>
         </ButtonGroup>
       ) : null}
@@ -1039,32 +1049,29 @@ const TOOLBAR_BTN = ui.paneToolbarBtn;
 
 function ModeButton({
   active,
+  label,
   hint,
   onClick,
   children,
 }: {
   active: boolean;
-  /** Tooltip explaining what this mode shows. */
+  label: string;
+  /** Second line of the tooltip: what this mode shows. */
   hint: string;
   onClick: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <Button
-      title={hint}
-      variant="outline"
-      size="sm"
+    <PaneBarButton
+      label={label}
+      hint={hint}
       role="radio"
       aria-checked={active}
       data-active={active || undefined}
       onClick={onClick}
-      className={cn(
-        TOOLBAR_BTN,
-        "data-active:bg-app-selected data-active:text-app-accent",
-      )}
     >
       {children}
-    </Button>
+    </PaneBarButton>
   );
 }
 

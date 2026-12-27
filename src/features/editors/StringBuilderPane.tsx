@@ -3,7 +3,6 @@ import { IconHammer, IconWand } from "@tabler/icons-react";
 import * as React from "react";
 
 import { useShake } from "@/components/craft/use-shake";
-import { Button } from "@/components/ui/button";
 import {
   ResizableGroup,
   ResizableHandle,
@@ -16,6 +15,7 @@ import type {
   EditorMarker,
 } from "@/features/editors/CodeEditor";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import {
   type PaneProps,
@@ -35,6 +35,7 @@ import { StringBuilderPanel } from "@/features/editors/string-builder/StringBuil
 import { useStringBuild } from "@/features/editors/string-builder/use-string-build";
 import { useDebouncedSave } from "@/features/editors/use-file-content";
 import { baseNameLength } from "@/lib/file-types";
+import { builderChoice, rememberBuilderChoice } from "@/lib/string-builder-choice";
 import {
   formatTemplate,
   lineColumn,
@@ -42,7 +43,6 @@ import {
   type Span,
 } from "@/lib/string-template";
 import { readTagAt } from "@/lib/string-tag";
-import * as ui from "@/lib/ui-styles";
 import {
   BREAKPOINT,
   isCoarsePointer,
@@ -55,32 +55,16 @@ import { useAppDispatch } from "@/store";
 const MAX_DECORATIONS = 4_000;
 const MAX_MARKERS = 100;
 
-const LAST_CHOICE = "string-builder:open";
-const choiceOf = (fileId: string) => `${LAST_CHOICE}:${fileId}`;
-
 /**
  * Whether the builder shows when a file opens: as this file was left; else
  * when it holds a working tag; else, for a blank file, as the user last left
  * any file (shown the first time). An existing plain note stays plain.
  */
 function startsOpen(fileId: string, text: string) {
-  try {
-    const own = localStorage.getItem(choiceOf(fileId));
-    if (own !== null) return own === "1";
-    if (!text.trim()) return localStorage.getItem(LAST_CHOICE) !== "0";
-  } catch {
-    // No storage: decide from the text alone.
-  }
+  const own = builderChoice(fileId);
+  if (own !== null) return own;
+  if (!text.trim()) return builderChoice() !== false;
   return parseTemplate(text).tags.some((tag) => tag.kind !== "broken");
-}
-
-function rememberOpen(fileId: string, open: boolean) {
-  try {
-    localStorage.setItem(choiceOf(fileId), open ? "1" : "0");
-    localStorage.setItem(LAST_CHOICE, open ? "1" : "0");
-  } catch {
-    // Per-viewer convenience only.
-  }
 }
 
 /**
@@ -155,7 +139,7 @@ export default function StringBuilderPane({
   const toggle = (next: boolean) => {
     setOpen(next);
     setPointed(null);
-    rememberOpen(id, next);
+    rememberBuilderChoice(id, next);
   };
 
   const shownText = React.useDeferredValue(text);
@@ -301,34 +285,26 @@ export default function StringBuilderPane({
     <>
       <FileBarSlot>
         {open ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={ui.paneToolbarBtn}
+          <PaneBarButton
+            label="Format"
+            hint="Tidy the pieces between {{ }}; your text stays as it is"
             disabled={tidy}
-            title="Tidy the pieces between {{ }}; your text stays as it is"
             data-testid="string-builder-format-button"
             onClick={format}
           >
             <IconWand aria-hidden />
-            Format
-          </Button>
+          </PaneBarButton>
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        <PaneBarButton
+          label="String builder"
+          hint={open ? "Hide the string builder" : "Show the string builder"}
           data-active={open || undefined}
           aria-pressed={open}
-          title={open ? "Hide the string builder" : "Show the string builder"}
           data-testid="string-builder-toggle-button"
           onClick={() => toggle(!open)}
         >
           <IconHammer aria-hidden />
-          String builder
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
       <ResizableGroup orientation={wide ? "horizontal" : "vertical"}>
         <ResizablePanel

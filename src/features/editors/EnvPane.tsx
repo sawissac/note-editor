@@ -2,7 +2,6 @@ import "@/styles/env-pane.css";
 import { IconAlertTriangle, IconWand } from "@tabler/icons-react";
 import * as React from "react";
 
-import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -17,6 +16,7 @@ import type {
   EditorMarker,
 } from "@/features/editors/CodeEditor";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import {
   type PaneProps,
@@ -72,23 +72,20 @@ export default function EnvPane({
             apiRef.current?.reveal(start, end);
           }}
         />
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs"
+        <PaneBarButton
+          label="Format"
+          hint="Reformat the whole file"
           disabled={
             !text.trim() || problems.some((p) => p.severity === "error")
           }
-          title="Reformat the whole file"
           data-testid="env-pane-format-button"
           onClick={() => {
             const next = formatEnv(text);
             if (next !== null) apiRef.current?.replaceAll(next);
           }}
         >
-          <IconWand className="size-3.5" />
-          Format
-        </Button>
+          <IconWand aria-hidden className="pane-icon" />
+        </PaneBarButton>
       </FileBarSlot>
       <LazyCodeEditor
         path={`${id}.env`}

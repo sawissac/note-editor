@@ -80,10 +80,10 @@ import { fetchBookmarkPreview } from "@/lib/bookmark-preview";
 import { cn } from "@/lib/cn";
 import { enter, exit, glide, quick } from "@/lib/motion";
 import { Unfold } from "@/components/unfold";
-import * as ui from "@/lib/ui-styles";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { PaneSplit } from "@/features/editors/pane-split";
 import {
   type PaneProps,
@@ -647,12 +647,9 @@ export default function BookmarkPane({
     <>
       <FileBarSlot>
         {missingPreviews.length ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={ui.paneToolbarBtn}
-            title={`Fetch website previews for ${Math.min(PREVIEW_BATCH, missingPreviews.length)} of the ${missingPreviews.length} bookmarks without one`}
+          <PaneBarButton
+            label={`Get previews (${missingPreviews.length})`}
+            hint={`Fetch website previews for ${Math.min(PREVIEW_BATCH, missingPreviews.length)} of the ${missingPreviews.length} bookmarks without one`}
             data-testid="bookmark-pane-previews-button"
             onClick={() =>
               void loadPreviews(
@@ -661,21 +658,16 @@ export default function BookmarkPane({
             }
           >
             <IconPhotoSearch aria-hidden className="pane-icon" />
-            Previews ({missingPreviews.length})
-          </Button>
+          </PaneBarButton>
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
-          title="Import a browser bookmarks file (bookmarks.html)"
+        <PaneBarButton
+          label="Import bookmarks"
+          hint="From a browser bookmarks file (bookmarks.html)"
           data-testid="bookmark-pane-import-button"
           onClick={() => importRef.current?.click()}
         >
           <IconUpload aria-hidden className="pane-icon" />
-          Import
-        </Button>
+        </PaneBarButton>
         <input
           ref={importRef}
           type="file"
@@ -690,42 +682,32 @@ export default function BookmarkPane({
             if (file) void importFile(file);
           }}
         />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(ui.paneToolbarBtn, "w-7 px-0 pointer-coarse:w-9")}
+        <PaneBarButton
+          label="Cards"
           data-active={doc.view === "grid" || undefined}
           aria-pressed={doc.view === "grid"}
-          aria-label="Cards"
           data-testid="bookmark-pane-grid-view-button"
           onClick={() => update((d) => ({ ...d, view: "grid" }))}
         >
           <IconLayoutGrid aria-hidden className="pane-icon" />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(ui.paneToolbarBtn, "w-7 px-0 pointer-coarse:w-9")}
+        </PaneBarButton>
+        <PaneBarButton
+          label="List"
           data-active={doc.view === "list" || undefined}
           aria-pressed={doc.view === "list"}
-          aria-label="List"
           data-testid="bookmark-pane-list-view-button"
           onClick={() => update((d) => ({ ...d, view: "list" }))}
         >
           <IconLayoutList aria-hidden className="pane-icon" />
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          className={ui.paneToolbarSolidBtn}
+        </PaneBarButton>
+        <PaneBarButton
+          label="Add bookmark"
+          solid
           data-testid="bookmark-pane-add-button"
           onClick={() => openAdd()}
         >
           <IconPlus aria-hidden className="pane-icon" />
-          Add
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       <div

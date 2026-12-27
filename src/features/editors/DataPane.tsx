@@ -1,7 +1,6 @@
 import { IconAlertTriangle, IconSparkles, IconWand } from "@tabler/icons-react";
 import * as React from "react";
 
-import { Button } from "@/components/ui/button";
 import {
   type DataKind,
   formatData,
@@ -15,8 +14,10 @@ import type {
   CodeEditorApi,
   EditorMarker,
 } from "@/features/editors/CodeEditor";
+import type { CodeShape } from "@/features/editors/CodeSkeleton";
 import { FakeDataDialog } from "@/features/editors/FakeDataDialog";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import {
   type PaneProps,
@@ -43,6 +44,9 @@ const PARSE_DELAY = 150;
  * @param props.mockData - Offer "Mock data" (JSON only). Default `false`;
  *   config-like JSON (keys, prompts, keymaps) leaves it off.
  *
+ * @param props.skeleton - Source the loading placeholder draws. Default: plain
+ *   data of `kind`; keys, prompts and keymaps pass their own.
+ *
  * Test ids: `data-pane-source-input`, `data-pane-status-message`,
  * `data-pane-format-button`, `data-pane-mock-data-button`.
  */
@@ -54,7 +58,13 @@ export default function DataPane({
   kind,
   showStatus = true,
   mockData = false,
-}: PaneProps & { kind: DataKind; showStatus?: boolean; mockData?: boolean }) {
+  skeleton,
+}: PaneProps & {
+  kind: DataKind;
+  showStatus?: boolean;
+  mockData?: boolean;
+  skeleton?: CodeShape;
+}) {
   const dispatch = useAppDispatch();
   const [text, setText] = React.useState(
     typeof content === "string" ? content : "",
@@ -89,33 +99,27 @@ export default function DataPane({
       {showStatus ? (
         <ParseStatus result={parsed} testId="data-pane-status-message" />
       ) : null}
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-7 text-xs"
+      <PaneBarButton
+        label="Format"
+        hint="Reformat the whole file"
         disabled={!parsed.ok || !text.trim()}
-        title="Reformat the whole file"
         data-testid="data-pane-format-button"
         onClick={() => {
           const next = formatData(kind, text);
           if (next !== null) apiRef.current?.replaceAll(next);
         }}
       >
-        <IconWand className="size-3.5" />
-        Format
-      </Button>
+        <IconWand aria-hidden className="pane-icon" />
+      </PaneBarButton>
       {mockData && kind === "json" ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs"
-          title="Generate mock data: a JSON array of realistic sample items"
+        <PaneBarButton
+          label="Mock data"
+          hint="Generate mock data: a JSON array of realistic sample items"
           data-testid="data-pane-mock-data-button"
           onClick={() => setMockOpen(true)}
         >
-          <IconSparkles className="size-3.5" />
-          Mock data
-        </Button>
+          <IconSparkles aria-hidden className="pane-icon" />
+        </PaneBarButton>
       ) : null}
     </FileBarSlot>
   );
@@ -140,6 +144,7 @@ export default function DataPane({
       <LazyCodeEditor
         path={`${id}.${kind}`}
         language={LANGUAGE[kind]}
+        skeleton={skeleton}
         aria-label={`${kind.toUpperCase()} source`}
         data-testid="data-pane-source-input"
         autoFocus={focusOnMount}

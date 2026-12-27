@@ -20,13 +20,12 @@ import {
 } from "d3";
 import * as React from "react";
 
-import { Button } from "@/components/ui/button";
-import * as ui from "@/lib/ui-styles";
 import { useCoarsePointer } from "@/lib/use-media-query";
 import { saveContent } from "@/store/actions";
 import type { FsNode } from "@/store/fs-slice";
 import { type RootState, useAppDispatch, useAppStore } from "@/store";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { PaneSplit } from "@/features/editors/pane-split";
 import {
   type PaneProps,
@@ -481,15 +480,12 @@ export default function AppStatePane({ id, registerSave }: PaneProps) {
   return (
     <>
       <FileBarSlot>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        <PaneBarButton
+          label={frozen ? "Resume" : "Pause"}
+          hint={frozen ? "Follow the store again" : "Freeze the current state"}
           data-active={frozen ? true : undefined}
           aria-pressed={Boolean(frozen)}
           data-testid="app-state-pane-pause-button"
-          title={frozen ? "Follow the store again" : "Freeze the current state"}
           onClick={() => setFrozen((f) => (f ? null : live))}
         >
           {frozen ? (
@@ -497,44 +493,31 @@ export default function AppStatePane({ id, registerSave }: PaneProps) {
           ) : (
             <IconPlayerPause aria-hidden className="pane-icon" />
           )}
-          {frozen ? "Resume" : "Pause"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        </PaneBarButton>
+        <PaneBarButton
+          label="Expand all"
+          hint="Open every object and array"
           data-testid="app-state-pane-expand-button"
-          title="Open every object and array"
           onClick={() => setOpen(new Set(containerPaths(state)))}
         >
           <IconFoldDown aria-hidden className="pane-icon" />
-          Expand
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        </PaneBarButton>
+        <PaneBarButton
+          label="Collapse all"
+          hint="Back to the top-level slices"
           data-testid="app-state-pane-collapse-button"
-          title="Back to the top-level slices"
           onClick={() => setOpen(new Set(DEFAULT_OPEN))}
         >
           <IconFoldUp aria-hidden className="pane-icon" />
-          Collapse
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        </PaneBarButton>
+        <PaneBarButton
+          label="Fit to view"
+          hint="Fit the tree to the view"
           data-testid="app-state-pane-fit-button"
-          title="Fit the tree to the view"
           onClick={fit}
         >
           <IconArrowsMaximize aria-hidden className="pane-icon" />
-          Fit
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       <div className="app-state-pane" data-testid="app-state-pane">

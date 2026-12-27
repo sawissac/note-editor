@@ -350,6 +350,8 @@ export default defineConfig(({ mode }) => {
         "mediabunny",
         "@mediabunny/mp3-encoder",
         "@mediabunny/flac-encoder",
+        // Preset pictures of the prompt board (.prompter).
+        "three",
         // Chunk PDF: imported by its worker only.
         "pdf-lib",
         "fflate",

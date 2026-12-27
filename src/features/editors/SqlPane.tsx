@@ -1,4 +1,3 @@
-import "@/styles/sql-pane.css";
 import {
   IconAlertTriangle,
   IconLoader2,
@@ -10,7 +9,6 @@ import * as React from "react";
 import type { QueryExecResult, SqlJsStatic } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
 
-import { Button } from "@/components/ui/button";
 import {
   ResizableGroup,
   ResizableHandle,
@@ -39,6 +37,7 @@ import type {
   CompletionSource,
 } from "@/features/editors/CodeEditor";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import {
   type PaneProps,
@@ -260,32 +259,23 @@ export default function SqlPane({
   return (
     <>
       <FileBarSlot>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs"
-          title={`Run the selection, or the whole file (${mod}Enter)`}
+        <PaneBarButton
+          label="Run"
+          hint={`Run the selection, or the whole file (${mod}Enter)`}
           disabled={run.status === "running"}
           data-testid="sql-pane-run-button"
           onClick={() => void execute()}
         >
           {run.status === "running" ? (
-            <IconLoader2 className="size-3.5 animate-spin" />
+            <IconLoader2 aria-hidden className="pane-icon animate-spin" />
           ) : (
-            <IconPlayerPlay className="size-3.5" />
+            <IconPlayerPlay aria-hidden className="pane-icon" />
           )}
-          Run
-          <span className="sql-pane__shortcut">{mod}↵</span>
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(ui.paneToolbarBtn, "sql-pane__results-toggle")}
+        </PaneBarButton>
+        <PaneBarButton
+          label={showResults ? "Hide results" : "Show results"}
           data-active={showResults || undefined}
           aria-pressed={showResults}
-          aria-label={showResults ? "Hide results" : "Show results"}
-          title={showResults ? "Hide results" : "Show results"}
           data-testid="sql-pane-results-toggle-button"
           onClick={() => setShowResults((v) => !v)}
         >
@@ -294,7 +284,7 @@ export default function SqlPane({
           ) : (
             <IconTableOff aria-hidden className="pane-icon" />
           )}
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
       <ResizableGroup orientation="vertical">
         <ResizablePanel id="sql-source" defaultSize="60%" minSize="120px">

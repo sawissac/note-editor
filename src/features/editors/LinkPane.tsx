@@ -36,6 +36,7 @@ import type { FsNode } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getPath } from "@/store/selectors";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   useSaveHandler,
@@ -214,18 +215,13 @@ function LinkView({
         >
           {summary}
         </span>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
-          title="Pick other files"
+        <PaneBarButton
+          label="Pick other files"
           data-testid="link-pane-change-button"
           onClick={onChangeFiles}
         >
-          <IconPencil />
-          Files
-        </Button>
+          <IconPencil aria-hidden className="pane-icon" />
+        </PaneBarButton>
       </FileBarSlot>
 
       <div className="link-pane__body">

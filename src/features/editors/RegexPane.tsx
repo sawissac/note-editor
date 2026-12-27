@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/cn";
-import * as ui from "@/lib/ui-styles";
 import { BREAKPOINT, useMediaQuery } from "@/lib/use-media-query";
 import {
   compileRegex,
@@ -49,6 +48,7 @@ import type {
   EditorMarker,
 } from "@/features/editors/CodeEditor";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import {
   type PaneProps,
@@ -290,12 +290,9 @@ export default function RegexPane({
           timedOut={timedOut}
           run={run}
         />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
-          title="Copy as a JavaScript literal, /pattern/flags"
+        <PaneBarButton
+          label={copied ? "Copied" : "Copy regex"}
+          hint="As a JavaScript literal, /pattern/flags"
           disabled={!valid}
           data-testid="regex-pane-copy-button"
           onClick={copy}
@@ -305,8 +302,7 @@ export default function RegexPane({
           ) : (
             <IconCopy className="regex-pane__icon" />
           )}
-          Copy
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
       <ResizableGroup
         orientation={wide ? "horizontal" : "vertical"}
@@ -316,6 +312,7 @@ export default function RegexPane({
           <LazyCodeEditor
             path={`${id}.txt`}
             language="plaintext"
+            skeleton="regex"
             wordWrap
             aria-label="Text to test"
             data-testid="regex-pane-text-input"

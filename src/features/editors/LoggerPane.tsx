@@ -34,12 +34,12 @@ import {
   parseLogger,
   serializeLogger,
 } from "@/lib/logger-doc";
-import * as ui from "@/lib/ui-styles";
 import { addFileWithContent, openFile, saveContent } from "@/store/actions";
 import type { FsNode } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getPath } from "@/store/selectors";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   useSaveHandler,
@@ -314,17 +314,13 @@ export default function LoggerPane({ id, content, registerSave }: PaneProps) {
           Logging
         </label>
         {target ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={ui.paneToolbarBtn}
+          <PaneBarButton
+            label={`Open ${target.name}`}
             data-testid="logger-pane-open-log-button"
             onClick={() => dispatch(openFile(target.id))}
           >
-            <IconExternalLink />
-            Open {target.name}
-          </Button>
+            <IconExternalLink aria-hidden className="pane-icon" />
+          </PaneBarButton>
         ) : null}
       </FileBarSlot>
 

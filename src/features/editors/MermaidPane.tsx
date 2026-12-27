@@ -11,7 +11,6 @@ import * as React from "react";
 
 import { DiagramArt } from "@/components/empty-art";
 import { EmptyState } from "@/components/empty-state";
-import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   ResizableGroup,
@@ -27,12 +26,12 @@ import type { MermaidTask } from "@/lib/mermaid-ai";
 import { renderMermaidPng, renderMermaidSvg } from "@/lib/mermaid-render";
 import { detectMermaidType, FLOWCHART } from "@/lib/mermaid-types";
 import { downloadFile } from "@/lib/storage";
-import * as ui from "@/lib/ui-styles";
 import { BREAKPOINT, useMediaQuery } from "@/lib/use-media-query";
 import { createAtPath, saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import type { TabMode } from "@/store/tabs-slice";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import { MermaidZoom } from "@/features/editors/MermaidZoom";
 import type { CodeEditorApi } from "@/features/editors/CodeEditor";
@@ -259,38 +258,30 @@ function MermaidImageActions({
           <IconAlertTriangle className="size-3.5" /> Fix diagram
         </span>
       ) : null}
-      <Button
-        variant="outline"
-        size="sm"
+      <PaneBarButton
+        label="Download PNG"
         data-testid="mermaid-pane-download-png-button"
-        title="Download as PNG image"
         disabled={disabled}
-        className={cn(ui.paneToolbarBtn)}
         onClick={() => void download("png")}
       >
         {busy === "png" ? (
-          <IconLoader2 className="animate-spin" />
+          <IconLoader2 aria-hidden className="pane-icon animate-spin" />
         ) : (
-          <IconFileTypePng />
+          <IconFileTypePng aria-hidden className="pane-icon" />
         )}
-        PNG
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
+      </PaneBarButton>
+      <PaneBarButton
+        label="Download SVG"
         data-testid="mermaid-pane-download-svg-button"
-        title="Download as SVG image"
         disabled={disabled}
-        className={cn(ui.paneToolbarBtn)}
         onClick={() => void download("svg")}
       >
         {busy === "svg" ? (
-          <IconLoader2 className="animate-spin" />
+          <IconLoader2 aria-hidden className="pane-icon animate-spin" />
         ) : (
-          <IconFileTypeSvg />
+          <IconFileTypeSvg aria-hidden className="pane-icon" />
         )}
-        SVG
-      </Button>
+      </PaneBarButton>
     </ButtonGroup>
   );
 }

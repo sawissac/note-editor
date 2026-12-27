@@ -197,8 +197,3 @@
 .diff-picker__slot-clear {
   @apply hover:text-app-error;
 }
-/* Square icon button in the file bar; 36px wide on touch to match the
- * touch layer's height floor. */
-.diff-pane__bar-button {
-  @apply w-7 px-0 pointer-coarse:w-9;
-}

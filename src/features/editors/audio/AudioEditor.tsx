@@ -84,7 +84,6 @@ import { runAi } from "@/lib/ai-run";
 import { providerInfo } from "@/lib/chat-doc";
 import { transcriptFixPrompt } from "@/system-prompts";
 import { cn } from "@/lib/cn";
-import * as ui from "@/lib/ui-styles";
 import { useDragSensors } from "@/lib/dnd-sensors";
 import { baseNameLength, kindOf } from "@/lib/file-types";
 import { hrefOf } from "@/lib/note-links";
@@ -96,6 +95,7 @@ import type { FsNode } from "@/store/fs-slice";
 import { getPath } from "@/store/selectors";
 import { uiActions } from "@/store/ui-slice";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   saveOpenEditors,
@@ -104,7 +104,7 @@ import {
 } from "@/features/editors/pane-context";
 import { PaneSkeleton } from "@/features/editors/PaneSkeleton";
 import { useBinaryAutosave } from "@/features/editors/use-binary-autosave";
-import { BarIconButton, errorText } from "@/features/editors/audio/audio-ui";
+import { errorText } from "@/features/editors/audio/audio-ui";
 import { AudioClipBlock } from "@/features/editors/audio/AudioClipBlock";
 import { AudioClipPanel } from "@/features/editors/audio/AudioClipPanel";
 import { AudioExportMenu } from "@/features/editors/audio/AudioExportMenu";
@@ -247,7 +247,7 @@ function conform(clip: AudioClip, duration: number): AudioClip {
  * for all `.audio` files); `audio-pane` (`--drop`) and its `__scroll`, `__body`,
  * `__track`, `__placeholder`, `__empty-status`, `__controls`, `__hint`,
  * `__dock`, `__dock-group`, `__position`, `__clock`, `__notice`
- * (`--error`), `__spacer`, `__message`, `__bar-icon` elements.
+ * (`--error`), `__spacer`, `__message` elements.
  *
  * Edge cases:
  * - A sound that won't decode → the editor shows an error and leaves the
@@ -1155,32 +1155,29 @@ export function AudioEditor({
     <>
       <FileBarSlot>
         <ButtonGroup aria-label="History">
-          <BarIconButton
+          <PaneBarButton
             label="Undo (⌘Z)"
-            testId="audio-editor-undo-button"
+            data-testid="audio-editor-undo-button"
             disabled={!canUndo || isBusy}
             onClick={() => go(-1)}
           >
             <IconArrowBackUp />
-          </BarIconButton>
-          <BarIconButton
+          </PaneBarButton>
+          <PaneBarButton
             label="Redo (⇧⌘Z)"
-            testId="audio-editor-redo-button"
+            data-testid="audio-editor-redo-button"
             disabled={!canRedo || isBusy}
             onClick={() => go(1)}
           >
             <IconArrowForwardUp />
-          </BarIconButton>
+          </PaneBarButton>
         </ButtonGroup>
         {/* Last in the slot, so it sits beside the file bar's Ask AI. */}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        <PaneBarButton
           aria-pressed={panelOpen}
           data-active={panelOpen ? "" : undefined}
-          title={
+          label="Transcribe"
+          hint={
             panelOpen
               ? "Hide the transcript"
               : "Show the transcript: turn the clips' words into text"
@@ -1189,8 +1186,7 @@ export function AudioEditor({
           onClick={() => setPanelOpen((open) => !open)}
         >
           <IconSubtitles aria-hidden />
-          Transcribe
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       {/* The clips, and the transcript panel on their right when open;

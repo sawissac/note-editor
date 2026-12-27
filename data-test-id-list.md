@@ -123,6 +123,8 @@
 - `code-skeleton` — CodeSkeleton / placeholder while Monaco downloads and boots
 - `diff-lines-skeleton` — DiffLinesSkeleton / diff rows while both files are read
 - `diagram-skeleton` — DiagramSkeleton / Mermaid preview before its first render
+- `page-skeleton` — PageSkeleton / Word page while the editor parses the file
+- `sheet-skeleton` — SheetSkeleton / spreadsheet grid while the workbook is parsed
 
 ## MermaidPane (image download)
 - `mermaid-pane-download-png-button` — MermaidPane / download PNG button
@@ -1708,6 +1710,7 @@ Note: the hub nav is now a custom tablist with a sliding pill; it keeps `workspa
 - `prompter-preset-<noteId>-<optionId>-item` — PrompterPreset / one option, press to pick or drop
 - `prompter-preset-<noteId>-status-message` — PrompterPreset / in the prompt, or not connected yet
 - `prompter-preset-<noteId>-clear-button` — PrompterPreset / drop every picked option (not on identity, aspect ratio)
+- `prompter-preset-<noteId>-picture` — PrompterPreset / what the picked options look like: one simple 3D object (character position, lighting, camera only)
 
 ## ChainLink (PrompterPane)
 - `prompter-edge-<linkId>-remove-button` — ChainLink / Disconnect, at the link's middle (hover / selected)

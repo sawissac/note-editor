@@ -38,6 +38,8 @@ import {
   type Node,
   type NodeProps,
   NodeToolbar,
+  type OnEdgesChange,
+  type OnNodesChange,
   Panel,
   Position,
   ReactFlow,
@@ -46,7 +48,7 @@ import {
   useReactFlow,
   useReactFlowStoreApi,
   useUpdateNodeInternals,
-  useViewport,
+  useViewportStore,
   ViewportPortal,
   type XYPosition,
 } from "@xyflow/react";
@@ -55,7 +57,6 @@ import * as React from "react";
 
 import { NumberPop } from "@/components/craft/number-pop";
 import { IconSwap } from "@/components/craft/swap";
-import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import {
   appendSpoken,
@@ -66,6 +67,7 @@ import {
 } from "@/features/editors/Dictation";
 import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
 import { MicButton } from "@/features/editors/MicButton";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   usePaneFocused,
@@ -81,6 +83,7 @@ import {
   PRESET_ICONS,
   PresetMenu,
   PrompterPreset,
+  showsPicture,
 } from "@/features/editors/PrompterPreset";
 import { VariantPicker } from "@/features/editors/PrompterVariants";
 import { PrompterTooltip as ToolTip } from "@/features/editors/PrompterTooltip";
@@ -127,9 +130,9 @@ import {
   VAR_NAME,
   cleanVarName,
   readChains,
+  samePrompts,
   serializePrompter,
 } from "@/lib/prompter-doc";
-import * as ui from "@/lib/ui-styles";
 import { openFile, saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 
@@ -169,16 +172,22 @@ type ChainEdge = Edge<Record<string, never>, "chain">;
 const NOTE_WIDTH = 256;
 /** A fresh note's height, board units (header + three lines). */
 const NOTE_HEIGHT = 150;
+/** A preset node's height once its picture shows, board units. */
+const PRESET_HEIGHT = 340;
 /** A new node is in view and at rest after this long. */
 const NODE_REST_MS = 400;
 /** Clear space kept around a new note. */
 const NOTE_GAP = 32;
 
 /**
- * The spot nearest `wanted` where a new note overlaps no other: tried on
- * rings of a grid around it, closest ring first.
+ * The spot nearest `wanted` where a new note `height` tall overlaps no
+ * other: tried on rings of a grid around it, closest ring first.
  */
-function freeSpot(nodes: readonly NoteNode[], wanted: XYPosition): XYPosition {
+function freeSpot(
+  nodes: readonly NoteNode[],
+  wanted: XYPosition,
+  height: number,
+): XYPosition {
   const boxes = nodes.map((n) => ({
     x: n.position.x,
     y: n.position.y,
@@ -190,11 +199,11 @@ function freeSpot(nodes: readonly NoteNode[], wanted: XYPosition): XYPosition {
       (b) =>
         p.x + NOTE_WIDTH + NOTE_GAP <= b.x ||
         b.x + b.w + NOTE_GAP <= p.x ||
-        p.y + NOTE_HEIGHT + NOTE_GAP <= b.y ||
+        p.y + height + NOTE_GAP <= b.y ||
         b.y + b.h + NOTE_GAP <= p.y,
     );
   const stepX = NOTE_WIDTH + NOTE_GAP;
-  const stepY = NOTE_HEIGHT + NOTE_GAP;
+  const stepY = height + NOTE_GAP;
   for (let ring = 0; ring < 12; ring++) {
     const spots: XYPosition[] = [];
     for (let i = -ring; i <= ring; i++) {
@@ -610,10 +619,12 @@ function useFocusWhenNew(
  *
  * Preset nodes (identity, character position, expression and hands, lighting
  * and color, camera, style, aspect ratio) offer a dropdown of ready-made
- * options; identity (how closely to match a reference image) and aspect
- * ratio take one at a time, the character nodes one of each group. The node shows the options' names only; their wording
- * is in the prompt. Preset nodes connected straight to each other make one
- * combined prompt: two style nodes become one blend, and different sets
+ * options; identity (how closely to match a reference image) and aspect ratio
+ * take one at a time, the character nodes one of each group. The node shows
+ * the options' names; character position, lighting and camera also show what
+ * the picks do together on a simple 3D object. The wording is in the prompt,
+ * the picture never is. Preset nodes connected straight to each other make
+ * one combined prompt: two style nodes become one blend, and different sets
  * come together as one scene. While one is selected on a chain, the right
  * side stays on that chain.
  *
@@ -762,6 +773,9 @@ function PrompterBoard({
   // note is dragged, React draws the moving note first and works these out
   // when it has time, instead of on every frame.
   const settledDoc = React.useDeferredValue(doc);
+  // The same object while a note only moves: chains and prompts are not
+  // worked out again until a move changes the order the options read in.
+  const chainDoc = useSteady(settledDoc, samePrompts);
 
   // ── saving ────────────────────────────────────────────────────────
   const serialized = React.useMemo(
@@ -827,8 +841,8 @@ function PrompterBoard({
   const sources = usePromptSources();
   const importRefs = useSteady(
     React.useMemo(
-      () => settledDoc.notes.filter((n) => n.kind === "prompt"),
-      [settledDoc],
+      () => chainDoc.notes.filter((n) => n.kind === "prompt"),
+      [chainDoc],
     ),
     sameRefs,
   );
@@ -843,15 +857,15 @@ function PrompterBoard({
     sameImports,
   );
   const readings = React.useMemo(
-    () => readChains(settledDoc, imports),
-    [settledDoc, imports],
+    () => readChains(chainDoc, imports),
+    [chainDoc, imports],
   );
   // Kept the same object while their contents don't change (a drag moves
   // notes, not chains), so the cards reading them don't redraw each frame.
   const feedIds = useSteady(
     React.useMemo(
-      () => new Set(settledDoc.notes.filter(isFeedNote).map((n) => n.id)),
-      [settledDoc],
+      () => new Set(chainDoc.notes.filter(isFeedNote).map((n) => n.id)),
+      [chainDoc],
     ),
     sameSet,
   );
@@ -859,16 +873,14 @@ function PrompterBoard({
     React.useMemo(
       () =>
         new Set(
-          settledDoc.links
-            .filter((l) => feedIds.has(l.from))
-            .map((l) => l.from),
+          chainDoc.links.filter((l) => feedIds.has(l.from)).map((l) => l.from),
         ),
-      [settledDoc, feedIds],
+      [chainDoc, feedIds],
     ),
     sameSet,
   );
   const carried = useSteady(
-    React.useMemo(() => carriedValues(settledDoc), [settledDoc]),
+    React.useMemo(() => carriedValues(chainDoc), [chainDoc]),
     sameCarried,
   );
   const chains = useSteady(
@@ -930,9 +942,9 @@ function PrompterBoard({
   const options = React.useMemo(
     () =>
       reading?.forks.length
-        ? chainVariants(settledDoc, reading, imports)
+        ? chainVariants(chainDoc, reading, imports)
         : { variants: [], total: 0 },
-    [settledDoc, reading, imports],
+    [chainDoc, reading, imports],
   );
   const variantTotal = options.total;
   const variants = useSteady<readonly PromptVariant[]>(
@@ -944,8 +956,8 @@ function PrompterBoard({
     ? null
     : (variants.find((v) => v.id === pickedId) ?? null);
   const soleText = React.useMemo(
-    () => (soleNote ? notePrompt(settledDoc, soleNote, imports) : ""),
-    [soleNote, settledDoc, imports],
+    () => (soleNote ? notePrompt(chainDoc, soleNote, imports) : ""),
+    [soleNote, chainDoc, imports],
   );
   const prompt = alone ? soleText : (picked?.prompt ?? reading?.prompt ?? "");
   const litNotes = useSteady<ReadonlySet<string>>(
@@ -1002,14 +1014,19 @@ function PrompterBoard({
               y: rect.top + rect.height / 2,
             })
           : { x: 0, y: 0 };
-        position = freeSpot(flow.getNodes(), {
-          x: center.x - NOTE_WIDTH / 2,
-          y: center.y - NOTE_HEIGHT / 2,
-        });
+        const height =
+          data.preset && showsPicture(data.preset)
+            ? PRESET_HEIGHT
+            : NOTE_HEIGHT;
+        position = freeSpot(
+          flow.getNodes(),
+          { x: center.x - NOTE_WIDTH / 2, y: center.y - height / 2 },
+          height,
+        );
         // Bring the new note into view, keeping the zoom.
         void flow.setCenter(
           position.x + NOTE_WIDTH / 2,
-          position.y + NOTE_HEIGHT / 2,
+          position.y + height / 2,
           { zoom: flow.getZoom(), duration: 380 },
         );
       }
@@ -1082,6 +1099,36 @@ function PrompterBoard({
     );
     setShownNote(c.source);
   }, []);
+
+  /** The toolbar's buttons: a new node of `kind` in the middle of the view. */
+  const addKind = React.useCallback(
+    (kind: NoteKind, preset?: PresetKind) =>
+      addNote(
+        undefined,
+        kind,
+        preset && { text: "", preset, picks: initialPicks(preset) },
+      ),
+    [addNote],
+  );
+
+  // Steady functions: a new one makes React Flow go through every node.
+  const onNodesChange = React.useCallback<OnNodesChange<NoteNode>>(
+    (changes) => setNodes((current) => changes.applyTo(current)),
+    [],
+  );
+  const onEdgesChange = React.useCallback<OnEdgesChange<ChainEdge>>(
+    (changes) => setEdges((current) => changes.applyTo(current)),
+    [],
+  );
+  const isValidConnection = React.useCallback(
+    (c: Connection | ChainEdge) =>
+      canConnect(docRef.current, c.source, c.target),
+    [],
+  );
+  const showNodesChain = React.useCallback(
+    (_: unknown, node: NoteNode) => setShownNote(node.id),
+    [],
+  );
 
   const clearFocusId = React.useCallback(() => setFocusId(null), []);
   const selectedNotes = selectedNodes.length;
@@ -1412,29 +1459,23 @@ function PrompterBoard({
               edges={edges}
               nodeTypes={NODE_TYPES}
               edgeTypes={EDGE_TYPES}
-              onNodesChange={(changes) =>
-                setNodes((current) => changes.applyTo(current))
-              }
-              onEdgesChange={(changes) =>
-                setEdges((current) => changes.applyTo(current))
-              }
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
               onConnect={onConnect}
-              isValidConnection={(c) =>
-                canConnect(docRef.current, c.source, c.target)
-              }
-              onNodeClick={(_, node) => setShownNote(node.id)}
-              onNodeDragStart={(_, node) => setShownNote(node.id)}
+              isValidConnection={isValidConnection}
+              onNodeClick={showNodesChain}
+              onNodeDragStart={showNodesChain}
               connectionLineType={ConnectionLineType.Bezier}
               connectionRadius={40}
               fitView
-              fitViewOptions={{ padding: 0.25, maxZoom: 1 }}
+              fitViewOptions={FIT_VIEW}
               minZoom={MIN_ZOOM}
               maxZoom={MAX_ZOOM}
               zoomOnDoubleClick={false}
               selectionOnDrag={tool === "select"}
-              panOnDrag={tool === "select" ? [1, 2] : true}
+              panOnDrag={tool === "select" ? PAN_BUTTONS : true}
               selectionMode={SelectionMode.Partial}
-              deleteKeyCode={focused ? ["Backspace", "Delete"] : null}
+              deleteKeyCode={focused ? DELETE_KEYS : null}
               // A click with a slight wobble stays a click, not a drag.
               nodeDragThreshold={4}
             >
@@ -1451,22 +1492,7 @@ function PrompterBoard({
                 selected={selectedNotes}
                 onDuplicate={duplicate}
               />
-              <BoardToolbar
-                tool={tool}
-                onTool={setTool}
-                onAddNote={() => addNote()}
-                onAddVars={() => addNote(undefined, "vars")}
-                onAddColor={() => addNote(undefined, "color")}
-                onAddTemp={() => addNote(undefined, "temp")}
-                onAddPrompt={() => addNote(undefined, "prompt")}
-                onAddPreset={(preset) =>
-                  addNote(undefined, "preset", {
-                    text: "",
-                    preset,
-                    picks: initialPicks(preset),
-                  })
-                }
-              />
+              <BoardToolbar tool={tool} onTool={setTool} onAdd={addKind} />
               {/* Behind the notes and links, in board units. */}
               <ViewportPortal>
                 {groups.map((group) => (
@@ -1611,41 +1637,10 @@ const PreviewPanel = React.memo(function PreviewPanel({
             ))}
           </div>
         ) : null}
-        {/* List: a paragraph per note, options listed under their note.
-            Paragraph: the whole chain as one paragraph, options inline. */}
-        <div
-          className="prompter-preview__layout"
-          role="group"
-          aria-label="Prompt layout"
-        >
-          {(
-            [
-              ["list", "List: a paragraph per node", IconList],
-              ["paragraph", "Paragraph: one block of text", IconPilcrow],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <ToolTip key={value} label={label}>
-              <button
-                type="button"
-                className={cn(
-                  "prompter-preview__layout-button",
-                  format === value && "prompter-preview__layout-button--on",
-                )}
-                aria-label={label}
-                aria-pressed={format === value}
-                data-testid={`prompter-preview-${value}-layout-button`}
-                onClick={() => onFormat(value)}
-              >
-                <Icon aria-hidden className="prompter-preview__layout-icon" />
-              </button>
-            </ToolTip>
-          ))}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(ui.paneToolbarBtn, "prompter-preview__copy")}
+        <LayoutSwitch format={format} onFormat={onFormat} />
+        <PaneBarButton
+          label={copied ? "Copied" : "Copy prompt"}
+          hint="The text shown below, as Markdown"
           data-testid="prompter-preview-copy-button"
           disabled={!prompt}
           onClick={() => copy(prompt)}
@@ -1653,8 +1648,7 @@ const PreviewPanel = React.memo(function PreviewPanel({
           <IconSwap id={copied ? "done" : "copy"}>
             {copied ? <IconCheck aria-hidden /> : <IconCopy aria-hidden />}
           </IconSwap>
-          {copied ? "Copied" : "Copy"}
-        </Button>
+        </PaneBarButton>
       </header>
 
       <AnimatePresence initial={false}>
@@ -1705,6 +1699,50 @@ const PreviewPanel = React.memo(function PreviewPanel({
           : "No chain yet"}
       </footer>
     </section>
+  );
+});
+
+/**
+ * How the prompt is laid out. List: a paragraph per note, options listed
+ * under their note. Paragraph: the whole chain as one paragraph, options
+ * inline. Apart from the panel, which redraws with every letter typed.
+ */
+const LayoutSwitch = React.memo(function LayoutSwitch({
+  format,
+  onFormat,
+}: {
+  format: PrompterFormat;
+  onFormat: (format: PrompterFormat) => void;
+}) {
+  return (
+    <div
+      className="prompter-preview__layout"
+      role="group"
+      aria-label="Prompt layout"
+    >
+      {(
+        [
+          ["list", "List: a paragraph per node", IconList],
+          ["paragraph", "Paragraph: one block of text", IconPilcrow],
+        ] as const
+      ).map(([value, label, Icon]) => (
+        <ToolTip key={value} label={label}>
+          <button
+            type="button"
+            className={cn(
+              "prompter-preview__layout-button",
+              format === value && "prompter-preview__layout-button--on",
+            )}
+            aria-label={label}
+            aria-pressed={format === value}
+            data-testid={`prompter-preview-${value}-layout-button`}
+            onClick={() => onFormat(value)}
+          >
+            <Icon aria-hidden className="prompter-preview__layout-icon" />
+          </button>
+        </ToolTip>
+      ))}
+    </div>
   );
 });
 
@@ -3052,6 +3090,11 @@ function OptionBox({
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2;
 const ZOOM_MS = 220;
+/** How the board is brought into view as a whole. */
+const FIT_VIEW = { padding: 0.25, maxZoom: 1 };
+/** With the Select tool only the middle and right buttons pan. */
+const PAN_BUTTONS = [1, 2];
+const DELETE_KEYS = ["Backspace", "Delete"];
 
 /**
  * The board's floating bar, bottom centre: New note, then zoom out / level
@@ -3065,7 +3108,7 @@ type BoardTool = "select" | "hand";
  * Undo and Redo, top left of the board; Duplicate pops in beside them while
  * nodes are selected. The arrows swing the way they go when pressed.
  */
-function EditBar({
+const EditBar = React.memo(function EditBar({
   canUndo,
   canRedo,
   onUndo,
@@ -3148,30 +3191,19 @@ function EditBar({
       </AnimatePresence>
     </Panel>
   );
-}
+});
 
-function BoardToolbar({
+const BoardToolbar = React.memo(function BoardToolbar({
   tool,
   onTool,
-  onAddNote,
-  onAddVars,
-  onAddColor,
-  onAddTemp,
-  onAddPrompt,
-  onAddPreset,
+  onAdd,
 }: {
   tool: BoardTool;
   onTool: (tool: BoardTool) => void;
-  onAddNote: () => void;
-  onAddVars: () => void;
-  onAddColor: () => void;
-  onAddTemp: () => void;
-  onAddPrompt: () => void;
-  onAddPreset: (preset: PresetKind) => void;
+  /** Adds a node; `preset` names the set of a preset node. */
+  onAdd: (kind: NoteKind, preset?: PresetKind) => void;
 }) {
   const flow = useReactFlow();
-  const { zoom } = useViewport();
-  const percent = Math.round(zoom * 100);
 
   return (
     <Panel
@@ -3187,7 +3219,7 @@ function BoardToolbar({
           className="prompter-toolbar__add"
           aria-label="New node"
           data-testid="prompter-pane-new-note-button"
-          onClick={onAddNote}
+          onClick={() => onAdd("note")}
         >
           <IconPlus aria-hidden className="prompter-toolbar__icon" />
         </button>
@@ -3198,7 +3230,7 @@ function BoardToolbar({
           className="prompter-toolbar__add"
           aria-label="Import a prompt file"
           data-testid="prompter-pane-new-prompt-button"
-          onClick={onAddPrompt}
+          onClick={() => onAdd("prompt")}
         >
           <IconFileImport aria-hidden className="prompter-toolbar__icon" />
         </button>
@@ -3209,7 +3241,7 @@ function BoardToolbar({
           className="prompter-toolbar__add"
           aria-label="New variables node"
           data-testid="prompter-pane-new-vars-button"
-          onClick={onAddVars}
+          onClick={() => onAdd("vars")}
         >
           <IconCodeVariablePlus
             aria-hidden
@@ -3223,7 +3255,7 @@ function BoardToolbar({
           className="prompter-toolbar__add"
           aria-label="New color node"
           data-testid="prompter-pane-new-color-button"
-          onClick={onAddColor}
+          onClick={() => onAdd("color")}
         >
           <IconPalette aria-hidden className="prompter-toolbar__icon" />
         </button>
@@ -3234,12 +3266,12 @@ function BoardToolbar({
           className="prompter-toolbar__add"
           aria-label="New temp node"
           data-testid="prompter-pane-new-temp-button"
-          onClick={onAddTemp}
+          onClick={() => onAdd("temp")}
         >
           <IconStack2 aria-hidden className="prompter-toolbar__icon" />
         </button>
       </ToolTip>
-      <PresetMenu onAdd={onAddPreset} />
+      <PresetMenu onAdd={(preset) => onAdd("preset", preset)} />
       <span aria-hidden className="prompter-toolbar__divider" />
       <ToolTip label="Select: drag to box-select" keys="V">
         <button
@@ -3272,6 +3304,34 @@ function BoardToolbar({
         </button>
       </ToolTip>
       <span aria-hidden className="prompter-toolbar__divider" />
+      <ZoomButtons />
+      <span aria-hidden className="prompter-toolbar__divider" />
+      <ToolTip label="Fit all nodes">
+        <button
+          type="button"
+          className="prompter-toolbar__button"
+          aria-label="Fit all nodes in view"
+          data-testid="prompter-pane-fit-button"
+          onClick={() => void flow.fitView({ ...FIT_VIEW, duration: 380 })}
+        >
+          <IconFocusCentered aria-hidden className="prompter-toolbar__icon" />
+        </button>
+      </ToolTip>
+    </Panel>
+  );
+});
+
+/**
+ * Zoom out, the zoom level (press: back to 100%) and zoom in. Apart from the
+ * rest of the toolbar, so zooming redraws these three buttons only.
+ */
+function ZoomButtons() {
+  const flow = useReactFlow();
+  const zoom = useViewportStore((state) => state.transform[2]);
+  const percent = Math.round(zoom * 100);
+
+  return (
+    <>
       <ToolTip label="Zoom out">
         <button
           type="button"
@@ -3307,21 +3367,7 @@ function BoardToolbar({
           <IconZoomIn aria-hidden className="prompter-toolbar__icon" />
         </button>
       </ToolTip>
-      <span aria-hidden className="prompter-toolbar__divider" />
-      <ToolTip label="Fit all nodes">
-        <button
-          type="button"
-          className="prompter-toolbar__button"
-          aria-label="Fit all nodes in view"
-          data-testid="prompter-pane-fit-button"
-          onClick={() =>
-            void flow.fitView({ duration: 380, padding: 0.25, maxZoom: 1 })
-          }
-        >
-          <IconFocusCentered aria-hidden className="prompter-toolbar__icon" />
-        </button>
-      </ToolTip>
-    </Panel>
+    </>
   );
 }
 

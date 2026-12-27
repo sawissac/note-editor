@@ -95,6 +95,7 @@ export default function SchemaPane({
     <LazyCodeEditor
       path={`${id}.schema.json`}
       language="json"
+      skeleton="schema"
       aria-label="Raw JSON Schema"
       data-testid="schema-pane-raw-input"
       placeholder={'{\n  "type": "object",\n  "properties": {}\n}'}

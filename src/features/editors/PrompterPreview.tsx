@@ -21,10 +21,17 @@ import { mathPlugin } from "@/features/editors/math-plugin";
 import { cn } from "@/lib/cn";
 
 /**
+ * The least time between two updates, ms. Each one reads the whole prompt
+ * again and rebuilds it on screen, too much for every letter of a long one.
+ */
+const UPDATE_GAP_MS = 150;
+
+/**
  * The joined prompt of a `.prompter` chain, shown in the same MDXEditor the
  * notes app uses, read-only: the text comes from the chained notes, so it
  * is edited there. Follows `markdown` without remounting (no flash between
- * keystrokes on the board).
+ * keystrokes on the board): at once, then at most every
+ * {@link UPDATE_GAP_MS} while it keeps changing.
  *
  * Loaded lazily by `PrompterPane`, so MDXEditor is its own chunk.
  *
@@ -45,6 +52,7 @@ export default function PrompterPreview({
   const editorRef = React.useRef<MDXEditorMethods>(null);
   // What the editor shows now, so an unchanged prompt is never re-set.
   const shown = React.useRef(markdown);
+  const shownAt = React.useRef(-Infinity);
   const plugins = React.useMemo(
     () => [
       headingsPlugin(),
@@ -71,8 +79,18 @@ export default function PrompterPreview({
 
   React.useEffect(() => {
     if (shown.current === markdown) return;
-    shown.current = markdown;
-    editorRef.current?.setMarkdown(markdown);
+    const show = () => {
+      shown.current = markdown;
+      shownAt.current = performance.now();
+      editorRef.current?.setMarkdown(markdown);
+    };
+    const wait = shownAt.current + UPDATE_GAP_MS - performance.now();
+    if (wait <= 0) {
+      show();
+      return;
+    }
+    const timer = setTimeout(show, wait);
+    return () => clearTimeout(timer);
   }, [markdown]);
 
   return (

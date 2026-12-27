@@ -5,7 +5,8 @@
  * (`PrompterPreset.tsx`) — BEM block:
  *
  * `prompter-preset`: the inside of the node (its frame is `prompter-note`,
- *   like every step of a chain), and its dropdown. */
+ *   like every step of a chain) with a picture of what the picks look like,
+ *   and its dropdown, which shows a small picture of each option. */
 
 @layer components {
   /* ── inside the node ─────────────────────────────────────────────── */
@@ -29,6 +30,20 @@
   }
   .prompter-preset__note {
     @apply font-description text-app-dim m-0 px-3 pt-2 text-[11px] leading-snug;
+  }
+  /* What the picks look like: one 3D picture of all of them together. */
+  .prompter-preset__picture {
+    @apply bg-app-hover relative mx-2 mt-2 aspect-[4/3] overflow-hidden rounded-md;
+  }
+  /* Fades in once drawn; until then its box holds the place. */
+  .prompter-preset__scene {
+    @apply block size-full opacity-0 transition-opacity duration-(--motion-duration-base);
+  }
+  .prompter-preset__scene--drawn {
+    @apply opacity-100;
+  }
+  .prompter-preset__trouble {
+    @apply font-description text-app-dim absolute inset-0 m-0 flex items-center justify-center px-4 text-center text-[11px] leading-snug;
   }
   .prompter-preset__foot {
     @apply border-app-border text-app-dim mt-2 flex h-8 items-center justify-between gap-2 border-t pr-1.5 pl-3 text-[11px];
@@ -60,6 +75,15 @@
   .prompter-preset__frame {
     @apply border-app-dim rounded-[2px] border;
   }
+  .prompter-preset__option-name {
+    @apply min-w-0 flex-1;
+  }
+  .prompter-preset__thumb {
+    @apply bg-app-hover h-12 w-16 shrink-0 self-center overflow-hidden rounded;
+  }
+  .prompter-preset__tip {
+    @apply font-description text-app-dim border-app-border m-0 border-b px-3 py-1.5 text-[11px] leading-snug;
+  }
   .prompter-preset__box {
     @apply border-app-border-mid flex size-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors duration-(--motion-duration-fast);
   }
@@ -76,7 +100,7 @@
  * utilities, which outrank `@layer components`; these are unlayered so they
  * win (same as `prompter-import`). */
 .prompter-preset__picker {
-  @apply w-64 max-w-[calc(100vw-1rem)] overflow-hidden p-0;
+  @apply w-72 max-w-[calc(100vw-1rem)] overflow-hidden p-0;
 }
 .prompter-preset__menu {
   @apply max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto;
@@ -88,7 +112,7 @@
   @apply bg-transparent;
 }
 .prompter-preset__list {
-  @apply max-h-[min(20rem,50vh)];
+  @apply max-h-[min(24rem,45vh)];
 }
 .prompter-preset__none {
   @apply text-app-dim px-4 py-5 text-center text-[12px];
@@ -97,7 +121,7 @@
   @apply py-0.5;
 }
 .prompter-preset__option {
-  @apply cursor-pointer gap-2 px-2 py-1.5 text-[12px];
+  @apply cursor-pointer gap-2 px-2 py-1 text-[12px];
 }
 .prompter-preset__check {
   @apply text-app-accent size-3;

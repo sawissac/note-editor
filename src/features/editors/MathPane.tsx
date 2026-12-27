@@ -2,7 +2,6 @@ import "@/styles/math-pane.css";
 import {
   IconAlertTriangle,
   IconCheck,
-  IconChevronDown,
   IconCopy,
   IconFileExport,
   IconMarkdown,
@@ -18,7 +17,7 @@ import * as React from "react";
 import type { PanelImperativeHandle } from "react-resizable-panels";
 
 import { SuccessCheck } from "@/components/craft/success-check";
-import { IconSwap, TextSwap } from "@/components/craft/swap";
+import { IconSwap } from "@/components/craft/swap";
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import {
@@ -64,6 +63,7 @@ import { createSiblingFile, saveContent } from "@/store/actions";
 import { uiActions } from "@/store/ui-slice";
 import { useAppDispatch } from "@/store";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   useSaveHandler,
@@ -746,28 +746,9 @@ export default function MathPane({
   const copyMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs"
-          disabled={!run.lines.some((r) => r.type === "value")}
-          title="Copy or save the sums with their answers"
-          data-testid="math-pane-copy-button"
-        >
-          <IconSwap
-            id={menuFailed ? "failed" : copiedMenu ? "done" : "copy"}
-            className="size-3.5"
-          >
-            {menuFailed ? (
-              <IconAlertTriangle className="text-app-error size-3.5" />
-            ) : copiedMenu ? (
-              <SuccessCheck className="size-3.5" />
-            ) : (
-              <IconCopy className="size-3.5" />
-            )}
-          </IconSwap>
-          <TextSwap>
-            {menuFailed
+        <PaneBarButton
+          label={
+            menuFailed
               ? "Copy failed"
               : copied === "file"
                 ? "Copied"
@@ -775,10 +756,28 @@ export default function MathPane({
                   ? "Copied LaTeX"
                   : copied === "markdown"
                     ? "Copied Markdown"
-                    : "Copy"}
-          </TextSwap>
-          <IconChevronDown className="size-3" />
-        </Button>
+                    : "Copy sums"
+          }
+          hint="Copy or save the sums with their answers"
+          disabled={!run.lines.some((r) => r.type === "value")}
+          data-testid="math-pane-copy-button"
+        >
+          <IconSwap
+            id={menuFailed ? "failed" : copiedMenu ? "done" : "copy"}
+            className="pane-icon"
+          >
+            {menuFailed ? (
+              <IconAlertTriangle
+                aria-hidden
+                className="pane-icon text-app-error"
+              />
+            ) : copiedMenu ? (
+              <SuccessCheck aria-hidden className="pane-icon" />
+            ) : (
+              <IconCopy aria-hidden className="pane-icon" />
+            )}
+          </IconSwap>
+        </PaneBarButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuItem

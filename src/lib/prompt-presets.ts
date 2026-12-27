@@ -673,6 +673,13 @@ const CAMERA: PresetSet = {
   ],
 };
 
+/** Styles by name: the prompt says the name, so each one must stand alone. */
+const styles = (names: readonly string[]): PresetOption[] =>
+  names.map((name) => ({
+    id: name.toLowerCase().replace(/\s+/g, "-"),
+    name,
+  }));
+
 const STYLE: PresetSet = {
   title: "Style Blending",
   topic: "style",
@@ -680,7 +687,30 @@ const STYLE: PresetSet = {
   // No lead: styles blend in a sentence of their own (`styleText`).
   groups: [
     {
-      options: [
+      heading: "Character art",
+      options: styles([
+        "Realistic Character Art",
+        "Semi-Realistic Character Art",
+        "Stylized Realism",
+        "Stylized Character Art",
+        "Cartoon Character Art",
+        "Exaggerated Character Art",
+        "Anime",
+        "Chibi",
+        "Comic Book Art",
+        "Painterly Character Art",
+        "Hand-Painted Character Art",
+        "Flat Vector Art",
+        "Pixel Art",
+        "Low-Poly Art",
+        "Cel-Shaded Art",
+        "Minimalist Character Art",
+        "Cute Casual Art",
+      ]),
+    },
+    {
+      heading: "Art, genre and photography",
+      options: styles([
         "Infrared Photography",
         "Light Painting",
         "Tilt-Shift Photography",
@@ -716,10 +746,7 @@ const STYLE: PresetSet = {
         "3D Isometric Art",
         "Voxel Art",
         "Photobashing",
-      ].map((name) => ({
-        id: name.toLowerCase().replace(/\s+/g, "-"),
-        name,
-      })),
+      ]),
     },
   ],
 };

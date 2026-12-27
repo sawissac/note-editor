@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { CodeSkeleton } from "@/features/editors/CodeSkeleton";
+import { CodeSkeleton, codeShapeOf } from "@/features/editors/CodeSkeleton";
 
 // Monaco is large — fetch it only when a text or Mermaid editor mounts.
 const CodeEditor = React.lazy(() => import("@/features/editors/CodeEditor"));
@@ -18,7 +18,7 @@ export function LazyCodeEditor(props: React.ComponentProps<typeof CodeEditor>) {
         props.singleLine ? (
           <div className="bg-app-bg h-full" />
         ) : (
-          <CodeSkeleton />
+          <CodeSkeleton shape={props.skeleton ?? codeShapeOf(props.language)} />
         )
       }
     >

@@ -156,3 +156,11 @@ export const paneToolbarBtn =
  */
 export const paneToolbarSolidBtn =
   "h-7 gap-1 px-2 font-title text-[11px] font-semibold tracking-[0.06em] uppercase [&_svg:not([class*='size-'])]:size-3.5";
+
+/**
+ * Turns {@link paneToolbarBtn} or {@link paneToolbarSolidBtn} into a square
+ * for an icon alone. Used by `PaneBarButton`, which says `aria-disabled`
+ * instead of `disabled` to keep its tooltip.
+ */
+export const paneToolbarIcon =
+  "w-7 px-0 pointer-coarse:w-9 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";

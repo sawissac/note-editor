@@ -1,8 +1,9 @@
 import "@/styles/app-info-pane.css";
 import {
-  IconArrowsSort,
+  IconCategory,
   IconExternalLink,
   IconPlayerPlay,
+  IconSortAZ,
 } from "@tabler/icons-react";
 import * as React from "react";
 
@@ -19,12 +20,12 @@ import {
 } from "@/lib/file-types";
 import { KIND_LIBRARIES } from "@/lib/kind-libraries";
 import { KINDS, TOGGLEABLE_KINDS } from "@/lib/kind-registry";
-import * as ui from "@/lib/ui-styles";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import { useDisabledKinds } from "@/store/selectors";
 import { settingsActions } from "@/store/settings-slice";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   useSaveHandler,
@@ -126,33 +127,29 @@ export default function AppInfoPane({ id, registerSave }: PaneProps) {
   return (
     <>
       <FileBarSlot>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        <PaneBarButton
+          label={sort === "type" ? "Sorted by type" : "Sorted A→Z"}
+          hint="Switch between grouped by type and A→Z"
           data-testid="app-info-pane-sort-button"
-          title="Switch between grouped by type and A→Z"
           onClick={() => {
             setSort((s) => (s === "type" ? "name" : "type"));
             setReplay((n) => n + 1);
           }}
         >
-          <IconArrowsSort aria-hidden className="pane-icon" />
-          {sort === "type" ? "By type" : "A→Z"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+          {sort === "type" ? (
+            <IconCategory aria-hidden className="pane-icon" />
+          ) : (
+            <IconSortAZ aria-hidden className="pane-icon" />
+          )}
+        </PaneBarButton>
+        <PaneBarButton
+          label="Replay"
+          hint="Play the list animation again"
           data-testid="app-info-pane-replay-button"
-          title="Play the list animation again"
           onClick={() => setReplay((n) => n + 1)}
         >
           <IconPlayerPlay aria-hidden className="pane-icon" />
-          Replay
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       <div className="app-info-pane" data-testid="app-info-pane">

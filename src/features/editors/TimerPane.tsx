@@ -31,7 +31,6 @@ import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { useDragSensors } from "@/lib/dnd-sensors";
 import { cn } from "@/lib/cn";
-import * as ui from "@/lib/ui-styles";
 import {
   formatClock,
   formatDuration,
@@ -64,6 +63,7 @@ import {
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   useSaveHandler,
@@ -240,30 +240,20 @@ export default function TimerPane({ id, content, registerSave }: PaneProps) {
   return (
     <>
       <FileBarSlot>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        <PaneBarButton
+          label="Loop the queue"
+          hint="Start the queue over after the last timer"
           data-active={doc.loop || undefined}
           aria-pressed={doc.loop}
           data-testid="timer-pane-loop-button"
-          title="Start the queue over after the last timer"
           onClick={() => setOption({ loop: !doc.loop })}
         >
           <IconRepeat aria-hidden className="pane-icon" />
-          Loop
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(ui.paneToolbarBtn, "w-7 px-0 pointer-coarse:w-9")}
+        </PaneBarButton>
+        <PaneBarButton
+          label={doc.sound ? "Mute chime" : "Play a chime when a timer ends"}
           data-active={doc.sound || undefined}
           aria-pressed={doc.sound}
-          aria-label={
-            doc.sound ? "Mute chime" : "Play a chime when a timer ends"
-          }
           data-testid="timer-pane-sound-button"
           onClick={() => setOption({ sound: !doc.sound })}
         >
@@ -272,7 +262,7 @@ export default function TimerPane({ id, content, registerSave }: PaneProps) {
           ) : (
             <IconVolumeOff aria-hidden className="pane-icon" />
           )}
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       <div

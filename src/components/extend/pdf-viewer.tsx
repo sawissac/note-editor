@@ -2,6 +2,7 @@ import * as React from "react"
 import { ToolbarGroups } from "@/components/ui/toolbar-group"
 import { ScrollRow } from "@/components/scroll-row"
 import { FileBarSlot, useInFileBar } from "@/features/editors/file-bar-slot"
+import { PaneSkeleton } from "@/features/editors/PaneSkeleton"
 import { createPluginRegistration, refreshPages } from "@embedpdf/core"
 import { EmbedPDF, useRegistry } from "@embedpdf/core/react"
 import type {
@@ -462,8 +463,8 @@ function PDFViewerLoadingSkeleton({
           inline={sidebarInline}
         />
       ) : null}
-      <div className="grid min-w-0 flex-1 place-items-center">
-        <InlineSpinner className="size-4" />
+      <div className="min-w-0 flex-1">
+        <PaneSkeleton kind="pdf" mode="view" />
       </div>
     </div>
   )

@@ -20,6 +20,11 @@
 @import "./styles/pane-skeleton.css";
 @import "./styles/pane-error.css";
 @import "./styles/code-skeleton.css";
+@import "./styles/skeletons/source.css";
+@import "./styles/skeletons/documents.css";
+@import "./styles/skeletons/boards.css";
+@import "./styles/skeletons/media.css";
+@import "./styles/skeletons/apps.css";
 @import "./styles/ask-ai.css";
 @import "./styles/ai-picker.css";
 @import "./styles/app-shell.css";

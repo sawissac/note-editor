@@ -124,10 +124,10 @@ import {
   useCoarsePointer,
   useMediaQuery,
 } from "@/lib/use-media-query";
-import * as ui from "@/lib/ui-styles";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { PaneSplit } from "@/features/editors/pane-split";
 import {
   type PaneProps,
@@ -641,60 +641,42 @@ export default function PptxPane({ id, content, registerSave }: PaneProps) {
     <>
       <FileBarSlot>
         <ButtonGroup aria-label="History">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={ui.paneToolbarBtn}
+          <PaneBarButton
+            label="Undo"
+            hint="⌘/Ctrl+Z"
             data-testid="pptx-pane-undo-button"
-            aria-label="Undo"
-            title="Undo (⌘/Ctrl+Z)"
             disabled={!canUndo}
             onClick={undo}
           >
             <IconArrowBackUp aria-hidden className="pane-icon" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={ui.paneToolbarBtn}
+          </PaneBarButton>
+          <PaneBarButton
+            label="Redo"
+            hint="⌘/Ctrl+Shift+Z"
             data-testid="pptx-pane-redo-button"
-            aria-label="Redo"
-            title="Redo (⌘/Ctrl+Shift+Z)"
             disabled={!canRedo}
             onClick={redo}
           >
             <IconArrowForwardUp aria-hidden className="pane-icon" />
-          </Button>
+          </PaneBarButton>
         </ButtonGroup>
 
         <ButtonGroup aria-label="Insert">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={ui.paneToolbarBtn}
+          <PaneBarButton
+            label="Add text box"
             data-testid="pptx-pane-add-text-button"
-            title="Add a text box"
             onClick={() => addElements([newText()], true)}
           >
             <IconLetterT aria-hidden className="pane-icon" />
-            Text
-          </Button>
+          </PaneBarButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className={ui.paneToolbarBtn}
+              <PaneBarButton
+                label="Add shape"
                 data-testid="pptx-pane-shape-trigger"
-                title="Add a shape"
               >
                 <IconShape aria-hidden className="pane-icon" />
-                Shape
-              </Button>
+              </PaneBarButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {SHAPE_KINDS.map((shape) => {
@@ -712,35 +694,27 @@ export default function PptxPane({ id, content, registerSave }: PaneProps) {
               })}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={ui.paneToolbarBtn}
+          <PaneBarButton
+            label="Add picture"
+            hint="Or paste / drop one onto the slide"
             data-testid="pptx-pane-add-image-button"
-            title="Add a picture — or paste / drop one onto the slide"
             onClick={() => fileInputRef.current?.click()}
           >
             <IconPhotoPlus aria-hidden className="pane-icon" />
-            Image
-          </Button>
+          </PaneBarButton>
         </ButtonGroup>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        <PaneBarButton
+          label="Present"
+          hint="Start the slide show from this slide"
           data-testid="pptx-pane-present-button"
-          title="Start the slide show from this slide"
           onClick={() => {
             setEditingId(null);
             setPresenting(slideIndex);
           }}
         >
           <IconPlayerPlay aria-hidden className="pane-icon" />
-          Present
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       <div className="pptx-pane" data-testid="pptx-pane">

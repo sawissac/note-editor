@@ -6,7 +6,6 @@ import {
   IconBorderCorners,
   IconCheck,
   IconChalkboard,
-  IconChevronDown,
   IconCopy,
   IconCrop,
   IconDownload,
@@ -54,11 +53,6 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { baseNameLength } from "@/lib/file-types";
 import {
@@ -98,6 +92,7 @@ import { addFileWithContent, saveContent } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getPath } from "@/store/selectors";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   usePaneFocused,
@@ -1003,31 +998,31 @@ function ImageEditor({
     <>
       <FileBarSlot>
         <ButtonGroup aria-label="History">
-          <BarIconButton
+          <PaneBarButton
             label="Undo (⌘Z)"
-            testId="image-pane-undo-button"
+            data-testid="image-pane-undo-button"
             disabled={!canUndo}
             onClick={() => go(-1)}
           >
             <IconArrowBackUp />
-          </BarIconButton>
-          <BarIconButton
+          </PaneBarButton>
+          <PaneBarButton
             label="Redo (⇧⌘Z)"
-            testId="image-pane-redo-button"
+            data-testid="image-pane-redo-button"
             disabled={!canRedo}
             onClick={() => go(1)}
           >
             <IconArrowForwardUp />
-          </BarIconButton>
+          </PaneBarButton>
         </ButtonGroup>
         <ButtonGroup aria-label="Zoom">
-          <BarIconButton
+          <PaneBarButton
             label="Zoom out (−)"
-            testId="image-pane-zoom-out-button"
+            data-testid="image-pane-zoom-out-button"
             onClick={zoomOut}
           >
             <IconZoomOut />
-          </BarIconButton>
+          </PaneBarButton>
           <Button
             type="button"
             variant="outline"
@@ -1041,45 +1036,40 @@ function ImageEditor({
           >
             {zoomSetting === "fit" ? "Fit" : `${Math.round(zoom * 100)}%`}
           </Button>
-          <BarIconButton
+          <PaneBarButton
             label="Zoom in (+)"
-            testId="image-pane-zoom-in-button"
+            data-testid="image-pane-zoom-in-button"
             onClick={zoomIn}
           >
             <IconZoomIn />
-          </BarIconButton>
+          </PaneBarButton>
         </ButtonGroup>
-        <BarIconButton
+        <PaneBarButton
           label="Replace image"
-          testId="image-pane-replace-button"
+          data-testid="image-pane-replace-button"
           disabled={Boolean(busy)}
           onClick={onReplace}
         >
           <IconPhotoPlus aria-hidden />
-        </BarIconButton>
-        <BarIconButton
+        </PaneBarButton>
+        <PaneBarButton
           label={copied ? "Copied image" : "Copy edited image as PNG"}
-          testId="image-pane-copy-button"
+          data-testid="image-pane-copy-button"
           disabled={Boolean(busy) || !current}
           onClick={() => void copy()}
         >
           {copied ? <IconCheck aria-hidden /> : <IconCopy aria-hidden />}
-        </BarIconButton>
+        </PaneBarButton>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className={ui.paneToolbarBtn}
+            <PaneBarButton
+              label="Add to a new board"
+              hint="Canvas or moodboard, with the edited image on it"
               data-testid="image-pane-send-to-board-button"
               disabled={Boolean(busy) || !current}
-              title="Add the edited image to a new board"
             >
               <IconFilePlus aria-hidden className="pane-icon" />
-              Add to
-              <IconChevronDown aria-hidden className="size-3" />
-            </Button>
+            </PaneBarButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem
@@ -1658,40 +1648,6 @@ function Section({
       <h3 className="image-pane__heading">{title}</h3>
       {children}
     </section>
-  );
-}
-
-function BarIconButton({
-  label,
-  testId,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  testId: string;
-  disabled?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={label}
-          data-testid={testId}
-          disabled={disabled}
-          className={cn(ui.paneToolbarBtn, "image-pane__bar-icon")}
-          onClick={onClick}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
   );
 }
 

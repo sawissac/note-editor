@@ -328,6 +328,51 @@ export function connect(
 }
 
 /**
+ * The ids of `notes` from top to bottom, then left to right; `=` joins
+ * those on the very same spot.
+ */
+function readingOrder(notes: readonly PrompterNote[]) {
+  const sorted = [...notes].sort((a, b) => a.y - b.y || a.x - b.x);
+  return sorted
+    .map((note, i) => {
+      const before = sorted[i - 1];
+      const tied = before && before.x === note.x && before.y === note.y;
+      return `${tied ? "=" : "<"}${note.id}`;
+    })
+    .join("");
+}
+
+/**
+ * Whether two boards make the same chains and prompts: their notes and links
+ * are the same, wherever the notes are, as long as they read in the same
+ * order (it names the options, see {@link followers}). Lists in a note
+ * (`vars`, `picks`) count as the same only when they are the same object, so
+ * the answer may be a needless `false`, never a wrong `true`.
+ */
+export function samePrompts(a: PrompterDoc, b: PrompterDoc) {
+  const sameNote = (one: PrompterNote, other: PrompterNote) => {
+    const keys = Object.keys(one) as (keyof PrompterNote)[];
+    return (
+      keys.length === Object.keys(other).length &&
+      keys.every((key) => key === "x" || key === "y" || one[key] === other[key])
+    );
+  };
+  return (
+    a.format === b.format &&
+    a.notes.length === b.notes.length &&
+    a.links.length === b.links.length &&
+    a.notes.every((note, i) => sameNote(note, b.notes[i])) &&
+    a.links.every((link, i) => {
+      const other = b.links[i];
+      return (
+        link.id === other.id && link.from === other.from && link.to === other.to
+      );
+    }) &&
+    readingOrder(a.notes) === readingOrder(b.notes)
+  );
+}
+
+/**
  * The notes each note leads to, in reading order: top to bottom on the
  * board, then left to right — so option A is the highest branch.
  */

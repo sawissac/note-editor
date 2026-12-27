@@ -1,56 +1,13 @@
 import * as React from "react";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { formatTime, parseTime } from "@/lib/audio-project";
-import { cn } from "@/lib/cn";
-import * as ui from "@/lib/ui-styles";
 
 /**
  * Small building blocks shared by the audio pane. None of them owns a test
  * id: callers pass theirs in (`testId`), so ids stay prefixed by the
  * component the control lives in.
  */
-
-/** Icon-only file-bar button with a tooltip naming it. */
-export function BarIconButton({
-  label,
-  testId,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  testId: string;
-  disabled?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={label}
-          data-testid={testId}
-          disabled={disabled}
-          className={cn(ui.paneToolbarBtn, "audio-pane__bar-icon")}
-          onClick={onClick}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 /**
  * A time field (`1:23.456`, or plain seconds such as `0.5`). Commits on

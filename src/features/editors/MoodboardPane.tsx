@@ -117,6 +117,7 @@ import { getPath } from "@/store/selectors";
 import { NODE_MIME, TAB_MIME } from "@/features/explorer/dnd";
 import { ColorField } from "@/features/editors/color-field";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   useSaveHandler,
@@ -1336,18 +1337,20 @@ export default function MoodboardPane({
         <span className={ui.meta} data-testid="moodboard-pane-count-message">
           {doc.items.length} {doc.items.length === 1 ? "tile" : "tiles"}
         </span>
-        <Button
-          type="button"
-          size="sm"
-          className={ui.paneToolbarSolidBtn}
+        <PaneBarButton
+          label={exporting ? "Exporting…" : "Download PNG"}
+          hint="The whole board as one image"
+          solid
           data-testid="moodboard-pane-export-png-button"
-          title="Download the board as a PNG image"
           disabled={!doc.items.length || exporting}
           onClick={() => void exportPng()}
         >
-          <IconPhotoDown aria-hidden className="pane-icon" />
-          {exporting ? "Exporting…" : "PNG"}
-        </Button>
+          {exporting ? (
+            <IconLoader2 aria-hidden className="pane-icon animate-spin" />
+          ) : (
+            <IconPhotoDown aria-hidden className="pane-icon" />
+          )}
+        </PaneBarButton>
       </FileBarSlot>
 
       <div

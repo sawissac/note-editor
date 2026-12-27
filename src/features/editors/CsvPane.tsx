@@ -3,13 +3,13 @@ import Papa from "papaparse";
 import * as React from "react";
 
 import { CsvViewer } from "@/components/extend/csv-viewer";
-import { Button } from "@/components/ui/button";
 import { mimeOf } from "@/lib/file-types";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import { type TabMode, tabsActions } from "@/store/tabs-slice";
 import { FakeDataDialog } from "@/features/editors/FakeDataDialog";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import { useDebouncedSave } from "@/features/editors/use-file-content";
 import { PaneSkeleton } from "@/features/editors/PaneSkeleton";
@@ -103,18 +103,14 @@ export default function CsvPane({
     <>
       {/* Sized to the button: the table view's own bar shares the file bar. */}
       <FileBarSlot fit>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs"
-          title="Generate mock data: realistic sample rows for this file"
+        <PaneBarButton
+          label="Mock data"
+          hint="Generate mock data: realistic sample rows for this file"
           data-testid="csv-pane-fake-data-button"
           onClick={() => setFakeOpen(true)}
         >
-          <IconSparkles className="size-3.5" />
-          Mock data
-        </Button>
+          <IconSparkles aria-hidden className="pane-icon" />
+        </PaneBarButton>
       </FileBarSlot>
       <FakeDataDialog
         open={fakeOpen}
@@ -216,9 +212,10 @@ function CsvTable({
 
   if (failed || large)
     return <CsvViewer className="h-full" data={text} search />;
-  if (!url) return <PaneSkeleton kind="csv" mode="view" />;
+  const loading = <PaneSkeleton kind="csv" mode="view" />;
+  if (!url) return loading;
   return (
-    <React.Suspense fallback={<PaneSkeleton kind="csv" mode="view" />}>
+    <React.Suspense fallback={loading}>
       <XlsxViewerPreview
         className="h-full"
         src={url}
@@ -226,6 +223,7 @@ function CsvTable({
         persistenceKey={`csv:${id}`}
         isDark={dark}
         onIsDarkChange={setDark}
+        loadingState={loading}
         showUpload={false}
         showDownload={false}
       />

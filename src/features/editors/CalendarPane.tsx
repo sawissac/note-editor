@@ -63,6 +63,7 @@ import { useAppDispatch } from "@/store";
 import { CalendarImportDialog } from "@/features/editors/CalendarImportDialog";
 import { FileAttachments } from "@/features/editors/FileAttachments";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { ScrollRow } from "@/components/scroll-row";
 import {
   type PaneProps,
@@ -447,26 +448,21 @@ export default function CalendarPane({
       className="calendar-pane"
     >
       <FileBarSlot>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs"
+        <PaneBarButton
+          label="Import events"
+          hint="Import events from a .calendar, JSON or .ics file"
           data-testid="calendar-pane-import-button"
-          title="Import events from a .calendar, JSON or .ics file"
           onClick={() => {
             setEditor(null);
             setImportOpen(true);
           }}
         >
-          <IconFileImport className="size-3.5" />
-          Import
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs"
+          <IconFileImport aria-hidden className="pane-icon" />
+        </PaneBarButton>
+        <PaneBarButton
+          label="Download .ics"
+          hint="Download as an .ics file for Apple Calendar, Google Calendar or Outlook"
           data-testid="calendar-pane-ics-button"
-          title="Download as an .ics file for Apple Calendar, Google Calendar or Outlook"
           onClick={() =>
             downloadFile(
               `${baseName}.ics`,
@@ -475,9 +471,8 @@ export default function CalendarPane({
             )
           }
         >
-          <IconCalendarEvent className="size-3.5" />
-          .ics
-        </Button>
+          <IconCalendarEvent aria-hidden className="pane-icon" />
+        </PaneBarButton>
       </FileBarSlot>
 
       <header className="border-app-border shrink-0 border-b px-4 py-2.5">

@@ -1,0 +1,277 @@
+/* Loading placeholders for the source-like panes: BEM blocks `math-skeleton`,
+ * `regex-skeleton`, `random-skeleton`, `mermaid-skeleton`,
+ * `string-builder-skeleton`, `schema-skeleton` and `diff-skeleton`. Sizes
+ * mirror each pane's own stylesheet; code areas are `code-skeleton`.
+ * Imported from `src/index.css`. */
+
+@layer components {
+  /* ── Math: sheet and guide ────────────────────────────────────────── */
+  .math-skeleton {
+    @apply bg-app-editor flex h-full min-h-0 flex-1;
+  }
+  .math-skeleton__sheet {
+    @apply flex min-h-0 min-w-0 flex-1 overflow-hidden;
+  }
+  .math-skeleton__gutter {
+    @apply bg-app-editor border-app-border/60 flex w-12 shrink-0 flex-col border-r py-4;
+  }
+  .math-skeleton__number {
+    @apply flex h-[26px] items-center justify-end pr-2.5;
+  }
+  .math-skeleton__digit {
+    @apply h-2.5 rounded-sm opacity-60;
+  }
+  .math-skeleton__code {
+    @apply flex min-w-0 flex-1 flex-col py-4 pr-6 pl-5;
+  }
+  .math-skeleton__line {
+    @apply flex h-[26px] items-center gap-2;
+  }
+  .math-skeleton__token {
+    @apply h-2.5 rounded-sm;
+  }
+  .math-skeleton__token--op {
+    @apply bg-app-dim/50 h-1.5 rounded-full;
+  }
+  .math-skeleton__answer {
+    @apply bg-app-accent/10 ml-4 h-5 rounded-md;
+  }
+  .math-skeleton__guide {
+    @apply border-app-border bg-app-panel hidden w-[700px] max-w-[60%] shrink-0 flex-col gap-5 overflow-hidden border-l p-4 lg:flex;
+  }
+  .math-skeleton__section {
+    @apply flex flex-col gap-1.5;
+  }
+  .math-skeleton__formula {
+    @apply border-app-border bg-app-editor h-9 rounded-md border;
+  }
+  .math-skeleton__var {
+    @apply flex h-7 items-center gap-2 px-2;
+  }
+  .math-skeleton__var-name {
+    @apply h-3 rounded-sm;
+  }
+
+  /* ── Regex: pattern, usage and suggestions ────────────────────────── */
+  .regex-skeleton__side {
+    @apply bg-app-panel flex h-full min-h-0 flex-col;
+  }
+  .regex-skeleton__pattern {
+    @apply flex shrink-0 flex-col gap-2 p-3;
+  }
+  .regex-skeleton__field {
+    @apply border-app-border-mid bg-app-bg flex h-8 items-stretch overflow-hidden rounded-md border;
+  }
+  .regex-skeleton__slash {
+    @apply my-auto h-3 shrink-0 rounded-sm;
+  }
+  .regex-skeleton__input {
+    @apply mx-2 my-auto h-3 flex-1 rounded-sm;
+  }
+  .regex-skeleton__flags {
+    @apply flex flex-wrap gap-1;
+  }
+  .regex-skeleton__flag {
+    @apply border-app-border-mid h-6 rounded-md border bg-transparent;
+  }
+  .regex-skeleton__panel {
+    @apply border-app-border flex min-h-0 flex-1 basis-0 flex-col border-t;
+  }
+  .regex-skeleton__panel-head {
+    @apply border-app-border bg-app-sidebar flex h-9 shrink-0 items-center gap-2 border-b px-3;
+  }
+  .regex-skeleton__panel-icon {
+    @apply bg-app-accent/30 size-4 shrink-0 rounded-sm;
+  }
+  .regex-skeleton__parts-head {
+    @apply border-app-border flex gap-3 border-b px-3 py-1.5;
+  }
+  .regex-skeleton__part {
+    @apply border-app-border flex items-center gap-3 border-b px-3 py-2;
+  }
+  .regex-skeleton__part-code {
+    @apply border-app-border bg-app-bg h-4 shrink-0 rounded-sm border;
+  }
+  .regex-skeleton__tip {
+    @apply border-app-border bg-app-bg border-l-app-warn m-3 flex items-start gap-2 rounded-md border border-l-2 p-2.5;
+  }
+  .regex-skeleton__tip-icon {
+    @apply bg-app-warn/30 mt-px size-4 shrink-0 rounded-sm;
+  }
+  .regex-skeleton__tip-body {
+    @apply flex min-w-0 flex-1 flex-col gap-1.5;
+  }
+  .regex-skeleton__recipe {
+    @apply border-app-border flex flex-col gap-1.5 border-t px-3 py-2.5;
+  }
+
+  /* ── Random: value chips and the Pick dock ────────────────────────── */
+  .random-skeleton {
+    @apply bg-app-bg relative flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .random-skeleton__cluster {
+    @apply absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2.5 p-6 pb-24;
+  }
+  .random-skeleton__chip {
+    @apply border-app-border bg-app-panel h-7 rounded-full border;
+  }
+  .random-skeleton__dock {
+    @apply border-app-border bg-app-panel/90 absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-3;
+  }
+  .random-skeleton__stepper {
+    @apply border-app-border-mid bg-app-bg flex h-8 items-center overflow-hidden rounded-md border;
+  }
+  .random-skeleton__step {
+    @apply h-full rounded-none;
+  }
+  .random-skeleton__count {
+    @apply h-3 rounded-sm;
+  }
+  .random-skeleton__button {
+    @apply h-8 w-20 rounded-md;
+  }
+
+  /* ── Mermaid: flowchart, preview and its controls ─────────────────── */
+  .mermaid-skeleton__flow {
+    @apply flex flex-col items-center gap-2;
+  }
+  .mermaid-skeleton__box {
+    @apply h-9 rounded-md;
+  }
+  .mermaid-skeleton__arrow {
+    @apply bg-app-border-mid h-6 w-px;
+  }
+  .mermaid-skeleton__decision {
+    @apply bg-app-hover size-11 rotate-45 rounded-sm;
+  }
+  .mermaid-skeleton__fork {
+    @apply flex items-start gap-6;
+  }
+  .mermaid-skeleton__preview {
+    @apply bg-app-bg relative flex h-full min-h-0 items-center justify-center overflow-hidden p-8;
+  }
+  .mermaid-skeleton__zoom {
+    @apply border-app-border bg-app-panel absolute right-3 bottom-3 flex items-center gap-1 rounded-md border p-0.5 shadow-sm;
+  }
+  .mermaid-skeleton__zoom-button {
+    @apply size-6 rounded;
+  }
+  .mermaid-skeleton__zoom-level {
+    @apply h-3 w-10 rounded-sm;
+  }
+
+  /* ── String builder: text and the builder panel ───────────────────── */
+  .string-builder-skeleton {
+    @apply bg-app-panel flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .string-builder-skeleton__bar {
+    @apply border-app-border flex shrink-0 flex-wrap items-center gap-2 border-b p-3;
+  }
+  .string-builder-skeleton__copies {
+    @apply flex items-center gap-2;
+  }
+  .string-builder-skeleton__stepper {
+    @apply border-app-border-mid bg-app-bg flex h-9 items-center overflow-hidden rounded-md border;
+  }
+  .string-builder-skeleton__step {
+    @apply h-full rounded-none;
+  }
+  .string-builder-skeleton__count {
+    @apply h-3 rounded-sm;
+  }
+  .string-builder-skeleton__build {
+    @apply h-9 min-w-40 flex-1 rounded-md;
+  }
+  .string-builder-skeleton__result {
+    @apply border-app-border flex max-h-[35%] shrink-0 flex-col gap-2 border-b p-3;
+  }
+  .string-builder-skeleton__guide {
+    @apply flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3;
+  }
+  .string-builder-skeleton__card {
+    @apply border-app-border flex flex-col gap-2 rounded-md border p-3;
+  }
+
+  /* ── Schema: property table ───────────────────────────────────────── */
+  .schema-skeleton {
+    @apply bg-background flex h-full min-h-0 flex-col overflow-hidden p-3;
+  }
+  .schema-skeleton__table {
+    @apply border-foreground/12 bg-background mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-md border;
+  }
+  .schema-skeleton__row {
+    @apply border-foreground/8 grid grid-cols-[30%_9rem_1fr_2rem] border-b;
+  }
+  .schema-skeleton__row--head {
+    @apply bg-muted/40 h-7 items-center gap-3 px-2.5;
+    grid-template-columns: 30% 1fr;
+  }
+  .schema-skeleton__cell {
+    @apply flex min-w-0 items-center px-2.5 py-1.5;
+  }
+  .schema-skeleton__cell--type {
+    @apply border-foreground/8 border-l;
+  }
+  .schema-skeleton__cell--action {
+    @apply justify-center px-0;
+  }
+  .schema-skeleton__grip {
+    @apply bg-app-dim/40 mr-2 h-3.5 w-1.5 shrink-0 rounded-full;
+  }
+  .schema-skeleton__input {
+    @apply h-6 w-full rounded-sm;
+  }
+  .schema-skeleton__trash {
+    @apply size-3.5 rounded-sm;
+  }
+  .schema-skeleton__add {
+    @apply flex h-7 items-center px-2.5;
+  }
+
+  /* ── Diff: file headers and split rows ────────────────────────────── */
+  .diff-skeleton {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .diff-skeleton__heads {
+    @apply border-app-border bg-app-sidebar divide-app-border grid shrink-0 grid-cols-2 divide-x border-b;
+  }
+  .diff-skeleton__head {
+    @apply flex h-8 min-w-0 items-center gap-2 px-3 pointer-coarse:h-10;
+  }
+  .diff-skeleton__tag {
+    @apply h-4 w-14 shrink-0 rounded-sm;
+  }
+  .diff-skeleton__tag--original {
+    @apply bg-app-error/20;
+  }
+  .diff-skeleton__tag--changed {
+    @apply bg-app-success/20;
+  }
+  .diff-skeleton__head-icon {
+    @apply size-3.5 shrink-0 rounded-sm;
+  }
+  .diff-skeleton__rows {
+    @apply flex min-h-0 flex-1 flex-col overflow-hidden;
+  }
+  .diff-skeleton__row {
+    @apply divide-app-border grid shrink-0 grid-cols-2 divide-x;
+  }
+  .diff-skeleton__cell {
+    @apply flex h-5 min-w-0 items-center gap-3 px-3;
+  }
+  .diff-skeleton__cell--same {
+    @apply bg-app-bg;
+  }
+  .diff-skeleton__cell--none {
+    @apply bg-app-sidebar;
+  }
+  .diff-skeleton__cell--del {
+    @apply bg-app-error/10;
+  }
+  .diff-skeleton__cell--add {
+    @apply bg-app-success/10;
+  }
+  .diff-skeleton__number {
+    @apply bg-app-hover h-2 w-4 shrink-0 rounded-sm;
+  }
+}

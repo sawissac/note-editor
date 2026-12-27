@@ -26,7 +26,6 @@ import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/cn";
 import { DURATION, EASE_STANDARD } from "@/lib/motion";
-import * as ui from "@/lib/ui-styles";
 import {
   CONTENT_KINDS,
   CORNER_DOT_TYPES,
@@ -46,6 +45,7 @@ import {
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { PaneSplit } from "@/features/editors/pane-split";
 import {
   type PaneProps,
@@ -208,33 +208,27 @@ export default function QrPane({ id, name, content, registerSave }: PaneProps) {
             ))}
           </SelectContent>
         </Select>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={ui.paneToolbarBtn}
+        <PaneBarButton
+          label={copied ? "Copied" : "Copy QR code"}
+          hint="As a PNG image"
           data-testid="qr-pane-copy-button"
           onClick={() => void copy()}
-          title="Copy the QR code as a PNG image"
         >
           {copied ? (
             <IconCheck aria-hidden className="pane-icon" />
           ) : (
             <IconCopy aria-hidden className="pane-icon" />
           )}
-          {copied ? "Copied" : "Copy"}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          className={ui.paneToolbarSolidBtn}
+        </PaneBarButton>
+        <PaneBarButton
+          label="Download QR code"
+          hint={`${doc.size}×${doc.size} ${format.toUpperCase()}`}
+          solid
           data-testid="qr-pane-download-button"
           onClick={() => void download()}
-          title={`Download ${doc.size}×${doc.size} ${format.toUpperCase()}`}
         >
           <IconDownload aria-hidden className="pane-icon" />
-          Download
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       <div className="qr-pane" data-testid="qr-pane">

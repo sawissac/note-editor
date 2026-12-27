@@ -1,0 +1,613 @@
+/* Loading placeholders for the app panes: app.info, logger, link, timer,
+ * calendar, bookmark, storage and chat. BEM blocks `app-info-skeleton`,
+ * `logger-skeleton`, `link-skeleton`, `timer-skeleton`, `calendar-skeleton`,
+ * `bookmark-skeleton`, `storage-skeleton` and `chat-skeleton`. Sizes and
+ * gutters mirror the panes' own stylesheets. Imported from `src/index.css`. */
+
+@layer components {
+  /* ── app.info ─────────────────────────────────────────────────────── */
+  .app-info-skeleton {
+    @apply bg-app-bg h-full min-h-0 overflow-hidden;
+  }
+  .app-info-skeleton__inner {
+    @apply mx-auto flex max-w-4xl flex-col gap-6 px-4 pt-10 pb-14 md:px-8;
+  }
+  .app-info-skeleton__header {
+    @apply flex flex-col gap-1.5;
+  }
+  .app-info-skeleton__title {
+    @apply h-5 rounded-md;
+  }
+  .app-info-skeleton__line {
+    @apply h-2.5 rounded-sm;
+  }
+  .app-info-skeleton__count {
+    @apply mt-1 h-2.5 rounded-sm;
+  }
+  .app-info-skeleton__list {
+    @apply border-app-border bg-app-panel divide-app-border flex flex-col divide-y overflow-hidden rounded-xl border;
+  }
+  .app-info-skeleton__row {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:flex-nowrap;
+  }
+  .app-info-skeleton__icon {
+    @apply size-9 rounded-xl;
+  }
+  .app-info-skeleton__text {
+    @apply flex min-w-0 flex-1 flex-col gap-1.5;
+  }
+  .app-info-skeleton__name {
+    @apply h-3 rounded-sm;
+  }
+  .app-info-skeleton__summary {
+    @apply h-2.5 rounded-sm;
+  }
+  .app-info-skeleton__names {
+    @apply h-2 rounded-sm;
+  }
+  .app-info-skeleton__libs {
+    @apply flex w-full flex-wrap gap-1.5 pl-12 sm:w-auto sm:max-w-[55%] sm:justify-end sm:pl-0;
+  }
+  .app-info-skeleton__lib {
+    @apply h-6 rounded-full;
+  }
+  .app-info-skeleton__switch {
+    @apply flex w-8 shrink-0 justify-end;
+  }
+  .app-info-skeleton__toggle {
+    @apply h-[18px] w-8 rounded-full;
+  }
+
+  /* ── logger ───────────────────────────────────────────────────────── */
+  .logger-skeleton {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .logger-skeleton__body {
+    @apply mx-auto flex w-full max-w-2xl flex-col items-stretch gap-6 px-4 py-8;
+  }
+  .logger-skeleton__section {
+    @apply flex flex-col items-start gap-1.5;
+  }
+  .logger-skeleton__label {
+    @apply h-2 rounded-sm;
+  }
+  .logger-skeleton__files {
+    @apply flex w-full flex-col gap-1;
+  }
+  .logger-skeleton__file {
+    @apply border-app-border bg-app-panel flex min-h-9 w-full items-center gap-2 rounded-md border px-3;
+  }
+  .logger-skeleton__file--picked {
+    @apply border-app-accent/60;
+  }
+  .logger-skeleton__radio {
+    @apply size-4 rounded-full;
+  }
+  .logger-skeleton__icon {
+    @apply size-4 rounded-sm;
+  }
+  .logger-skeleton__path {
+    @apply h-2.5 max-w-full rounded-sm;
+  }
+  .logger-skeleton__add {
+    @apply border-app-border-mid flex min-h-9 w-full items-center gap-2 rounded-md border border-dashed px-3;
+  }
+  .logger-skeleton__add-icon {
+    @apply size-4 rounded-full;
+  }
+  .logger-skeleton__scope {
+    @apply flex gap-px;
+  }
+  .logger-skeleton__segment {
+    @apply h-8 rounded-md;
+  }
+  .logger-skeleton__events {
+    @apply border-app-border bg-app-panel divide-app-border flex w-full flex-col divide-y rounded-md border;
+  }
+  .logger-skeleton__event {
+    @apply flex items-center gap-3 px-3 py-2;
+  }
+  .logger-skeleton__event-text {
+    @apply flex min-w-0 flex-1 flex-col gap-1.5;
+  }
+  .logger-skeleton__event-name {
+    @apply h-2.5 rounded-sm;
+  }
+  .logger-skeleton__event-hint {
+    @apply h-2 rounded-sm;
+  }
+  .logger-skeleton__toggle {
+    @apply h-[18px] w-8 shrink-0 rounded-full;
+  }
+
+  /* ── link ─────────────────────────────────────────────────────────── */
+  .link-skeleton {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .link-skeleton__body {
+    @apply mx-auto flex w-full max-w-2xl flex-col items-stretch gap-2 px-4 py-8;
+  }
+  .link-skeleton__section {
+    @apply flex flex-col gap-1.5;
+  }
+  .link-skeleton__label {
+    @apply h-2 rounded-sm;
+  }
+  .link-skeleton__arrow {
+    @apply size-4 self-center rounded-sm;
+  }
+  .link-skeleton__list {
+    @apply flex flex-col gap-1.5;
+  }
+  .link-skeleton__file {
+    @apply border-app-border bg-app-panel flex min-h-10 min-w-0 items-center gap-2 rounded-md border py-0 pr-1.5 pl-3;
+  }
+  .link-skeleton__file--source {
+    @apply border-app-accent/50;
+  }
+  .link-skeleton__icon {
+    @apply size-4 shrink-0 rounded-sm;
+  }
+  .link-skeleton__path {
+    @apply h-2.5 max-w-full shrink-0 rounded-sm;
+  }
+  .link-skeleton__end {
+    @apply ml-auto flex shrink-0 items-center gap-2;
+  }
+  .link-skeleton__format {
+    @apply h-3.5 rounded-sm;
+  }
+  .link-skeleton__status {
+    @apply h-2 rounded-sm;
+  }
+  .link-skeleton__remove {
+    @apply size-6 rounded-md;
+  }
+  .link-skeleton__hint {
+    @apply mt-3 flex items-center gap-1.5;
+  }
+  .link-skeleton__hint-icon {
+    @apply size-3.5 shrink-0 rounded-sm;
+  }
+  .link-skeleton__hint-line {
+    @apply h-2 rounded-sm;
+  }
+
+  /* ── timer ────────────────────────────────────────────────────────── */
+  .timer-skeleton {
+    @apply bg-app-bg h-full min-h-0 overflow-hidden;
+  }
+  .timer-skeleton__inner {
+    @apply mx-auto flex max-w-xl flex-col gap-6 px-4 pt-8 pb-10;
+  }
+  .timer-skeleton__hero {
+    @apply flex flex-col items-center gap-3;
+  }
+  .timer-skeleton__ring {
+    @apply relative aspect-square w-full max-w-[17rem];
+  }
+  .timer-skeleton__ring-svg {
+    @apply size-full -rotate-90;
+  }
+  .timer-skeleton__track {
+    @apply stroke-app-hover fill-none stroke-[6];
+  }
+  .timer-skeleton__bar {
+    @apply stroke-app-border-mid fill-none stroke-[6] [stroke-linecap:round];
+  }
+  .timer-skeleton__ring-text {
+    @apply absolute inset-0 flex flex-col items-center justify-center gap-2 px-8;
+  }
+  .timer-skeleton__hero-label {
+    @apply h-2.5 rounded-sm;
+  }
+  .timer-skeleton__clock {
+    @apply h-10 rounded-md;
+  }
+  .timer-skeleton__state {
+    @apply h-4 rounded-full;
+  }
+  .timer-skeleton__controls {
+    @apply flex items-center gap-4;
+  }
+  .timer-skeleton__control {
+    @apply size-10 rounded-full;
+  }
+  .timer-skeleton__control--primary {
+    @apply size-14;
+  }
+  .timer-skeleton__queue {
+    @apply flex flex-col gap-2;
+  }
+  .timer-skeleton__queue-head {
+    @apply flex items-baseline justify-between gap-2 px-1;
+  }
+  .timer-skeleton__heading {
+    @apply h-2.5 rounded-sm;
+  }
+  .timer-skeleton__summary {
+    @apply h-2 rounded-sm;
+  }
+  .timer-skeleton__list {
+    @apply border-app-border bg-app-panel divide-app-border flex flex-col divide-y overflow-hidden rounded-lg border;
+  }
+  .timer-skeleton__row {
+    @apply flex h-11 items-center gap-2 pr-1.5 pl-1;
+  }
+  .timer-skeleton__row--current {
+    @apply bg-app-accent-faint;
+  }
+  .timer-skeleton__handle {
+    @apply size-3.5 shrink-0 rounded-sm;
+  }
+  .timer-skeleton__index {
+    @apply size-5 shrink-0 rounded-full;
+  }
+  .timer-skeleton__label {
+    @apply mr-auto h-3 rounded-sm;
+  }
+  .timer-skeleton__time {
+    @apply h-3 rounded-sm;
+  }
+  .timer-skeleton__action {
+    @apply size-7 shrink-0 rounded-md;
+  }
+  .timer-skeleton__presets {
+    @apply flex flex-wrap items-center gap-1.5;
+  }
+  .timer-skeleton__preset {
+    @apply h-8 rounded-md;
+  }
+
+  /* ── calendar ─────────────────────────────────────────────────────── */
+  .calendar-skeleton {
+    @apply bg-app-panel flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .calendar-skeleton__head {
+    @apply border-app-border flex shrink-0 items-center gap-3 border-b px-4 py-2.5;
+  }
+  .calendar-skeleton__title {
+    @apply mr-auto h-5 rounded-md;
+  }
+  .calendar-skeleton__group {
+    @apply border-app-border flex h-7 shrink-0 items-center gap-2 rounded-md border px-1.5;
+  }
+  .calendar-skeleton__segment {
+    @apply h-3.5 rounded-sm;
+  }
+  .calendar-skeleton__new {
+    @apply h-7 w-8 shrink-0 rounded-md;
+  }
+  .calendar-skeleton__body {
+    @apply relative flex min-h-0 flex-1 flex-col overflow-hidden;
+  }
+  .calendar-skeleton__weekdays {
+    @apply border-app-border grid shrink-0 grid-cols-7 border-b;
+  }
+  .calendar-skeleton__weekday {
+    @apply flex justify-end px-2 py-1.5;
+  }
+  .calendar-skeleton__weekday-line {
+    @apply h-2 rounded-sm;
+  }
+  .calendar-skeleton__grid {
+    @apply grid min-h-0 flex-1 grid-cols-7 grid-rows-6;
+  }
+  .calendar-skeleton__day {
+    @apply border-app-border relative flex min-h-0 flex-col gap-0.5 overflow-hidden border-r border-b p-1;
+  }
+  .calendar-skeleton__day--selected {
+    @apply bg-app-accent-faint;
+  }
+  .calendar-skeleton__day-head {
+    @apply flex shrink-0 justify-end;
+  }
+  .calendar-skeleton__disc {
+    @apply size-6 rounded-full;
+  }
+  .calendar-skeleton__chip {
+    @apply h-[21px] rounded-md;
+  }
+
+  /* ── bookmark ─────────────────────────────────────────────────────── */
+  .bookmark-skeleton {
+    @apply bg-app-bg h-full min-h-0 overflow-hidden;
+  }
+  .bookmark-skeleton__side {
+    @apply bg-app-sidebar flex h-full min-h-0 flex-col gap-4 overflow-hidden px-2 py-3;
+  }
+  .bookmark-skeleton__nav {
+    @apply flex flex-col gap-px;
+  }
+  .bookmark-skeleton__item {
+    @apply relative flex h-7 items-center gap-2 rounded-md px-2;
+  }
+  .bookmark-skeleton__item--selected {
+    @apply bg-app-selected;
+  }
+  .bookmark-skeleton__icon {
+    @apply size-4 shrink-0 rounded-sm;
+  }
+  .bookmark-skeleton__label {
+    @apply mr-auto h-2.5 rounded-sm;
+  }
+  .bookmark-skeleton__count {
+    @apply h-2 rounded-sm;
+  }
+  .bookmark-skeleton__group {
+    @apply flex flex-col gap-1;
+  }
+  .bookmark-skeleton__group-head {
+    @apply flex h-6 items-center justify-between gap-2 pr-0.5 pl-2;
+  }
+  .bookmark-skeleton__heading {
+    @apply h-2 rounded-sm;
+  }
+  .bookmark-skeleton__add {
+    @apply size-5 rounded-md;
+  }
+  .bookmark-skeleton__folder {
+    @apply flex h-7 items-center gap-2 pl-[calc(var(--depth,0)*14px+0.5rem)];
+  }
+  .bookmark-skeleton__tags {
+    @apply flex flex-wrap gap-1 px-2;
+  }
+  .bookmark-skeleton__tag {
+    @apply h-6 rounded-full;
+  }
+  .bookmark-skeleton__main {
+    @apply flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-hidden px-5 pt-4 pb-8 max-md:px-4;
+  }
+  .bookmark-skeleton__head {
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2;
+  }
+  .bookmark-skeleton__title {
+    @apply h-5 rounded-md;
+  }
+  .bookmark-skeleton__tools {
+    @apply flex min-w-0 items-center gap-2 max-sm:w-full;
+  }
+  .bookmark-skeleton__search {
+    @apply h-9 w-72 rounded-lg max-sm:w-full;
+  }
+  .bookmark-skeleton__sort {
+    @apply h-9 w-44 shrink-0 rounded-lg;
+  }
+  .bookmark-skeleton__grid {
+    @apply grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3;
+  }
+  .bookmark-skeleton__card {
+    @apply border-app-border bg-app-panel relative flex min-w-0 flex-col overflow-hidden rounded-lg border;
+  }
+  .bookmark-skeleton__media {
+    @apply aspect-[1.91/1] w-full rounded-none;
+  }
+  .bookmark-skeleton__body {
+    @apply flex min-w-0 flex-1 flex-col gap-1.5 px-3 pt-2.5 pb-1;
+  }
+  .bookmark-skeleton__site {
+    @apply flex min-w-0 items-center gap-1.5;
+  }
+  .bookmark-skeleton__logo {
+    @apply size-4 shrink-0 rounded-sm;
+  }
+  .bookmark-skeleton__host {
+    @apply h-2 rounded-sm;
+  }
+  .bookmark-skeleton__title-line {
+    @apply h-3 rounded-sm;
+  }
+  .bookmark-skeleton__desc {
+    @apply h-2 rounded-sm;
+  }
+  .bookmark-skeleton__card-tags {
+    @apply mt-auto flex gap-1 pt-0.5;
+  }
+  .bookmark-skeleton__card-tag {
+    @apply h-2.5 rounded-sm;
+  }
+  .bookmark-skeleton__actions {
+    @apply flex justify-end gap-0.5 px-1.5 pb-1.5;
+  }
+  .bookmark-skeleton__action {
+    @apply size-6 rounded-md;
+  }
+
+  /* ── storage ──────────────────────────────────────────────────────── */
+  .storage-skeleton {
+    @apply bg-app-bg @container flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .storage-skeleton__body {
+    @apply mx-auto flex w-full max-w-2xl flex-col items-stretch gap-6 px-4 py-8;
+  }
+  .storage-skeleton__panel {
+    @apply border-app-border bg-app-panel flex flex-col overflow-hidden rounded-lg border;
+  }
+  .storage-skeleton__head {
+    @apply flex items-start gap-3 px-4 pt-4;
+  }
+  .storage-skeleton__tone {
+    @apply size-6 shrink-0 rounded-full;
+  }
+  .storage-skeleton__head-text {
+    @apply flex min-w-0 flex-1 flex-col gap-1.5;
+  }
+  .storage-skeleton__title {
+    @apply h-4 rounded-md;
+  }
+  .storage-skeleton__hint {
+    @apply h-2 rounded-sm;
+  }
+  .storage-skeleton__check {
+    @apply h-6 w-20 shrink-0 rounded-md;
+  }
+  .storage-skeleton__ends {
+    @apply grid grid-cols-[auto_minmax(1rem,1fr)_auto_minmax(1rem,1fr)_auto] items-center gap-3 px-4 pt-6;
+  }
+  .storage-skeleton__end {
+    @apply flex min-w-0 items-center gap-2.5;
+  }
+  .storage-skeleton__end--cloud {
+    @apply flex-row-reverse text-right;
+  }
+  .storage-skeleton__end-icon {
+    @apply size-10 shrink-0 rounded-md;
+  }
+  .storage-skeleton__end-text {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+  .storage-skeleton__name {
+    @apply h-2.5 rounded-sm;
+  }
+  .storage-skeleton__wire {
+    @apply bg-app-border-mid h-0.5 rounded-full;
+  }
+  .storage-skeleton__sync {
+    @apply h-9 w-24 rounded-md;
+  }
+  .storage-skeleton__note {
+    @apply mx-auto mt-3 h-2 rounded-sm;
+  }
+  .storage-skeleton__track {
+    @apply h-1.5 px-4;
+  }
+  .storage-skeleton__choices {
+    @apply border-app-border divide-app-border mt-2 grid grid-cols-2 divide-x border-t;
+  }
+  .storage-skeleton__choice {
+    @apply flex flex-col items-start gap-1.5 px-4 py-3;
+  }
+  .storage-skeleton__choice-title {
+    @apply flex items-center gap-1.5;
+  }
+  .storage-skeleton__icon {
+    @apply size-3.5 shrink-0 rounded-sm;
+  }
+  .storage-skeleton__section {
+    @apply flex flex-col items-stretch gap-2;
+  }
+  .storage-skeleton__label {
+    @apply h-2 rounded-sm;
+  }
+  .storage-skeleton__card {
+    @apply border-app-border bg-app-panel divide-app-border flex flex-col divide-y rounded-md border;
+  }
+  .storage-skeleton__option {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5;
+  }
+  .storage-skeleton__option-text {
+    @apply flex min-w-0 flex-1 basis-56 flex-col gap-1.5;
+  }
+  .storage-skeleton__toggle {
+    @apply h-[18px] w-8 shrink-0 rounded-full;
+  }
+  .storage-skeleton__button {
+    @apply h-7 shrink-0 rounded-md;
+  }
+
+  /* ── chat ─────────────────────────────────────────────────────────── */
+  .chat-skeleton {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .chat-skeleton__scroll {
+    @apply min-h-0 flex-1 overflow-hidden;
+  }
+  .chat-skeleton__messages {
+    @apply mx-auto flex min-h-full w-full flex-col gap-3 px-3 py-4 md:max-w-[80%];
+  }
+  .chat-skeleton__message {
+    @apply flex min-w-0 flex-col items-start gap-0.5;
+  }
+  .chat-skeleton__message--user {
+    @apply items-end;
+  }
+  .chat-skeleton__bubble {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+  .chat-skeleton__bubble--user {
+    @apply bg-app-accent-faint flex w-72 max-w-[80%] flex-col gap-1.5 rounded-2xl rounded-br-sm px-3 py-2;
+  }
+  .chat-skeleton__line {
+    @apply h-3 rounded-sm;
+  }
+  .chat-skeleton__reply {
+    @apply flex w-full min-w-0 flex-col gap-2;
+  }
+  .chat-skeleton__code {
+    @apply border-app-border bg-app-sidebar my-1 overflow-hidden rounded-md border;
+  }
+  .chat-skeleton__code-head {
+    @apply border-app-border flex h-7 items-center border-b px-2.5;
+  }
+  .chat-skeleton__code-lang {
+    @apply h-2 rounded-sm;
+  }
+  .chat-skeleton__code-body {
+    @apply flex flex-col gap-2 p-3;
+  }
+  .chat-skeleton__code-line {
+    @apply h-2 rounded-sm;
+  }
+  .chat-skeleton__tools {
+    @apply text-app-dim flex h-5 items-center gap-1 opacity-70;
+  }
+  .chat-skeleton__meta {
+    @apply mr-1 h-2 w-14 rounded-sm;
+  }
+  .chat-skeleton__tool {
+    @apply size-3 rounded-sm;
+  }
+  .chat-skeleton__composer {
+    @apply border-app-border bg-app-panel mx-auto flex w-full shrink-0 flex-col gap-2 border-t px-2 py-2 md:max-w-[80%] md:rounded-t-lg md:border-x;
+  }
+  .chat-skeleton__box {
+    @apply border-app-border-mid bg-app-bg flex min-w-0 flex-col overflow-hidden rounded-md border;
+  }
+  .chat-skeleton__editor {
+    @apply flex min-h-9 flex-col gap-2 px-3 py-2;
+  }
+  .chat-skeleton__toolbar {
+    @apply border-app-border bg-app-panel flex items-center gap-1.5 border-t px-1.5 py-1;
+  }
+  .chat-skeleton__format-group {
+    @apply flex items-center gap-0.5;
+  }
+  .chat-skeleton__format {
+    @apply size-4 rounded-sm;
+  }
+  .chat-skeleton__footer {
+    @apply flex min-w-0 items-center gap-2;
+  }
+  .chat-skeleton__round {
+    @apply size-7 shrink-0 rounded-full;
+  }
+  .chat-skeleton__prompts {
+    @apply flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden;
+  }
+  .chat-skeleton__prompt {
+    @apply h-6 shrink-0 rounded-full;
+  }
+  .chat-skeleton__meter {
+    @apply h-7 w-14 shrink-0 rounded-full;
+  }
+  .chat-skeleton__send {
+    @apply size-7 shrink-0 rounded-full;
+  }
+}
+
+/* Storage, narrow pane: the ends side by side, Sync under them, no line.
+ * Unlayered, like the pane's own container query. */
+@container (width < 30rem) {
+  .storage-skeleton__ends {
+    @apply grid-cols-2;
+  }
+  .storage-skeleton__wire {
+    @apply hidden;
+  }
+  .storage-skeleton__sync {
+    @apply order-last col-span-2;
+  }
+  .storage-skeleton__choices {
+    @apply grid-cols-1 divide-x-0 divide-y;
+  }
+}

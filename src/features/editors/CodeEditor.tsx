@@ -28,7 +28,11 @@ import {
   type RegexSnippetGroup,
   REGEX_SNIPPETS,
 } from "@/features/editors/regex-snippets";
-import { CodeSkeleton } from "@/features/editors/CodeSkeleton";
+import {
+  type CodeShape,
+  CodeSkeleton,
+  codeShapeOf,
+} from "@/features/editors/CodeSkeleton";
 import { useMonacoSearchSource } from "@/features/editors/dual-search/monaco-source";
 
 // Bundle Monaco locally (the wrapper would otherwise fetch it from a CDN).
@@ -223,6 +227,7 @@ export default function CodeEditor({
   markers,
   decorations,
   singleLine = false,
+  skeleton,
   apiRef,
   onRun,
   completions,
@@ -250,6 +255,8 @@ export default function CodeEditor({
    * breaks are dropped. Size the parent — the editor fills it.
    */
   singleLine?: boolean;
+  /** Source the loading placeholder draws. Default: one that fits `language`. */
+  skeleton?: CodeShape;
   apiRef?: React.RefObject<CodeEditorApi | null>;
   /** Bound to ⌘/Ctrl+Enter. */
   onRun?: () => void;
@@ -667,7 +674,11 @@ export default function CodeEditor({
           onChange(next);
         }}
         // Monaco boots after its chunk loads; keep the same placeholder up.
-        loading={singleLine ? null : <CodeSkeleton />}
+        loading={
+          singleLine ? null : (
+            <CodeSkeleton shape={skeleton ?? codeShapeOf(language)} />
+          )
+        }
         options={{
           ariaLabel: ariaLabel,
           placeholder,

@@ -116,9 +116,6 @@
 .image-pane__action {
   @apply w-full justify-start;
 }
-.image-pane__bar-icon {
-  @apply w-7 px-0;
-}
 .image-pane__zoom-label {
   @apply min-w-12 justify-center tabular-nums;
 }

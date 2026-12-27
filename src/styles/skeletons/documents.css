@@ -1,0 +1,231 @@
+/* Loading placeholders for the document kinds: PDF, Word, spreadsheet, CSV,
+ * PowerPoint and split PDF. BEM blocks `pdf-skeleton`, `docx-skeleton`,
+ * `xlsx-skeleton`, `csv-skeleton`, `pptx-skeleton`, `chunkpdf-skeleton`, and
+ * the shared `page-bones` (a document page) and `sheet-bones` (a grid).
+ * Sizes mirror `pdf-editor.tsx`, `docx-editor.tsx`, `xlsx-viewer.tsx`,
+ * `csv-viewer.tsx`, `pptx-pane.css` and `chunk-pane.css`. Imported from
+ * `src/index.css`. */
+
+@layer components {
+  /* ── Page (a Letter sheet, white, with margins) ───────────────────── */
+  /* Paper is white in every theme, so its bones are a tint of ink. */
+  .page-bones {
+    --app-hover: rgb(15 23 42 / 0.09);
+    @apply mx-auto flex aspect-[8.5/11] w-full max-w-[816px] shrink-0 flex-col gap-3 overflow-hidden bg-white px-[10%] pt-[9%] shadow-md;
+  }
+  .page-bones__masthead {
+    @apply mb-4 flex flex-col items-center gap-3;
+  }
+  .page-bones__columns {
+    @apply grid grid-cols-2 gap-[6%];
+  }
+  .page-bones__column {
+    @apply flex min-w-0 flex-col gap-2.5;
+  }
+  .page-bones__figure {
+    @apply mb-1.5 aspect-4/3 w-full rounded-sm;
+  }
+  .page-bones__paragraph {
+    @apply flex flex-col gap-1.5;
+  }
+  .page-bones__list {
+    @apply flex flex-col gap-1.5;
+  }
+  .page-bones__item {
+    @apply flex items-center gap-2;
+  }
+  .page-bones__dot {
+    @apply size-1.5 shrink-0 rounded-full;
+  }
+
+  /* ── Spreadsheet grid ─────────────────────────────────────────────── */
+  .sheet-bones {
+    @apply bg-app-bg flex h-full min-h-0 w-full flex-col overflow-hidden;
+  }
+  .sheet-bones__row {
+    @apply grid h-6 shrink-0 grid-cols-[2.5rem_repeat(8,minmax(5.5rem,1fr))];
+  }
+  .sheet-bones__row--head {
+    @apply bg-app-panel;
+  }
+  .sheet-bones__head,
+  .sheet-bones__cell {
+    @apply border-app-border flex min-w-0 items-center border-r border-b px-1.5;
+  }
+  .sheet-bones__head {
+    @apply justify-center px-0;
+  }
+  .sheet-bones__label {
+    @apply h-2 w-3 rounded-sm;
+  }
+  .sheet-bones__text {
+    @apply h-2.5 rounded-sm;
+  }
+
+  /* ── Spreadsheet (xlsx) ───────────────────────────────────────────── */
+  .xlsx-skeleton {
+    @apply bg-app-bg flex h-full min-h-0 flex-col overflow-hidden;
+  }
+  .xlsx-skeleton__formula {
+    @apply border-app-border flex shrink-0 items-center border-t px-2 py-1.5;
+  }
+  .xlsx-skeleton__field {
+    @apply border-app-border bg-app-bg flex h-8 w-full items-stretch overflow-hidden rounded-md border;
+  }
+  .xlsx-skeleton__ref {
+    @apply flex w-16 shrink-0 items-center justify-center;
+  }
+  .xlsx-skeleton__fx {
+    @apply border-app-border w-8 shrink-0 border-l;
+  }
+  .xlsx-skeleton__input {
+    @apply border-app-border flex min-w-0 flex-1 items-center border-l px-2.5;
+  }
+  .xlsx-skeleton__text {
+    @apply h-2.5 rounded-sm;
+  }
+  .xlsx-skeleton__grid {
+    @apply bg-app-hover/20 flex min-h-0 flex-1 flex-col;
+  }
+  .xlsx-skeleton__tabs {
+    @apply border-app-border bg-app-hover/40 flex shrink-0 items-center gap-1 border-t px-3 py-2;
+  }
+  .xlsx-skeleton__tab {
+    @apply h-6 w-20 rounded-md;
+  }
+  .xlsx-skeleton__tab--active {
+    @apply bg-app-bg;
+  }
+
+  /* ── Table (csv) ──────────────────────────────────────────────────── */
+  .csv-skeleton {
+    @apply bg-app-bg flex h-full min-h-0 w-full flex-col overflow-hidden;
+  }
+  .csv-skeleton__row {
+    @apply grid h-[34px] shrink-0 grid-cols-[2.5rem_repeat(5,minmax(0,1fr))];
+  }
+  .csv-skeleton__row--head {
+    @apply bg-app-panel h-9;
+  }
+  .csv-skeleton__num,
+  .csv-skeleton__cell {
+    @apply border-app-border flex min-w-0 items-center border-r border-b px-2;
+  }
+  .csv-skeleton__num {
+    @apply justify-center px-0;
+  }
+  .csv-skeleton__name {
+    @apply h-2.5 max-w-full rounded-sm;
+  }
+  .csv-skeleton__index {
+    @apply bg-app-hover h-2 w-3 rounded-sm;
+  }
+  .csv-skeleton__value {
+    @apply h-2.5 max-w-full rounded-sm;
+  }
+
+  /* ── Presentation (pptx) ──────────────────────────────────────────── */
+  .pptx-skeleton {
+    @apply bg-app-bg h-full min-h-0 overflow-hidden;
+  }
+  .pptx-skeleton__main {
+    @apply flex h-full min-h-0 min-w-0 flex-1;
+  }
+  .pptx-skeleton__slides {
+    @apply bg-app-panel border-app-border flex h-full min-h-0 w-26 shrink-0 flex-col gap-2 border-r p-2 lg:w-40;
+  }
+  .pptx-skeleton__list {
+    @apply flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-1 py-1.5;
+  }
+  .pptx-skeleton__add {
+    @apply h-7 w-full rounded-md;
+  }
+  .pptx-skeleton__slide {
+    @apply flex shrink-0 items-start gap-1.5;
+  }
+  .pptx-skeleton__number {
+    @apply mt-0.5 h-2 w-2.5 shrink-0 rounded-sm;
+  }
+  /* Slides are white, as pages are. */
+  .pptx-skeleton__thumb {
+    --app-hover: rgb(15 23 42 / 0.09);
+    @apply border-app-border relative flex aspect-video min-w-0 flex-1 flex-col gap-1.5 rounded-sm border bg-white p-2 shadow-xs;
+  }
+  .pptx-skeleton__thumb--selected {
+    @apply border-app-accent ring-app-accent ring-offset-app-panel ring-2 ring-offset-2;
+  }
+  .pptx-skeleton__thumb-title {
+    @apply h-1.5 rounded-sm;
+  }
+  .pptx-skeleton__thumb-line {
+    @apply h-1 rounded-sm;
+  }
+  .pptx-skeleton__workspace {
+    @apply bg-app-hover flex min-h-0 min-w-0 flex-1 overflow-hidden;
+  }
+  .pptx-skeleton__canvas {
+    --app-hover: rgb(15 23 42 / 0.09);
+    @apply relative m-auto aspect-video w-[calc(100%-4.5rem)] max-w-[56rem] shrink-0 overflow-hidden bg-white shadow-md;
+  }
+  .pptx-skeleton__content {
+    @apply flex h-full flex-col gap-[5%] px-[8%] py-[8%];
+  }
+  .pptx-skeleton__title {
+    @apply h-[9%] max-h-6 min-h-3 rounded-md;
+  }
+  .pptx-skeleton__body {
+    @apply flex min-h-0 flex-1 items-center gap-[5%];
+  }
+  .pptx-skeleton__bullets {
+    @apply flex min-w-0 flex-1 flex-col gap-[6%];
+  }
+  .pptx-skeleton__bullet {
+    @apply flex items-center gap-2;
+  }
+  .pptx-skeleton__dot {
+    @apply size-1.5 shrink-0 rounded-full;
+  }
+  .pptx-skeleton__picture {
+    @apply h-3/4 w-[36%] shrink-0 rounded-md;
+  }
+  .pptx-skeleton__side {
+    @apply bg-app-panel divide-app-border flex h-full min-h-0 flex-col divide-y overflow-hidden;
+  }
+  .pptx-skeleton__section {
+    @apply flex flex-col gap-2.5 p-3;
+  }
+  .pptx-skeleton__notes {
+    @apply h-24 w-full rounded-md;
+  }
+
+  /* ── Split PDF (chunkpdf) ─────────────────────────────────────────── */
+  .chunkpdf-skeleton {
+    @apply mx-auto flex h-full min-h-0 w-full max-w-2xl flex-col gap-6 overflow-hidden px-4 py-8;
+  }
+  .chunkpdf-skeleton__section {
+    @apply flex flex-col items-start gap-2.5;
+  }
+  .chunkpdf-skeleton__drop {
+    @apply border-app-border-accent flex w-full flex-col items-center gap-2.5 rounded-lg border-2 border-dashed px-4 py-6;
+  }
+  .chunkpdf-skeleton__plus {
+    @apply mb-1 size-14 rounded-full;
+  }
+  .chunkpdf-skeleton__sizes {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .chunkpdf-skeleton__presets {
+    @apply flex gap-px;
+  }
+  .chunkpdf-skeleton__preset {
+    @apply h-7 w-14 rounded-sm;
+  }
+
+  /* ── Viewer desks (pdf, docx): the page area around the pages ─────── */
+  .pdf-skeleton {
+    @apply bg-app-hover/40 flex h-full min-h-0 flex-col items-center gap-6 overflow-hidden p-4;
+  }
+  .docx-skeleton {
+    @apply bg-app-hover/40 flex h-full min-h-0 justify-center overflow-hidden px-4 pt-4;
+  }
+}

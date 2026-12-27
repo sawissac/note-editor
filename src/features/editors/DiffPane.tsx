@@ -46,6 +46,7 @@ import type { FsNode } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getPath } from "@/store/selectors";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   useSaveHandler,
@@ -903,21 +904,16 @@ function BarButton({
   children: React.ReactNode;
 }) {
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      title={label}
-      aria-label={label}
+    <PaneBarButton
+      label={label}
       aria-pressed={pressed}
       data-active={pressed || undefined}
       disabled={disabled}
-      className={cn(ui.paneToolbarBtn, "diff-pane__bar-button")}
       data-testid={testId}
       onClick={onClick}
     >
       {children}
-    </Button>
+    </PaneBarButton>
   );
 }
 

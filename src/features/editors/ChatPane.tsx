@@ -55,7 +55,6 @@ import { ChatArt } from "@/components/empty-art";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import * as ui from "@/lib/ui-styles";
 import { extensionOf, kindOf } from "@/lib/file-types";
 import { kindDef } from "@/lib/kind-registry";
 import {
@@ -87,6 +86,7 @@ import { useAgentFiles } from "@/features/editors/use-agent-files";
 import { ChatSaveDialog } from "@/features/editors/ChatSaveDialog";
 import { linkedTranscript } from "@/features/editors/chat-save";
 import { FileBarSlot } from "@/features/editors/file-bar-slot";
+import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import { PromptChips, PromptEditor } from "@/features/editors/PromptPicker";
 import {
   type PaneProps,
@@ -839,42 +839,30 @@ export default function ChatPane({
           }
         />
         {transcript ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn(ui.paneToolbarBtn, "w-7 px-0")}
-            aria-label={`Open saved note ${transcriptPath}`}
-            title={`Open saved note: ${transcriptPath}`}
+          <PaneBarButton
+            label={`Open saved note ${transcriptPath}`}
             data-testid="chat-pane-transcript-button"
             onClick={() => dispatch(openFile(transcript.id))}
           >
             <IconMarkdown aria-hidden className="pane-icon" />
-          </Button>
+          </PaneBarButton>
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(ui.paneToolbarBtn, "w-7 px-0")}
-          aria-label="Save conversation as Markdown"
-          title={
+        <PaneBarButton
+          label="Save conversation as Markdown"
+          hint={
             transcript
               ? `Save conversation (last saved to ${transcriptPath})`
-              : "Save conversation as Markdown"
+              : undefined
           }
           data-testid="chat-pane-save-button"
           disabled={!doc.messages.length || Boolean(streamingId)}
           onClick={() => setSaveOpen(true)}
         >
           <IconDeviceFloppy aria-hidden className="pane-icon" />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(ui.paneToolbarBtn, "hover:text-app-error w-7 px-0")}
-          aria-label="Clear conversation"
+        </PaneBarButton>
+        <PaneBarButton
+          label="Clear conversation"
+          className="hover:text-app-error"
           data-testid="chat-pane-clear-button"
           disabled={!doc.messages.length || Boolean(streamingId)}
           onClick={() =>
@@ -885,7 +873,7 @@ export default function ChatPane({
           }
         >
           <IconTrash aria-hidden className="pane-icon" />
-        </Button>
+        </PaneBarButton>
       </FileBarSlot>
 
       <ChatSaveDialog

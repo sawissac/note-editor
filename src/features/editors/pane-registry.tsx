@@ -126,14 +126,16 @@ const PANES = {
   // `.gemini` / `.openrouter`: plain JSON — `{ "name": "api-key" }`. No
   // syntax-error badge.
   apikeys: ({ mode: _mode, ...props }) => (
-    <DataPane {...props} kind="json" showStatus={false} />
+    <DataPane {...props} kind="json" showStatus={false} skeleton="apikeys" />
   ),
   // `{ "name": "system prompt" }` — chats pick one by name.
   prompt: ({ mode: _mode, ...props }) => (
-    <DataPane {...props} kind="json" showStatus={false} />
+    <DataPane {...props} kind="json" showStatus={false} skeleton="prompt" />
   ),
   // `app.keymap`: `{ "command-id": "mod+shift+k" }` (see `@/lib/keymap`).
-  keymap: ({ mode: _mode, ...props }) => <DataPane {...props} kind="json" />,
+  keymap: ({ mode: _mode, ...props }) => (
+    <DataPane {...props} kind="json" skeleton="keymap" />
+  ),
   regex: plain(RegexPane),
   math: plain(MathPane),
   diff: plain(DiffPane),
@@ -165,7 +167,7 @@ export function renderPane(kind: FileKind, props: PaneRenderProps) {
 }
 
 /** `.log` and names without a known type. */
-function TextPane({ id, content, autoFocus, registerSave }: PaneProps) {
+function TextPane({ id, name, content, autoFocus, registerSave }: PaneProps) {
   const dispatch = useAppDispatch();
   const [text, setText] = React.useState(
     typeof content === "string" ? content : "",
@@ -179,6 +181,7 @@ function TextPane({ id, content, autoFocus, registerSave }: PaneProps) {
     <LazyCodeEditor
       path={`${id}.txt`}
       language="plaintext"
+      skeleton={extensionOf(name) === "log" ? "log" : "text"}
       wordWrap
       aria-label="Text"
       data-testid="text-editor"
