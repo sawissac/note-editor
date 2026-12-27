@@ -1,10 +1,10 @@
-import { m } from "motion/react";
-
-import { SkeletonMark } from "@/components/craft/skeleton-reveal";
+import {
+  SkeletonMark,
+  useSkeletonShown,
+} from "@/components/craft/skeleton-reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInFileBar } from "@/features/editors/file-bar-slot";
 import { cn } from "@/lib/cn";
-import { exit } from "@/lib/motion";
 
 /** Toolbar clusters, as widths of the joined button groups. */
 const TOOLS = ["w-16", "w-24", "w-36", "w-20", "w-28"];
@@ -28,8 +28,12 @@ const LINES: Array<"heading" | "gap" | string> = [
  * Placeholder for the Markdown editor, shown instead of the note's raw
  * source while it is not ready: the file read, the MDXEditor chunk download,
  * and MDXEditor's own first render. Mirrors the editor's toolbar and content
- * padding so the swap barely shifts. Fades out when removed inside an
- * `AnimatePresence`.
+ * padding so the swap barely shifts. Held back for {@link useSkeletonShown}'s
+ * delay, so a quick read draws nothing.
+ *
+ * Remove it as soon as the text is there, without an exit animation: a
+ * skeleton fading out over the note reads as one drawn on top of it. The
+ * text eases in by itself (`SkeletonRevealScope`).
  *
  * Styles: BEM block `markdown-skeleton` (`src/styles/markdown-skeleton.css`).
  *
@@ -44,21 +48,20 @@ const LINES: Array<"heading" | "gap" | string> = [
 export function MarkdownSkeleton({ overlay = false }: { overlay?: boolean }) {
   // In a pane the real toolbar lives in the file bar, not above the text.
   const inFileBar = useInFileBar();
+  const shown = useSkeletonShown();
   return (
-    <m.div
+    <div
       className={cn(
         "markdown-skeleton",
         overlay && "markdown-skeleton--overlay",
+        !shown && "markdown-skeleton--waiting",
       )}
       role="status"
       aria-busy="true"
       aria-label="Loading editor"
       data-testid="markdown-skeleton"
-      exit={{ opacity: 0, transition: exit }}
     >
-      {/* The overlay crossfades by itself; only the stand-alone placeholder
-          hands over to a skeleton reveal. */}
-      {overlay ? null : <SkeletonMark />}
+      <SkeletonMark shown={shown} />
       {inFileBar ? null : (
         <div className="markdown-skeleton__toolbar">
           {TOOLS.map((width, i) => (
@@ -80,6 +83,6 @@ export function MarkdownSkeleton({ overlay = false }: { overlay?: boolean }) {
           ),
         )}
       </div>
-    </m.div>
+    </div>
   );
 }

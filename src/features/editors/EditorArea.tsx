@@ -14,7 +14,6 @@ import {
   IconHistory,
   IconAlertTriangle,
   IconPencil,
-  IconRefresh,
   IconSearch,
   IconSelectAll,
   IconTable,
@@ -72,7 +71,7 @@ import * as ui from "@/lib/ui-styles";
 import { saveContent } from "@/store/actions";
 import { fsActions } from "@/store/fs-slice";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
-import { getPath, getTargetFolderId } from "@/store/selectors";
+import { getPath, getTargetFolderId, selectTreeNodes } from "@/store/selectors";
 import {
   type SplitOrientation,
   type SplitSide,
@@ -84,12 +83,9 @@ import { FileBarSlotProvider } from "@/features/editors/file-bar-slot";
 import { ScrollRow } from "@/components/scroll-row";
 import { AskAiSelection } from "@/features/editors/AskAiSelection";
 import { useLastCaret } from "@/features/editors/use-last-caret";
-import {
-  type AskAiRequest,
-  captureInsert,
-  openMermaidAi,
-} from "@/lib/ask-ai";
+import { type AskAiRequest, captureInsert, openMermaidAi } from "@/lib/ask-ai";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
+import { PaneError } from "@/features/editors/PaneError";
 import { PaneSkeleton } from "@/features/editors/PaneSkeleton";
 import { renderPane } from "@/features/editors/pane-registry";
 import { KIND_IDS, kindDef } from "@/lib/kind-registry";
@@ -97,14 +93,12 @@ import { PaneBarButton } from "@/features/editors/pane-bar-button";
 import {
   type PaneProps,
   PaneFocusProvider,
-  saveAllOpenEditors,
 } from "@/features/editors/pane-context";
-import { isChunkLoadError } from "@/lib/chunk-error";
 import { SplitDropOverlay } from "@/features/editors/split-drop";
 import { DualSearchBar } from "@/features/editors/dual-search/DualSearchBar";
 import { SearchablePane } from "@/features/editors/dual-search/pane";
 import { RelatedFiles } from "@/features/editors/RelatedFiles";
-import { useSnapshotCapture } from "@/features/home/use-snapshot-capture";
+import { SnapshotCapture } from "@/features/home/use-snapshot-capture";
 import {
   ResizableGroup,
   ResizableHandle,
@@ -598,8 +592,6 @@ function FilePane({
       dispatch(uiActions.focusRequested(null));
     }
   }, [focusRequested, state.status, dispatch]);
-  // Keeps this file's Home card picture current.
-  useSnapshotCapture(id, name, bodyRef, state.status === "ready");
   const isDark = !useActiveTheme().isLight;
   const saveRef = React.useRef<(() => Promise<void> | void) | null>(null);
   // Where an editor's own top bar is merged into the file bar.
@@ -687,6 +679,13 @@ function FilePane({
       transition={enter}
       className="flex min-h-0 flex-1 flex-col"
     >
+      {/* Keeps this file's Home card picture current. */}
+      <SnapshotCapture
+        id={id}
+        name={name}
+        target={bodyRef}
+        ready={state.status === "ready"}
+      />
       <PaneToolbar
         id={id}
         name={name}
@@ -835,8 +834,8 @@ function PaneToolbar({
 }) {
   const dispatch = useAppDispatch();
   const stacked = useAppSelector((s) => s.tabs.split?.orientation === "column");
-  const nodes = useAppSelector((s) => s.fs.nodes);
-  const saveState = useAppSelector((s) => s.ui.saveState[id]);
+  const nodes = useAppSelector(selectTreeNodes);
+  const saveFailed = useAppSelector((s) => s.ui.saveState[id] === "error");
   const path = getPath(nodes, id);
 
   return (
@@ -893,7 +892,7 @@ function PaneToolbar({
       />
 
       {/* Every editor autosaves silently; only a failed save is shown. */}
-      <SaveError failed={saveState === "error"} />
+      <SaveError failed={saveFailed} />
 
       {HAS_MODES.has(kind) ? (
         <ButtonGroup role="radiogroup" aria-label="Mode">
@@ -1095,57 +1094,6 @@ function SaveError({ failed }: { failed: boolean }) {
   );
 }
 
-/**
- * What a pane shows when its editor throws. A bug gets "Try again", which
- * re-renders the editor. A part of the app that failed to download (network
- * drop, or the app was updated while the window stayed open, as the desktop
- * app often does) can't be retried in place, so it gets "Reload app": open
- * editors save first, then the page reloads onto the current version.
- */
-function PaneError({ error, reset }: { error: Error; reset: () => void }) {
-  const chunk = isChunkLoadError(error);
-  const [reloading, setReloading] = React.useState(false);
-  const reload = async () => {
-    setReloading(true);
-    await saveAllOpenEditors();
-    window.location.reload();
-  };
-  return (
-    <div role="alert" className="pane-error">
-      <p
-        className="pane-error__message"
-        data-testid="editor-pane-error-message"
-      >
-        {chunk
-          ? "This editor couldn’t load. The app may have been updated, or the connection dropped."
-          : "Something went wrong showing this file."}
-      </p>
-      {chunk ? (
-        <button
-          type="button"
-          className="pane-error__button"
-          data-testid="editor-pane-reload-button"
-          disabled={reloading}
-          onClick={() => void reload()}
-        >
-          <IconRefresh size={13} aria-hidden />
-          {reloading ? "Reloading…" : "Reload app"}
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="pane-error__button"
-          data-testid="editor-pane-retry-button"
-          onClick={reset}
-        >
-          <IconRefresh size={13} aria-hidden />
-          Try again
-        </button>
-      )}
-    </div>
-  );
-}
-
 function PaneMessage({
   tone,
   children,
@@ -1240,7 +1188,7 @@ function StartSearch() {
 
 function StartScreen() {
   const dispatch = useAppDispatch();
-  const nodes = useAppSelector((s) => s.fs.nodes);
+  const nodes = useAppSelector(selectTreeNodes);
   const selectedId = useAppSelector((s) => s.fs.selectedId);
   const isMac = navigator.platform.toLowerCase().includes("mac");
   const mod = isMac ? "⌘" : "Ctrl";

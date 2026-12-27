@@ -17,6 +17,7 @@ import {
   subscribeActiveTheme,
 } from "@/lib/color-themes";
 import { publishCursor } from "@/lib/editor-cursor";
+import { canTakeFocus, createPlaceStore } from "@/lib/editor-place";
 import { publishStats } from "@/lib/editor-stats";
 import { fileIdOfPath } from "@/lib/per-file-store";
 import { isCoarsePointer } from "@/lib/use-media-query";
@@ -48,6 +49,13 @@ self.MonacoEnvironment = {
         : new EditorWorker(),
 };
 loader.config({ monaco });
+
+/** Scroll, cursors and folds of each file's editor, by model path. */
+const places = createPlaceStore<{
+  view: monaco.editor.ICodeEditorViewState;
+  /** The editor had the focus at some point, so the file was being edited. */
+  edited: boolean;
+}>();
 
 export type CodeLanguage =
   | "plaintext"
@@ -279,6 +287,16 @@ export default function CodeEditor({
   const editorRef = React.useRef<monaco.editor.IStandaloneCodeEditor | null>(
     null,
   );
+  // Reopening the file (a tab switch unmounts it) comes back to the same spot.
+  // A layout effect: its cleanup runs before `Editor` disposes the model.
+  const editedRef = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (singleLine) return;
+    return () => {
+      const view = editorRef.current?.saveViewState();
+      if (view) places.remember(path, { view, edited: editedRef.current });
+    };
+  }, [path, singleLine]);
   const onRunRef = React.useRef(onRun);
   onRunRef.current = onRun;
   const completionsRef = React.useRef(completions);
@@ -359,10 +377,18 @@ export default function CodeEditor({
 
   const onMount: OnMount = (editor) => {
     editorRef.current = editor;
+    const place = singleLine ? undefined : places.recall(path);
+    if (place) {
+      // Created hidden: measure first, so wrapped lines scroll back right.
+      editor.layout();
+      editor.restoreViewState(place.view);
+    }
+    editedRef.current = place?.edited ?? false;
     /** When the editor last took focus; 0 before the first time. */
     let focusedAt = editor.hasTextFocus() ? performance.now() : 0;
     editor.onDidFocusEditorText(() => {
       focusedAt = performance.now();
+      editedRef.current = true;
     });
     const selection = () => {
       const model = editor.getModel();
@@ -635,6 +661,10 @@ export default function CodeEditor({
         keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyF],
         run: () => {},
       });
+    }
+    if (place) {
+      if (autoFocus || (place.edited && canTakeFocus())) editor.focus();
+      return;
     }
     if (!autoFocus) return;
     const model = editor.getModel();

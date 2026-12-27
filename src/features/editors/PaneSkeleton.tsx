@@ -1,4 +1,8 @@
-import { SkeletonMark } from "@/components/craft/skeleton-reveal";
+import {
+  SkeletonMark,
+  useSkeletonShown,
+} from "@/components/craft/skeleton-reveal";
+import { cn } from "@/lib/cn";
 import { extensionOf, type FileKind } from "@/lib/file-types";
 import { builderChoice } from "@/lib/string-builder-choice";
 import type { TabMode } from "@/store/tabs-slice";
@@ -134,7 +138,9 @@ function shapeOf(
  * for `mode`, so the placeholder matches what is about to open. Markdown
  * hands off to {@link MarkdownSkeleton}, plain source files to
  * {@link CodeSkeleton} in the look of their language. All shapes ship in the
- * first download, so they may not import a pane or a library.
+ * first download, so they may not import a pane or a library. The placeholder
+ * is held back for {@link useSkeletonShown}'s delay, so a quick read draws
+ * nothing.
  *
  * Styles: BEM block `pane-skeleton` (`src/styles/pane-skeleton.css`) for the
  * shared parts, one block per shape in `src/styles/skeletons/`.
@@ -167,15 +173,34 @@ export function PaneSkeleton({
   id?: string;
 }) {
   if (kind === "markdown") return <MarkdownSkeleton />;
+  return <ShapedSkeleton kind={kind} mode={mode} name={name} id={id} />;
+}
+
+/**
+ * The non-markdown placeholder. Owns the delay, so markdown (which owns its
+ * own) does not count twice.
+ */
+function ShapedSkeleton({
+  kind,
+  mode,
+  name,
+  id,
+}: {
+  kind: Exclude<FileKind, "markdown">;
+  mode: TabMode;
+  name: string;
+  id?: string;
+}) {
+  const shown = useSkeletonShown();
   return (
     <div
-      className="pane-skeleton"
+      className={cn("pane-skeleton", !shown && "pane-skeleton--waiting")}
       role="status"
       aria-busy="true"
       aria-label="Loading editor"
       data-testid="pane-skeleton"
     >
-      <SkeletonMark />
+      <SkeletonMark shown={shown} />
       {shapeOf(kind, name, id)(mode)}
     </div>
   );

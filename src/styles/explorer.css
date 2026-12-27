@@ -76,6 +76,22 @@
   }
 }
 
+/* Large tree — BEM block `tree-window` (TreeWindow.tsx).
+ *
+ * As tall as every row together, with only the rows near the viewport in it.
+ * `height` and each row's `top` are set inline. The rows make no stacking
+ * context of their own, so an open name field still rises above the rows
+ * below it (`tree-row--editing`). */
+
+@layer components {
+  .tree-window {
+    @apply relative;
+  }
+  .tree-window__row {
+    @apply absolute inset-x-0;
+  }
+}
+
 /* Explorer row — BEM block `tree-row`.
  *
  * One file/folder line in the tree (TreeRow.tsx), plus the inline "new

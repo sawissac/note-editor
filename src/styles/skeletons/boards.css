@@ -17,7 +17,7 @@
     @apply border-app-border bg-app-panel/95 absolute z-10 flex rounded-xl border p-1 shadow-lg shadow-black/5;
   }
   .canvas-skeleton__island--tools {
-    @apply top-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5;
+    @apply top-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-hidden;
   }
   .canvas-skeleton__island--view {
     @apply bottom-3 left-3 items-center gap-0.5;
@@ -26,45 +26,47 @@
     @apply right-3 bottom-3 items-center;
   }
   .canvas-skeleton__cell {
-    @apply flex size-8 shrink-0 items-center justify-center rounded-md;
+    @apply flex size-8 shrink-0 items-center justify-center rounded-md pointer-coarse:size-10;
   }
   .canvas-skeleton__cell--tool {
-    @apply size-9 rounded-lg;
+    @apply size-9 rounded-lg pointer-coarse:size-10;
   }
   .canvas-skeleton__cell--on {
     @apply bg-app-accent-faint ring-app-border-accent ring-1 ring-inset;
   }
   .canvas-skeleton__icon {
-    @apply size-4.5 shrink-0;
+    @apply size-4 shrink-0;
   }
   .canvas-skeleton__divider {
     @apply bg-app-border mx-0.5 h-5 w-px shrink-0 self-center;
   }
   .canvas-skeleton__zoom {
-    @apply mx-1 h-3 w-11 shrink-0;
+    @apply flex h-8 min-w-12 shrink-0 items-center justify-center pointer-coarse:h-10;
   }
   .canvas-skeleton__export {
-    @apply flex h-8 items-center gap-1.5 px-2.5;
-  }
-  /* Drawn on the board in outline, as the pane's own shapes are. */
-  .canvas-skeleton__shape {
-    @apply absolute;
-  }
-  .canvas-skeleton__shape--rect {
-    @apply top-[22%] left-[24%] h-[18%] w-[22%] rounded-sm border-2 border-neutral-300;
-  }
-  .canvas-skeleton__shape--ellipse {
-    @apply top-[20%] left-[56%] h-[24%] w-[18%] rounded-full border-2 border-neutral-300;
-  }
-  .canvas-skeleton__shape--line {
-    @apply top-[62%] left-[30%] h-0.5 w-[30%] rotate-[-12deg] rounded-full bg-neutral-300;
-  }
-  .canvas-skeleton__shape--note {
-    --app-hover: rgb(15 23 42 / 0.09);
-    @apply top-[46%] left-[58%] flex w-[20%] flex-col gap-2 rounded-sm border-2 border-neutral-300 p-3;
+    @apply flex h-8 items-center gap-1.5 px-2.5 pointer-coarse:h-10;
   }
   .canvas-skeleton__export-label {
     @apply flex items-center;
+  }
+
+  /* The pen stroke: a faint line, and a stronger one that draws itself over
+   * it and back. The board is white in every theme, so its colour is mixed
+   * with white, not with the theme's background. */
+  .canvas-skeleton__sketch {
+    @apply absolute top-1/2 left-1/2 w-56 max-w-[60%] -translate-x-1/2 -translate-y-1/2;
+  }
+  .canvas-skeleton__stroke {
+    @apply fill-none stroke-[3];
+    stroke: color-mix(in srgb, var(--app-accent-dim) 14%, white);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .canvas-skeleton__stroke--drawing {
+    stroke: color-mix(in srgb, var(--app-accent-dim) 52%, white);
+    stroke-dasharray: 1 1;
+    animation: canvas-skeleton-draw 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite
+      alternate;
   }
 
   /* ── prompter (node board + preview) ─────────────────────────────── */
@@ -651,6 +653,9 @@
   .canvas-skeleton__island--tools {
     @apply gap-0;
   }
+  .canvas-skeleton__cell--tool {
+    @apply size-9;
+  }
   .canvas-skeleton__export-label {
     @apply sr-only;
   }
@@ -665,5 +670,15 @@
   }
   .moodboard-skeleton__column--extra {
     @apply hidden;
+  }
+}
+
+/* Ends drawn, which is what reduced motion shows. */
+@keyframes canvas-skeleton-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }

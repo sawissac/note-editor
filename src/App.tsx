@@ -4,6 +4,7 @@ import {
   ResizablePanel,
 } from "@/components/ui/resizable";
 import { EditorArea } from "@/features/editors/EditorArea";
+import { usePreloadOpenTabs } from "@/features/editors/preload-on-hover";
 import { DeleteDialog } from "@/features/explorer/DeleteDialog";
 import { Explorer } from "@/features/explorer/Explorer";
 import { TabBar } from "@/features/tabs/TabBar";
@@ -392,6 +393,7 @@ export default function App() {
   const compact = useMediaQuery(BREAKPOINT.compact);
   useDocumentTitle();
   useGlobalShortcuts();
+  usePreloadOpenTabs();
   useCloseDrawerOnOpen(compact);
   const home = useHomeMode(compact);
   const nothingOpen = useAppSelector(selectNothingOpen);

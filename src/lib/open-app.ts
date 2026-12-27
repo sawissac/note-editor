@@ -8,3 +8,6 @@ export const OPEN_APP_PARAM = "app";
 
 /** Where every "Open Bento" / "Open web app" link on the landing page goes. */
 export const OPEN_APP_HREF = `/?${OPEN_APP_PARAM}`;
+
+/** The landing page's own address: always shows it, even mid-session. */
+export const WELCOME_HREF = "/welcome";

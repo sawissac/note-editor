@@ -39,8 +39,8 @@ export function getSortedChildren(
 
 export const selectNodes = (state: RootState) => state.fs.nodes;
 
-/** parentId ("" for root) → sorted children. */
-export const selectChildrenMap = createSelector([selectNodes], (nodes) => {
+/** Builds parentId ("" for root) → sorted children. */
+function buildChildrenMap(nodes: Record<string, FsNode>) {
   const map = new Map<string, FsNode[]>();
   for (const node of Object.values(nodes)) {
     const key = node.parentId ?? "";
@@ -50,10 +50,60 @@ export const selectChildrenMap = createSelector([selectNodes], (nodes) => {
   }
   for (const list of map.values()) list.sort(compareNodes);
   return map;
-});
+}
+
+/** parentId ("" for root) → sorted children. */
+export const selectChildrenMap = createSelector(
+  [selectNodes],
+  buildChildrenMap,
+);
+
+/** Whether two trees differ only in `updatedAt` (or not at all). */
+function sameTree(a: Record<string, FsNode>, b: Record<string, FsNode>) {
+  const ids = Object.keys(a);
+  if (ids.length !== Object.keys(b).length) return false;
+  for (const id of ids) {
+    const x = a[id];
+    const y = b[id];
+    if (!y) return false;
+    if (x === y) continue;
+    if (
+      x.name !== y.name ||
+      x.type !== y.type ||
+      x.parentId !== y.parentId ||
+      x.order !== y.order
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+let treeInput: Record<string, FsNode> | undefined;
+let treeOutput: Record<string, FsNode> = {};
+
+/**
+ * `state.fs.nodes`, but the same object while only `updatedAt` changed, so
+ * autosaves do not re-render the tree. Warning: the nodes returned here can
+ * carry an old `updatedAt`. Anything that shows or sorts by modified time
+ * must read `s.fs.nodes`.
+ */
+export function selectTreeNodes(state: RootState): Record<string, FsNode> {
+  const nodes = state.fs.nodes;
+  if (nodes === treeInput) return treeOutput;
+  treeInput = nodes;
+  if (!sameTree(nodes, treeOutput)) treeOutput = nodes;
+  return treeOutput;
+}
+
+/** Same as `selectChildrenMap`, but stable across `updatedAt`-only saves. */
+export const selectTreeChildrenMap = createSelector(
+  [selectTreeNodes],
+  buildChildrenMap,
+);
 
 /** How many files and folders the workspace holds (status bar). */
-export const selectNodeCounts = createSelector([selectNodes], (nodes) => {
+export const selectNodeCounts = createSelector([selectTreeNodes], (nodes) => {
   let files = 0;
   let folders = 0;
   for (const node of Object.values(nodes)) {

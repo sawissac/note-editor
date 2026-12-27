@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { type FsNode } from "@/store/fs-slice";
 import { useAppSelector } from "@/store";
-import { selectChildrenMap } from "@/store/selectors";
+import { selectTreeChildrenMap } from "@/store/selectors";
 import type { TreeFilter } from "@/features/explorer/tree-filter";
 
 export type TreeRow =
@@ -19,6 +19,9 @@ export type TreeRow =
       filterOpen: boolean;
       /** Name characters to highlight; set on a filter match. */
       match?: number[];
+      /** Place among the rows of its folder, from 1, and how many there are. */
+      position: number;
+      siblings: number;
     }
   | { kind: "draft"; parentId: string | null; depth: number };
 
@@ -36,7 +39,7 @@ export function useVisibleRows(
   filter: TreeFilter | null = null,
   filterCollapsed: ReadonlySet<string> = EMPTY,
 ) {
-  const childrenMap = useAppSelector(selectChildrenMap);
+  const childrenMap = useAppSelector(selectTreeChildrenMap);
   const expanded = useAppSelector((s) => s.fs.expanded);
   const draft = useAppSelector((s) => s.fs.draft);
 
@@ -62,7 +65,7 @@ export function useVisibleRows(
         depth,
       } as const;
       if (draftHere && !below) rows.push(draftRow);
-      for (const node of children) {
+      for (const [index, node] of children.entries()) {
         const isFolder = node.type === "folder";
         const filterOpen = Boolean(filtered && filter?.ancestors.has(node.id));
         const open =
@@ -77,6 +80,8 @@ export function useVisibleRows(
           open,
           filterOpen,
           match: filtered ? filter?.matches.get(node.id) : undefined,
+          position: index + 1,
+          siblings: children.length,
         });
         if (open) {
           // A folder that matched by name shows all of its contents.

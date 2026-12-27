@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { MarkdownEditor } from "@/features/editors/lazy-editors";
 import { MarkdownSkeleton } from "@/features/editors/MarkdownSkeleton";
 import { NoteBacklinks } from "@/features/editors/NoteBacklinks";
 import {
@@ -10,14 +11,6 @@ import { useDebouncedSave } from "@/features/editors/use-file-content";
 import { publishStats, statsOf } from "@/lib/editor-stats";
 import { saveContent } from "@/store/actions";
 import { useAppDispatch } from "@/store";
-
-// MDXEditor is the heaviest editor — keep it out of the entry chunk so the
-// app shell paints first (LCP); it loads under the pane's Suspense.
-const MarkdownEditor = React.lazy(() =>
-  import("@/features/editors/MarkdownEditor").then((m) => ({
-    default: m.MarkdownEditor,
-  })),
-);
 
 /**
  * `.md` files: the rich MDXEditor, autosaved as the user types, with the

@@ -10,6 +10,10 @@
   .markdown-skeleton {
     @apply bg-app-bg flex h-full min-h-0 flex-col overflow-hidden;
   }
+  /* Held back until the wait is long enough to be worth showing. */
+  .markdown-skeleton--waiting {
+    @apply invisible;
+  }
   /* Over the real editor while it mounts underneath. */
   .markdown-skeleton--overlay {
     @apply absolute inset-0 z-10;

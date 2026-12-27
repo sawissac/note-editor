@@ -23,7 +23,7 @@ import { installViewportReset } from "@/lib/viewport-reset";
 import { OPEN_APP_PARAM } from "@/lib/open-app";
 import { VOICE_MODEL_CACHE } from "@/lib/voice-model-protocol";
 import { createAppStore } from "@/store";
-import { purgeExpiredTrash } from "@/store/actions";
+import { purgeExpiredTrash, restoreUnsaved } from "@/store/actions";
 
 /**
  * In production the entry stylesheet loads without blocking first paint
@@ -42,12 +42,6 @@ function appStylesReady(): Promise<void> {
     link.addEventListener("error", done, { once: true });
   });
 }
-
-/**
- * Keep the index.html boot splash on screen at least this long. Note: the
- * app (and so LCP) paints no earlier than this, which costs Lighthouse score.
- */
-const MIN_SPLASH_MS = 2000;
 
 /**
  * Earlier versions installed an offline service worker. Drop any that is
@@ -118,7 +112,7 @@ async function boot() {
 
   // Landing page (the default screen, see shouldShowWelcome): renders on
   // all viewports immediately without initializing the IndexedDB
-  // workspace store or 2s boot splash.
+  // workspace store.
   if (shouldShowWelcome()) {
     // The page's live preview runs the real editors on sample files: their
     // saves, and a `.theme` applied there, stay in this page load only.
@@ -143,7 +137,7 @@ async function boot() {
     return;
   }
 
-  // Phones, tablets and narrow windows get a "not available" screen; nothing else loads.
+  // Phones, tablets and narrow windows get a screen that says how to open Bento; nothing else loads.
   if (!isDesktopDevice()) {
     applyAppTheme();
     await appStylesReady();
@@ -160,10 +154,6 @@ async function boot() {
     return;
   }
 
-  // Timer starts now so store + CSS loading run in parallel, not after it.
-  const splashDone = new Promise((resolve) =>
-    setTimeout(resolve, MIN_SPLASH_MS),
-  );
   applyAppTheme();
   // Long-press-and-move drags rows, tabs and cards on touch screens.
   installTouchDrag();
@@ -172,6 +162,8 @@ async function boot() {
   // First run starts empty: the landing page already introduces Bento, so
   // no Welcome.md is seeded.
   const { store } = await createAppStore();
+  // Edits the last session was still saving when it closed.
+  await store.dispatch(restoreUnsaved());
   // Trash entries older than 30 days are deleted for good.
   void store.dispatch(purgeExpiredTrash());
   // `.link` files re-write their targets whenever their source changes.
@@ -182,7 +174,7 @@ async function boot() {
   installKeymapSync(store);
   // Markdown links to a file follow it when it is renamed or moved.
   installNoteLinkSync(store);
-  await Promise.all([appStylesReady(), splashDone]);
+  await appStylesReady();
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>

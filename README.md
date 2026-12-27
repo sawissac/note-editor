@@ -106,13 +106,13 @@ pnpm build
 pnpm deploy       # build + wrangler deploy to Cloudflare
 ```
 
-> Bento is desktop-only. Touch devices and windows narrower than 1024 px see a notice in place of the editor.
+> Bento is desktop-only. Touch devices and windows narrower than 1024 px see a screen that says how to open it: a link to send to your computer, or how much wider the window has to be.
 
 ## ⌨️ Using it
 
 | Action | How |
 | --- | --- |
-| New file / folder | Explorer header, a folder's hover buttons, or right-click → type the name inline (Enter commits, Esc cancels; `.md` is added when no extension is given) |
+| New file / folder | Explorer header, a folder's hover buttons, right-click, or double-click the empty space below the tree (new file) → type the name inline (Enter commits, Esc cancels; `.md` is added when no extension is given) |
 | Rename | <kbd>F2</kbd>, double-click a file, or right-click → Rename (the base name is pre-selected) |
 | Delete | <kbd>Delete</kbd> or right-click → Delete; a dialog confirms and lists how many items a folder contains |
 | Move | Drag a row onto a folder (or empty space for the root), or right-click a Home card → **Move to…** |

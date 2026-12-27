@@ -39,6 +39,7 @@ import { CardStack } from "@/components/craft/card-stack";
 import { GooeyPlus } from "@/components/craft/gooey-plus";
 import { NumberPop } from "@/components/craft/number-pop";
 import { BentoLogo } from "@/components/bento-logo";
+import { preloadOnHover } from "@/features/editors/preload-on-hover";
 import { ExplorerSearch } from "@/features/explorer/ExplorerSearch";
 import { NameInput } from "@/features/explorer/NameInput";
 import { HOME_SORT_OPTIONS, type HomeSortKey } from "@/features/home/home-sort";
@@ -1124,6 +1125,7 @@ function HomeCard({
               <button
                 type="button"
                 className="home-card__open"
+                {...(isFolder ? null : preloadOnHover(node.name))}
                 // Click highlights, double click (or Enter) opens.
                 onClick={select}
                 onDoubleClick={(e) => actions.open(node, e.currentTarget)}

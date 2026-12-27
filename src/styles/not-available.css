@@ -1,20 +1,112 @@
 /* NotAvailable — BEM block `not-available`.
  *
- * Full-screen screen shown on phones, tablets and narrow windows: an icon,
- * a heading and one line. Imported from `src/index.css`, so `@apply`
- * resolves the app-* theme. */
+ * Full-screen screen shown on phones, tablets and narrow windows
+ * (src/features/workspace/NotAvailable.tsx): a drawing of a browser window
+ * with Bento packed inside, a heading, one line and, on phones and tablets,
+ * two buttons. The words sit under the drawing, or beside it when the screen
+ * is short (a phone held sideways). Imported from `src/index.css`, so
+ * `@apply` resolves the app-* theme. */
+
+/* The compartments pack in once, like the boot splash. */
+@keyframes not-available-pack {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
 
 @layer components {
+  /* `m-auto` on the body centres it, and unlike `justify-center` never cuts
+     off its top when the screen is too short to show it all. */
   .not-available {
-    @apply bg-app-bg fixed inset-0 z-100 flex flex-col items-center justify-center gap-2 p-6 text-center;
+    @apply bg-app-bg fixed inset-0 z-100 flex overflow-y-auto pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1.5rem,env(safe-area-inset-right))] pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))];
   }
-  .not-available__icon {
-    @apply text-app-accent mb-2 size-10;
+  .not-available__body {
+    @apply m-auto flex w-full max-w-sm flex-col items-center gap-7 text-center;
+  }
+  .not-available__art {
+    @apply flex w-full max-w-72 shrink-0 flex-col gap-3;
+  }
+
+  .not-available__stage {
+    @apply aspect-8/5 w-full rounded-lg border border-dashed border-transparent;
+  }
+  /* The outline of the width Bento needs. */
+  .not-available__stage--sizing {
+    @apply border-app-accent/60;
+  }
+  /* A pixel larger all round, so its own border covers the outline's. */
+  .not-available__window {
+    @apply border-app-border-mid bg-app-panel -m-px flex h-[calc(100%+2px)] min-w-14 flex-col overflow-hidden rounded-lg border;
+  }
+  .not-available__bar {
+    @apply border-app-border bg-app-sidebar flex h-9 shrink-0 items-center gap-1.5 border-b px-3;
+  }
+  .not-available__dot {
+    @apply bg-app-accent/40 size-2 shrink-0 rounded-full;
+  }
+  .not-available__address {
+    @apply bg-app-bg text-app-bright ml-1.5 min-w-0 flex-1 truncate rounded-md px-2 py-1 text-left font-mono text-xs select-all;
+  }
+  .not-available__panes {
+    @apply grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2 p-3;
+  }
+  .not-available__pane {
+    @apply rounded-md;
+    animation: not-available-pack 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .not-available__pane--main {
+    @apply bg-app-accent row-span-2;
+  }
+  .not-available__pane--side {
+    @apply bg-app-accent/60;
+    animation-delay: 0.1s;
+  }
+  .not-available__pane--extra {
+    @apply bg-app-accent/35;
+    animation-delay: 0.2s;
+  }
+  .not-available__width {
+    @apply font-description text-app-dim m-0 text-center text-xs tabular-nums;
+  }
+  .not-available__width-now {
+    @apply text-app-bright font-semibold;
+  }
+
+  .not-available__copy {
+    @apply flex min-w-0 flex-col items-center;
   }
   .not-available__title {
-    @apply text-app-bright font-display m-0 text-xl font-semibold;
+    @apply text-app-bright font-display m-0 text-2xl font-semibold text-balance;
   }
   .not-available__message {
-    @apply text-app-dim m-0 text-sm;
+    @apply text-app-text font-description mt-2 mb-0 text-sm leading-relaxed text-pretty;
+  }
+  .not-available__actions {
+    @apply mt-6 flex flex-wrap justify-center gap-2;
+  }
+  .not-available__status {
+    @apply text-app-text font-description mt-3 mb-0 min-h-5 text-sm text-pretty;
+  }
+
+  @media (min-width: 36rem) and (max-height: 30rem) {
+    .not-available__body {
+      @apply max-w-3xl flex-row justify-center gap-10 text-left;
+    }
+    .not-available__art {
+      @apply max-w-60;
+    }
+    .not-available__copy {
+      @apply max-w-sm items-start;
+    }
+    .not-available__actions {
+      @apply mt-4 justify-start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .not-available__pane {
+      animation: none;
+    }
   }
 }

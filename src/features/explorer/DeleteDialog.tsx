@@ -16,7 +16,7 @@ import { FileIcon, FolderIcon } from "@/lib/file-icons";
 import * as ui from "@/lib/ui-styles";
 import { deleteNodes, topLevelIds } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
-import { getDescendantIds, getPath } from "@/store/selectors";
+import { getDescendantIds, getPath, selectTreeNodes } from "@/store/selectors";
 import { TRASH_DAYS } from "@/store/trash-slice";
 import { uiActions } from "@/store/ui-slice";
 
@@ -30,7 +30,7 @@ const LIST_LIMIT = 5;
  */
 export function DeleteDialog() {
   const dispatch = useAppDispatch();
-  const nodes = useAppSelector((s) => s.fs.nodes);
+  const nodes = useAppSelector(selectTreeNodes);
   const requested = useAppSelector((s) => s.ui.deleteTargetIds);
   const targets = React.useMemo(
     () => topLevelIds(nodes, requested).map((id) => nodes[id]),
@@ -87,13 +87,15 @@ export function DeleteDialog() {
                   ) : (
                     <FileIcon name={node.name} />
                   )}
-                  <span className="min-w-0 truncate font-title text-[12px] font-semibold text-app-bright">
+                  <span className="font-title text-app-bright min-w-0 truncate text-[12px] font-semibold">
                     {getPath(nodes, node.id).join(" / ")}
                   </span>
                 </li>
               ))}
               {targets.length > LIST_LIMIT ? (
-                <li className={ui.meta}>and {targets.length - LIST_LIMIT} more</li>
+                <li className={ui.meta}>
+                  and {targets.length - LIST_LIMIT} more
+                </li>
               ) : null}
             </ul>
           ) : null}

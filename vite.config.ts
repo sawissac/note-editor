@@ -318,6 +318,22 @@ export default defineConfig(({ mode }) => {
       dropOnnxWasm(),
     ],
     worker: { plugins: () => [dropOnnxWasm()] },
+    build: {
+      rolldownOptions: {
+        output: {
+          // Without groups every icon and small shared module became its own
+          // chunk (over 100 requests at startup). `$initial` keeps each group
+          // to modules the entry imports statically, so lazy editors stay out.
+          codeSplitting: {
+            groups: [
+              { name: "vendor", test: /node_modules[\\/]/, tags: ["$initial"] },
+              // Named `index` so the entry stylesheet stays `index-*.css` (nonBlockingEntryCss).
+              { name: "index", test: /[\\/]src[\\/]/, tags: ["$initial"] },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: { "@": path.resolve(import.meta.dirname, "src") },
     },

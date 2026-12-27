@@ -1,6 +1,8 @@
 import * as React from "react";
 
-import { extensionOf, type FileKind } from "@/lib/file-types";
+import { extensionOf, type FileKind, kindOf } from "@/lib/file-types";
+import { preloadable } from "@/lib/preloadable";
+import { CodeEditor, MarkdownEditor } from "@/features/editors/lazy-editors";
 import { LazyCodeEditor } from "@/features/editors/LazyCodeEditor";
 import { MarkdownPane } from "@/features/editors/MarkdownPane";
 import {
@@ -15,66 +17,67 @@ import type { TabMode } from "@/store/tabs-slice";
 /**
  * Which editor each file type opens in — the React half of the file-type
  * registry (`src/lib/kind-registry.ts`). Every pane is its own chunk, loaded
- * the first time a file of its type opens.
+ * the first time a file of its type opens, or just before that by
+ * {@link preloadPane}.
  */
 
-const PdfPane = React.lazy(() => import("@/features/editors/PdfPane"));
+const PdfPane = preloadable(() => import("@/features/editors/PdfPane"));
 // The splitters load in a worker, on the first split.
-const ChunkPane = React.lazy(() => import("@/features/editors/ChunkPane"));
-const DocxPane = React.lazy(() => import("@/features/editors/DocxPane"));
-const XlsxPane = React.lazy(() => import("@/features/editors/XlsxPane"));
-const CsvPane = React.lazy(() => import("@/features/editors/CsvPane"));
-const SchemaPane = React.lazy(() => import("@/features/editors/SchemaPane"));
-const MermaidPane = React.lazy(() => import("@/features/editors/MermaidPane"));
-const CalendarPane = React.lazy(
+const ChunkPane = preloadable(() => import("@/features/editors/ChunkPane"));
+const DocxPane = preloadable(() => import("@/features/editors/DocxPane"));
+const XlsxPane = preloadable(() => import("@/features/editors/XlsxPane"));
+const CsvPane = preloadable(() => import("@/features/editors/CsvPane"));
+const SchemaPane = preloadable(() => import("@/features/editors/SchemaPane"));
+const MermaidPane = preloadable(() => import("@/features/editors/MermaidPane"));
+const CalendarPane = preloadable(
   () => import("@/features/editors/CalendarPane"),
 );
-const KanbanPane = React.lazy(() => import("@/features/editors/KanbanPane"));
-const DataPane = React.lazy(() => import("@/features/editors/DataPane"));
-const SqlPane = React.lazy(() => import("@/features/editors/SqlPane"));
-const EnvPane = React.lazy(() => import("@/features/editors/EnvPane"));
-const RegexPane = React.lazy(() => import("@/features/editors/RegexPane"));
+const KanbanPane = preloadable(() => import("@/features/editors/KanbanPane"));
+const DataPane = preloadable(() => import("@/features/editors/DataPane"));
+const SqlPane = preloadable(() => import("@/features/editors/SqlPane"));
+const EnvPane = preloadable(() => import("@/features/editors/EnvPane"));
+const RegexPane = preloadable(() => import("@/features/editors/RegexPane"));
 // math.js only loads with a `.math` file.
-const MathPane = React.lazy(() => import("@/features/editors/MathPane"));
-const DiffPane = React.lazy(() => import("@/features/editors/DiffPane"));
-const LinkPane = React.lazy(() => import("@/features/editors/LinkPane"));
-const LoggerPane = React.lazy(() => import("@/features/editors/LoggerPane"));
-const StoragePane = React.lazy(() => import("@/features/editors/StoragePane"));
-const TspPane = React.lazy(() => import("@/features/editors/TspPane"));
-const QrPane = React.lazy(() => import("@/features/editors/QrPane"));
-const ColorPane = React.lazy(() => import("@/features/editors/ColorPane"));
-const ThemePane = React.lazy(() => import("@/features/editors/ThemePane"));
-const TimerPane = React.lazy(() => import("@/features/editors/TimerPane"));
-const RandomPane = React.lazy(() => import("@/features/editors/RandomPane"));
-const StringBuilderPane = React.lazy(
+const MathPane = preloadable(() => import("@/features/editors/MathPane"));
+const DiffPane = preloadable(() => import("@/features/editors/DiffPane"));
+const LinkPane = preloadable(() => import("@/features/editors/LinkPane"));
+const LoggerPane = preloadable(() => import("@/features/editors/LoggerPane"));
+const StoragePane = preloadable(() => import("@/features/editors/StoragePane"));
+const TspPane = preloadable(() => import("@/features/editors/TspPane"));
+const QrPane = preloadable(() => import("@/features/editors/QrPane"));
+const ColorPane = preloadable(() => import("@/features/editors/ColorPane"));
+const ThemePane = preloadable(() => import("@/features/editors/ThemePane"));
+const TimerPane = preloadable(() => import("@/features/editors/TimerPane"));
+const RandomPane = preloadable(() => import("@/features/editors/RandomPane"));
+const StringBuilderPane = preloadable(
   () => import("@/features/editors/StringBuilderPane"),
 );
-const BookmarkPane = React.lazy(
+const BookmarkPane = preloadable(
   () => import("@/features/editors/BookmarkPane"),
 );
 // Konva (the slide canvas) only loads with a `.pptx` file.
-const PptxPane = React.lazy(() => import("@/features/editors/PptxPane"));
-const ChatPane = React.lazy(() => import("@/features/editors/ChatPane"));
-const CanvasPane = React.lazy(() => import("@/features/editors/CanvasPane"));
-const MoodboardPane = React.lazy(
+const PptxPane = preloadable(() => import("@/features/editors/PptxPane"));
+const ChatPane = preloadable(() => import("@/features/editors/ChatPane"));
+const CanvasPane = preloadable(() => import("@/features/editors/CanvasPane"));
+const MoodboardPane = preloadable(
   () => import("@/features/editors/MoodboardPane"),
 );
 // React Flow loads with `.prompter`; MDXEditor once a chain exists.
-const PrompterPane = React.lazy(
+const PrompterPane = preloadable(
   () => import("@/features/editors/PrompterPane"),
 );
-const ResponsivePane = React.lazy(
+const ResponsivePane = preloadable(
   () => import("@/features/editors/ResponsivePane"),
 );
 // d3 loads with `.chart`; each chart's CSV is read on demand.
-const ChartPane = React.lazy(() => import("@/features/editors/ChartPane"));
-const ImagePane = React.lazy(() => import("@/features/editors/ImagePane"));
+const ChartPane = preloadable(() => import("@/features/editors/ChartPane"));
+const ImagePane = preloadable(() => import("@/features/editors/ImagePane"));
 // The clip editor (dnd kit, react-dropzone) loads with `.audio`; the recorder
 // (wavesurfer.js) and Mediabunny load on first use.
-const AudioPane = React.lazy(() => import("@/features/editors/AudioPane"));
+const AudioPane = preloadable(() => import("@/features/editors/AudioPane"));
 // d3 only loads with the app.info / app.state panes.
-const AppInfoPane = React.lazy(() => import("@/features/editors/AppInfoPane"));
-const AppStatePane = React.lazy(
+const AppInfoPane = preloadable(() => import("@/features/editors/AppInfoPane"));
+const AppStatePane = preloadable(
   () => import("@/features/editors/AppStatePane"),
 );
 
@@ -164,6 +167,64 @@ const PANES = {
 /** The editor for a file of `kind`. */
 export function renderPane(kind: FileKind, props: PaneRenderProps) {
   return PANES[kind](props);
+}
+
+type Chunk = { preload: () => Promise<void> };
+
+/** What each kind downloads to open: its pane and the editor inside it. */
+const CHUNKS = {
+  markdown: [MarkdownEditor],
+  text: [StringBuilderPane, CodeEditor],
+  pdf: [PdfPane],
+  chunkpdf: [ChunkPane],
+  docx: [DocxPane],
+  xlsx: [XlsxPane],
+  csv: [CsvPane],
+  schema: [SchemaPane],
+  mermaid: [MermaidPane, CodeEditor],
+  calendar: [CalendarPane],
+  kanban: [KanbanPane],
+  json: [DataPane, CodeEditor],
+  yaml: [DataPane, CodeEditor],
+  toml: [DataPane, CodeEditor],
+  sql: [SqlPane, CodeEditor],
+  tsp: [TspPane, CodeEditor],
+  env: [EnvPane, CodeEditor],
+  apikeys: [DataPane, CodeEditor],
+  prompt: [DataPane, CodeEditor],
+  keymap: [DataPane, CodeEditor],
+  regex: [RegexPane, CodeEditor],
+  math: [MathPane],
+  diff: [DiffPane],
+  link: [LinkPane],
+  logger: [LoggerPane],
+  storage: [StoragePane],
+  qr: [QrPane],
+  color: [ColorPane],
+  theme: [ThemePane],
+  timer: [TimerPane],
+  random: [RandomPane],
+  bookmark: [BookmarkPane],
+  pptx: [PptxPane],
+  chat: [ChatPane],
+  canvas: [CanvasPane],
+  moodboard: [MoodboardPane],
+  prompter: [PrompterPane],
+  responsive: [ResponsivePane],
+  chart: [ChartPane],
+  appinfo: [AppInfoPane],
+  appstate: [AppStatePane],
+  image: [ImagePane],
+  audio: [AudioPane],
+} satisfies Record<FileKind, Chunk[]>;
+
+/**
+ * Downloads the editor a file called `name` opens in, so opening it skips the
+ * wait. Safe to call often: the browser fetches each chunk once.
+ */
+export async function preloadPane(name: string) {
+  const chunks: Chunk[] = CHUNKS[kindOf(name)];
+  await Promise.all(chunks.map((chunk) => chunk.preload()));
 }
 
 /** `.log` and names without a known type. */

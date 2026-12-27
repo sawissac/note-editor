@@ -36,7 +36,7 @@ const HOME_DELAY = 800;
  * mounted under Home, so the picture shows what was on screen). Captures
  * wait for an idle moment and run in slices (see `captureSnapshot`).
  */
-export function useSnapshotCapture(
+function useSnapshotCapture(
   id: string,
   name: string,
   ref: React.RefObject<HTMLElement | null>,
@@ -83,4 +83,24 @@ export function useSnapshotCapture(
       return schedule(HOME_DELAY, true);
     }
   }, [allowed, ready, homeOpen, schedule]);
+}
+
+/**
+ * Renders nothing; it keeps the snapshot hook in its own tiny component. The
+ * save state and Home being open re-render this empty component, not the
+ * editor pane around it.
+ */
+export function SnapshotCapture({
+  id,
+  name,
+  target,
+  ready,
+}: {
+  id: string;
+  name: string;
+  target: React.RefObject<HTMLElement | null>;
+  ready: boolean;
+}) {
+  useSnapshotCapture(id, name, target, ready);
+  return null;
 }

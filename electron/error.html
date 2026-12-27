@@ -6,28 +6,14 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
     />
+    <meta name="color-scheme" content="dark" />
     <title>Bento</title>
     <!-- Shown by main.cjs when the app can't be reached or its page crashed.
-         Retry goes back to the app; it also retries on its own when the
-         connection comes back. -->
+         Without a connection it is the offline screen, and opens the app by
+         itself once the connection is back. Colours and logo are the app
+         splash's (`.boot-splash` in index.html), so going from the window to
+         this page to the splash never changes the background. -->
     <style>
-      :root {
-        color-scheme: light dark;
-        --bg: #eef3f1;
-        --text: #2a3f3c;
-        --dim: #5f7470;
-        --border: #c9d6d2;
-        --accent: #2f8f7a;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #141a19;
-          --text: #dbe6e3;
-          --dim: #8fa39f;
-          --border: #2c3836;
-          --accent: #4fb39b;
-        }
-      }
       html,
       body {
         height: 100%;
@@ -43,25 +29,64 @@
         gap: 8px;
         padding: 24px;
         text-align: center;
-        background: var(--bg);
-        color: var(--text);
+        background: #12161c;
+        color: #d1d5db;
         font:
           14px/1.5 system-ui,
           sans-serif;
       }
+      /* The Bento box. Offline, one compartment is empty and waiting. */
+      .error-page__box {
+        display: grid;
+        box-sizing: border-box;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 3px;
+        width: 64px;
+        height: 64px;
+        margin-bottom: 12px;
+        padding: 12px;
+        border-radius: 14px;
+        background: #183d3d;
+      }
+      .error-page__cell {
+        border-radius: 3.5px;
+      }
+      .error-page__cell--main {
+        grid-row: 1 / 3;
+        background: #eef3f1;
+      }
+      .error-page__cell--side {
+        background: #93b1a6;
+      }
+      .error-page__cell--extra {
+        background: #5c8374;
+      }
+      .error-page--offline .error-page__cell--extra {
+        animation: error-page-wait 1.6s ease-in-out infinite alternate;
+      }
+      @keyframes error-page-wait {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0.15;
+        }
+      }
       .error-page__title {
         margin: 0;
+        color: #f4f5f6;
         font-size: 20px;
         font-weight: 600;
       }
       .error-page__message {
         margin: 0;
         max-width: 420px;
-        color: var(--dim);
+        color: #929baa;
       }
       .error-page__reason {
         margin: 4px 0 0;
-        color: var(--dim);
+        color: #929baa;
         font:
           12px ui-monospace,
           monospace;
@@ -71,43 +96,75 @@
         padding: 6px 16px;
         border: 0;
         border-radius: 6px;
-        background: var(--accent);
-        color: #fff;
+        background: #396f55;
+        color: #f4f5f6;
         font: inherit;
         font-weight: 500;
+        white-space: nowrap;
         cursor: pointer;
       }
       .error-page__button:hover {
-        opacity: 0.9;
+        background: #437f62;
       }
       .error-page__button:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: 2px solid #92a0b6;
         outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .error-page--offline .error-page__cell--extra {
+          animation: none;
+          opacity: 0.4;
+        }
       }
     </style>
   </head>
   <body>
-    <main class="error-page" role="alert">
-      <h1 class="error-page__title">Bento couldn’t load</h1>
-      <p class="error-page__message">
+    <main class="error-page" id="page" role="alert">
+      <div class="error-page__box" aria-hidden="true">
+        <span class="error-page__cell error-page__cell--main"></span>
+        <span class="error-page__cell error-page__cell--side"></span>
+        <span class="error-page__cell error-page__cell--extra"></span>
+      </div>
+      <h1 class="error-page__title" id="title">Bento couldn’t load</h1>
+      <p class="error-page__message" id="message">
         Check your internet connection, then try again. Your files are kept on
         this computer.
       </p>
       <p class="error-page__reason" id="reason"></p>
       <button class="error-page__button" id="retry" type="button" autofocus>
-        Retry
+        Try again
       </button>
     </main>
     <script>
+      const byId = (id) => document.getElementById(id);
       const params = new URLSearchParams(location.search);
       const url = params.get("url");
-      document.getElementById("reason").textContent =
-        params.get("reason") || "";
+      const reason = params.get("reason") || "";
       const retry = () => {
         if (url) location.href = url;
       };
-      document.getElementById("retry").addEventListener("click", retry);
-      window.addEventListener("online", retry);
+
+      const show = (offline) => {
+        byId("page").classList.toggle("error-page--offline", offline);
+        if (!offline) return;
+        byId("title").textContent = "You’re offline";
+        byId("message").textContent =
+          "Bento needs a connection to start. Your files are safe on this computer, and Bento opens by itself when you’re back online.";
+        byId("reason").textContent = "";
+      };
+
+      byId("reason").textContent = reason;
+      // -106 is Chromium's ERR_INTERNET_DISCONNECTED.
+      show(!navigator.onLine || reason.includes("(-106)"));
+
+      byId("retry").addEventListener("click", retry);
+      window.addEventListener("offline", () => show(true));
+      window.addEventListener("online", () => {
+        byId("title").textContent = "Back online";
+        byId("message").textContent = "Opening Bento…";
+        // A new connection needs a moment before addresses resolve.
+        setTimeout(retry, 1000);
+      });
     </script>
   </body>
 </html>

@@ -24,11 +24,16 @@ function createWindow() {
     height: minHeight,
     minWidth,
     minHeight,
-    backgroundColor: "#eef3f1",
+    // The splash's own colour (`.boot-splash` in index.html): the window
+    // shows it until the page arrives, so opening doesn't flash.
+    backgroundColor: "#12161c",
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Keep the compiled code of the first run on disk, so the next start
+      // skips compiling it. By default that waits for repeated visits.
+      v8CacheOptions: "bypassHeatCheck",
     },
   });
 
@@ -41,7 +46,7 @@ function createWindow() {
     return { action: "allow" };
   });
 
-  /** Replaces a dead or blank window with a page that has a Retry button. */
+  /** Replaces a dead or blank window with a page that can try again. */
   const showError = (reason) => {
     if (win.isDestroyed()) return;
     win.loadFile(ERROR_PAGE, { query: { url: APP_URL, reason } });

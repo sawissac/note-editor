@@ -396,6 +396,7 @@
 ## Explorer footer
 - `explorer-notice-dismiss-button` — Explorer / dismiss "Skipped unsupported" notice
 - `explorer-flash-message` — Explorer footer / short-lived "Copied path" confirmation
+- `explorer-spare-area` — Explorer / empty space below the last row (click clears the selection, double-click names a new file)
 
 ## ExplorerSearch (explorer search bar)
 - `explorer-search` — ExplorerSearch / root under the explorer header
@@ -822,7 +823,13 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 - `pdf-editor-pages-goto-button` — Pages panel / go to the selected page (touch only; replaces double-click)
 
 ## NotAvailable
-- `not-available-screen` — NotAvailable / screen shown instead of the app on phones and tablets
+- `not-available-screen` — NotAvailable / screen shown instead of the app on phones, tablets and narrow windows
+- `not-available-title` — NotAvailable / heading (what is missing on this device)
+- `not-available-address` — NotAvailable / Bento's address in the drawn window (phones and tablets)
+- `not-available-width-message` — NotAvailable / live "820 px wide now, 1024 px needed" (narrow windows)
+- `not-available-share-button` — NotAvailable / send the link: share sheet, or copy where there is none
+- `not-available-share-message` — NotAvailable / result of copying the link
+- `not-available-welcome-link` — NotAvailable / back to the landing page
 
 ## LinkPane
 - `link-pane-picker` — LinkPane / file picker card (shown until a source and a target are chosen)
@@ -1140,6 +1147,7 @@ Note: `explorer-notice-dismiss-button` also shows a failed conversion (Explorer 
 - `explorer-mode-switch-home-button` — ModeSwitch (explorer header) / "Home" side
 
 ## EditorArea / PaneError
+- `editor-pane-error-title` — PaneError / "You’re offline" (an editor could not download without a connection)
 - `editor-pane-error-message` — PaneError / message when a pane's editor throws or fails to download
 - `editor-pane-retry-button` — PaneError / "Try again" (re-renders the editor after a bug)
 - `editor-pane-reload-button` — PaneError / "Reload app" (saves open editors, reloads after a failed chunk download)

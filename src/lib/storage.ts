@@ -42,6 +42,69 @@ export function isStorageInMemory() {
   return memory !== null;
 }
 
+/** A text file as stored, and the same text lowercased for search. */
+export type SearchText = { text: string; lower: string };
+
+/** Most characters (text plus lowercased copy) kept for search at once. */
+const SEARCH_BUDGET = 16_000_000;
+/** How long the search copies outlive the last search. */
+const SEARCH_IDLE_MS = 30_000;
+
+const searchCache = new Map<string, SearchText>();
+let searchChars = 0;
+let searchIdleTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * Bumped by every write to a file. A read that started before a write is
+ * not cached after it. Never reset, so a stale read cannot match again.
+ */
+const writeCounts = new Map<string, number>();
+
+function sizeOf(entry: SearchText) {
+  return entry.text.length + entry.lower.length;
+}
+
+/** Removes a file's search copy from the cache, if it has one. */
+function dropSearchCopy(id: string) {
+  const old = searchCache.get(id);
+  if (old) {
+    searchChars -= sizeOf(old);
+    searchCache.delete(id);
+  }
+}
+
+/** Drops a file's search copy, and marks any read still in flight stale. */
+function invalidateSearch(id: string) {
+  writeCounts.set(id, (writeCounts.get(id) ?? 0) + 1);
+  dropSearchCopy(id);
+}
+
+/**
+ * Keeps a search copy while there is room. A full cache keeps what it has: a
+ * search reads the files in the same order every time, so making room by
+ * dropping the oldest would drop each copy just before it is needed again.
+ */
+function rememberSearch(id: string, entry: SearchText) {
+  dropSearchCopy(id);
+  // One huge file must not take the room of many others.
+  if (sizeOf(entry) > SEARCH_BUDGET / 4) return;
+  if (searchChars + sizeOf(entry) > SEARCH_BUDGET) return;
+  searchCache.set(id, entry);
+  searchChars += sizeOf(entry);
+}
+
+/**
+ * Restarted by every search read. Another window of the app can change a
+ * file without this one knowing, so the copies are only held while someone
+ * is searching.
+ */
+function restartSearchIdleTimer() {
+  clearTimeout(searchIdleTimer);
+  searchIdleTimer = setTimeout(() => {
+    searchCache.clear();
+    searchChars = 0;
+  }, SEARCH_IDLE_MS);
+}
+
 export const storage = {
   getMeta<T>(key: string): Promise<T | null> {
     if (memory) return Promise.resolve((memory.meta.get(key) as T) ?? null);
@@ -58,19 +121,44 @@ export const storage = {
     if (memory) return Promise.resolve(memory.contents.get(id) ?? null);
     return contents.getItem<FileContent>(id);
   },
-  setContent(id: string, value: FileContent): Promise<FileContent> {
-    if (memory) {
-      memory.contents.set(id, value);
-      return Promise.resolve(value);
-    }
-    return contents.setItem<FileContent>(id, value);
+  /**
+   * A text file's content plus a lowercased copy, kept for full-text search.
+   * Null when there is no text content. Editors read `getContent`, not this.
+   */
+  async getSearchText(id: string): Promise<SearchText | null> {
+    restartSearchIdleTimer();
+    const cached = searchCache.get(id);
+    if (cached) return cached;
+    const started = writeCounts.get(id) ?? 0;
+    const content = await storage.getContent(id);
+    if (typeof content !== "string") return null;
+    const entry = { text: content, lower: content.toLowerCase() };
+    if ((writeCounts.get(id) ?? 0) === started) rememberSearch(id, entry);
+    return entry;
   },
-  removeContent(id: string): Promise<void> {
-    if (memory) {
-      memory.contents.delete(id);
-      return Promise.resolve();
+  async setContent(id: string, value: FileContent): Promise<FileContent> {
+    invalidateSearch(id);
+    try {
+      if (memory) {
+        memory.contents.set(id, value);
+        return value;
+      }
+      return await contents.setItem<FileContent>(id, value);
+    } finally {
+      invalidateSearch(id);
     }
-    return contents.removeItem(id);
+  },
+  async removeContent(id: string): Promise<void> {
+    invalidateSearch(id);
+    try {
+      if (memory) {
+        memory.contents.delete(id);
+        return;
+      }
+      await contents.removeItem(id);
+    } finally {
+      invalidateSearch(id);
+    }
   },
   /** Every file id with stored content. */
   contentKeys(): Promise<string[]> {

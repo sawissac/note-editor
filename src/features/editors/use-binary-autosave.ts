@@ -1,12 +1,15 @@
 import * as React from "react";
 
 import { SAVE_DEBOUNCE_MS } from "@/features/editors/use-file-content";
+import { onLeave } from "@/lib/leave-guard";
 
 /**
  * Autosave for the Word / Excel / PDF editors, whose bytes are produced on
  * demand. `onChange` (wired to the editor's change signal) schedules `save`
  * after {@link SAVE_DEBOUNCE_MS} of quiet; a pending save is flushed when the
- * pane unmounts (tab switch or close).
+ * pane unmounts (tab switch or close) and started when the page is hidden or
+ * closed. Producing the bytes takes time, so a close right after an edit can
+ * still beat it.
  *
  * Editors re-normalise a document while loading it, which looks like an
  * edit. Changes only count once the user has pressed a key or pointer inside
@@ -28,7 +31,13 @@ export function useBinaryAutosave(save: () => Promise<void> | void) {
     });
   }, []);
 
-  React.useEffect(() => flush, [flush]);
+  React.useEffect(() => {
+    const stop = onLeave(flush);
+    return () => {
+      stop();
+      flush();
+    };
+  }, [flush]);
 
   const onChange = React.useCallback(() => {
     if (!interacted.current) return;

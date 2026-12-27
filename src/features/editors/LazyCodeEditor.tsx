@@ -1,9 +1,7 @@
 import * as React from "react";
 
 import { CodeSkeleton, codeShapeOf } from "@/features/editors/CodeSkeleton";
-
-// Monaco is large — fetch it only when a text or Mermaid editor mounts.
-const CodeEditor = React.lazy(() => import("@/features/editors/CodeEditor"));
+import { CodeEditor } from "@/features/editors/lazy-editors";
 
 /**
  * {@link CodeEditor} behind its own Suspense boundary, so the pane that hosts

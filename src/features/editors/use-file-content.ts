@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { onLeave } from "@/lib/leave-guard";
 import { type FileContent, storage } from "@/lib/storage";
 
 type State =
@@ -46,7 +47,8 @@ export const SAVE_DEBOUNCE_MS = 300;
 
 /**
  * Debounced save that also flushes when the editor unmounts (tab switch or
- * close), so the last keystrokes are never lost.
+ * close) and when the page is hidden or closed ({@link onLeave}), so the last
+ * keystrokes are never lost.
  */
 export function useDebouncedSave(
   save: (value: string) => void,
@@ -66,9 +68,9 @@ export function useDebouncedSave(
   }, []);
 
   React.useEffect(() => {
-    window.addEventListener("beforeunload", flush);
+    const stop = onLeave(flush);
     return () => {
-      window.removeEventListener("beforeunload", flush);
+      stop();
       flush();
     };
   }, [flush]);

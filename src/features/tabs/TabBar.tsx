@@ -38,6 +38,7 @@ import {
   slideOut,
 } from "@/lib/motion";
 import { Unfold } from "@/components/unfold";
+import { preloadOnHover } from "@/features/editors/preload-on-hover";
 import {
   clearDraggingTab,
   setTabPayload,
@@ -317,7 +318,8 @@ function Tab({
   active: boolean;
 }) {
   const dispatch = useAppDispatch();
-  const nodes = useAppSelector((s) => s.fs.nodes);
+  const name = useAppSelector((s) => s.fs.nodes[id]?.name);
+  const path = useAppSelector((s) => getPath(s.fs.nodes, id).join(" / "));
   const saveState = useAppSelector((s) => s.ui.saveState[id]);
   const openCount = useAppSelector((s) => s.tabs.openIds.length);
   const split = useAppSelector((s) => s.tabs.split);
@@ -326,10 +328,8 @@ function Tab({
     !active && !!split && (split.start === id || split.end === id);
   // A lone file has nothing to split against.
   const canSplit = !!split || (!active && openCount > 1);
-  const node = nodes[id];
   const [dragOver, setDragOver] = React.useState(false);
-  if (!node) return null;
-  const path = getPath(nodes, id).join(" / ");
+  if (!name) return null;
 
   return (
     <ContextMenu>
@@ -343,6 +343,7 @@ function Tab({
           tabIndex={active ? 0 : -1}
           title={path}
           draggable
+          {...(active ? null : preloadOnHover(name))}
           onClick={() => dispatch(openFile(id))}
           onMouseDown={(e) => {
             if (e.button === 1) e.preventDefault();
@@ -389,14 +390,14 @@ function Tab({
               className="tab-bar__indicator"
             />
           ) : null}
-          <FileIcon name={node.name} />
-          <span className="tab-bar__name">{node.name}</span>
+          <FileIcon name={name} />
+          <span className="tab-bar__name">{name}</span>
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
             tabIndex={-1}
-            aria-label={`Close ${node.name}`}
+            aria-label={`Close ${name}`}
             title={
               saveState === "saving"
                 ? "Saving… — click to close"

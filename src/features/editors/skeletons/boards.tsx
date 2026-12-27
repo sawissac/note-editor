@@ -1,3 +1,5 @@
+import * as React from "react";
+
 import { cn } from "@/lib/cn";
 import {
   Bone,
@@ -25,43 +27,50 @@ function CanvasCell({ tool, on }: { tool?: boolean; on?: boolean }) {
   );
 }
 
+/** Buttons per group in the canvas tool bar (`TOOL_GROUPS` + the picture
+ *  button in `CanvasPane.tsx`): the bar must not change width when it opens. */
+const CANVAS_TOOLS = [2, 2, 5, 1];
+
+/** One loose pen stroke with two loops, drawn on the canvas placeholder. */
+const CANVAS_STROKE =
+  "M6 62C26 26 52 10 66 24S62 74 46 70 52 28 88 26s46 40 30 50-34-14-10-34 58-22 72 0 20 30 34 18";
+
 /**
- * Canvas: the white board with a few outlined shapes, its tool bar on top,
- * history and zoom bottom left, the PNG button bottom right.
+ * Canvas: the clean white board under its real bars (tools on top, history
+ * and zoom bottom left, the PNG button bottom right). What the file holds is
+ * unknown here, so nothing pretends to be a drawing: a single pen stroke
+ * sketches itself in the middle while the board loads.
  */
 export const CanvasShape: Shape = () => (
   <div className="canvas-skeleton">
     <div className="canvas-skeleton__island canvas-skeleton__island--tools">
-      {times(2, (i) => (
-        <CanvasCell key={i} tool on={i === 0} />
+      {CANVAS_TOOLS.map((count, group) => (
+        <React.Fragment key={group}>
+          {group ? <span className="canvas-skeleton__divider" /> : null}
+          {times(count, (i) => (
+            <CanvasCell key={i} tool on={group === 0 && i === 0} />
+          ))}
+        </React.Fragment>
       ))}
-      <span className="canvas-skeleton__divider" />
-      {times(4, (i) => (
-        <CanvasCell key={i} tool />
-      ))}
-      <span className="canvas-skeleton__divider" />
-      {times(2, (i) => (
-        <CanvasCell key={i} tool />
-      ))}
-      <span className="canvas-skeleton__divider" />
-      <CanvasCell tool />
     </div>
 
-    <div className="canvas-skeleton__shape canvas-skeleton__shape--rect" />
-    <div className="canvas-skeleton__shape canvas-skeleton__shape--ellipse" />
-    <div className="canvas-skeleton__shape canvas-skeleton__shape--line" />
-    <div className="canvas-skeleton__shape canvas-skeleton__shape--note">
-      <Line w="80%" />
-      <Line w="56%" />
-      <Line w="66%" />
-    </div>
+    <svg aria-hidden viewBox="0 0 220 92" className="canvas-skeleton__sketch">
+      <path d={CANVAS_STROKE} className="canvas-skeleton__stroke" />
+      <path
+        d={CANVAS_STROKE}
+        pathLength={1}
+        className="canvas-skeleton__stroke canvas-skeleton__stroke--drawing"
+      />
+    </svg>
 
     <div className="canvas-skeleton__island canvas-skeleton__island--view">
       <CanvasCell />
       <CanvasCell />
       <span className="canvas-skeleton__divider" />
       <CanvasCell />
-      <Bone className="canvas-skeleton__zoom" />
+      <div className="canvas-skeleton__zoom">
+        <Line w={28} size="small" />
+      </div>
       <CanvasCell />
       <CanvasCell />
     </div>
@@ -70,7 +79,7 @@ export const CanvasShape: Shape = () => (
       <div className="canvas-skeleton__export">
         <Bone className="canvas-skeleton__icon" />
         <div className="canvas-skeleton__export-label">
-          <Line w={24} size="small" />
+          <Line w={26} size="small" />
         </div>
       </div>
     </div>

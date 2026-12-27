@@ -18,7 +18,6 @@ import {
   thematicBreakPlugin,
   toolbarPlugin,
 } from "@mdxeditor/editor";
-import { AnimatePresence } from "motion/react";
 import * as React from "react";
 
 import { askAiReplacePlugin } from "@/features/editors/ask-ai-replace-plugin";
@@ -33,6 +32,7 @@ import { MarkdownToolbar } from "@/features/editors/MarkdownToolbar";
 import { MATH_BLOCK_DESCRIPTOR } from "@/features/editors/MathBlockEditor";
 import { mathPlugin } from "@/features/editors/math-plugin";
 import { noteLinkPlugin } from "@/features/editors/note-link-plugin";
+import { notePlacePlugin } from "@/features/editors/note-place-plugin";
 import { isWorkspaceHref, resolveHref } from "@/lib/note-links";
 import { openFile } from "@/store/actions";
 import { useAppDispatch, useAppStore } from "@/store";
@@ -93,7 +93,10 @@ export function MarkdownEditor({
   isDark: boolean;
   autoFocus?: boolean;
   onChange: (markdown: string) => void;
-  /** The note's file id: its caret goes to the status bar as Ln / Col. */
+  /**
+   * The note's file id: its caret goes to the status bar as Ln / Col, and its
+   * scroll position and caret are kept for the next time it opens.
+   */
   fileId?: string;
 }) {
   const [error, setError] = React.useState<string | null>(null);
@@ -142,6 +145,8 @@ export function MarkdownEditor({
       askAiReplacePlugin(),
       // ⌘F dual search finds and replaces in the note's text.
       dualSearchPlugin(),
+      // A note opens again where it was left.
+      ...(fileId ? [notePlacePlugin({ fileId })] : []),
       toolbarPlugin({
         toolbarClassName: "md-toolbar",
         // Our own controls, portalled into the pane's file bar.
@@ -193,10 +198,8 @@ export function MarkdownEditor({
         spellCheck
       />
       {/* MDXEditor paints its content a few frames after mounting; keep the
-          loading skeleton over it until then, and fade it away. */}
-      <AnimatePresence>
-        {ready ? null : <MarkdownSkeleton key="skeleton" overlay />}
-      </AnimatePresence>
+          loading skeleton over it until then. */}
+      {ready ? null : <MarkdownSkeleton overlay />}
     </div>
   );
 }

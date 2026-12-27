@@ -12,6 +12,10 @@
   .pane-skeleton {
     @apply bg-app-bg h-full min-h-0 overflow-hidden;
   }
+  /* Held back until the wait is long enough to be worth showing. */
+  .pane-skeleton--waiting {
+    @apply invisible;
+  }
 
   /* Organic shimmer (src/styles/craft.css), the same light as `Skeleton`. */
   .pane-skeleton__bone {

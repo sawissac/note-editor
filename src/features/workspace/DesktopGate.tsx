@@ -14,7 +14,7 @@ export function DesktopGate({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {!isDesktop && <NotAvailable />}
+      {!isDesktop && <NotAvailable appOpen />}
     </>
   );
 }

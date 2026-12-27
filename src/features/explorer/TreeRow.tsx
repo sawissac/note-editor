@@ -28,8 +28,8 @@ import {
   validateName,
 } from "@/store/actions";
 import { type FsNode, fsActions } from "@/store/fs-slice";
-import { useAppDispatch, useAppSelector } from "@/store";
-import { getPath } from "@/store/selectors";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
+import { getPath, selectTreeNodes } from "@/store/selectors";
 import {
   clearDraggingIds,
   dropZone,
@@ -40,6 +40,7 @@ import {
   setMultiDragImage,
   setNodePayload,
 } from "@/features/explorer/dnd";
+import { preloadOnHover } from "@/features/editors/preload-on-hover";
 import { MatchText } from "@/features/explorer/MatchText";
 import { TagDot } from "@/components/tag-chip";
 import { NameInput } from "@/features/explorer/NameInput";
@@ -126,14 +127,20 @@ export function rowPadding(depth: number) {
  * - Resting a drag on a closed folder opens it, so a drop can reach deep
  *   folders without letting go first.
  * - A filter match has the matched characters of its name highlighted.
+ * - Resting the pointer on a file fetches its editor ({@link preloadOnHover}).
+ *
+ * Memoized: selecting a row or dragging over the tree renders the explorer,
+ * but only the rows that changed. Keep the callbacks passed in stable.
  */
-export function TreeRow({
+export const TreeRow = React.memo(function TreeRow({
   node,
   depth,
   open,
   onSetOpen,
+  position,
+  siblings,
   match,
-  dropTargetId,
+  isDropTarget,
   onDropTarget,
   dropLine,
   onDropLine,
@@ -145,11 +152,16 @@ export function TreeRow({
   depth: number;
   /** A folder drawn open (the tree decides: saved state or the filter). */
   open: boolean;
-  /** Opens / closes this folder. */
-  onSetOpen: (open: boolean) => void;
+  /** Opens / closes the folder `id`. */
+  onSetOpen: (id: string, open: boolean) => void;
+  /** Place in its folder and the folder's row count, for screen readers: a
+   *  large tree has only some of its rows in the page to count. */
+  position: number;
+  siblings: number;
   /** Name characters to highlight (a search match). */
   match?: number[];
-  dropTargetId: string | null | undefined;
+  /** A drop now would land inside this folder. */
+  isDropTarget: boolean;
   onDropTarget: (id: string | null | undefined) => void;
   /** Insertion line drawn on this row while a reorder drop hovers it. */
   dropLine: DropPosition | undefined;
@@ -163,7 +175,7 @@ export function TreeRow({
   getDragIds: (id: string) => string[];
 }) {
   const dispatch = useAppDispatch();
-  const nodes = useAppSelector((s) => s.fs.nodes);
+  const store = useAppStore();
   const selected = useAppSelector((s) => s.fs.selectedIds.includes(node.id));
   const focused = useAppSelector((s) => s.fs.selectedId === node.id);
   const multi = useAppSelector((s) => s.fs.selectedIds.length > 1);
@@ -173,7 +185,6 @@ export function TreeRow({
   );
   const isFolder = node.type === "folder";
   const dropFolderId = isFolder ? node.id : node.parentId;
-  const isDropTarget = isFolder && dropTargetId === node.id;
   const [menuOpen, setMenuOpen] = React.useState(false);
 
   // Drag-to-open: a timer that starts when a drag rests on this closed
@@ -188,7 +199,8 @@ export function TreeRow({
   /** Rows from this folder's own level are dragged over it. */
   const isSiblingDrag = () => {
     if (!isFolder) return false;
-    const dragged = getDraggingIds().map((id) => nodes[id]);
+    const all = store.getState().fs.nodes;
+    const dragged = getDraggingIds().map((id) => all[id]);
     return (
       dragged.length > 0 &&
       dragged.every((n) => n !== undefined && n.parentId === node.parentId)
@@ -198,7 +210,7 @@ export function TreeRow({
   const activate = () => {
     if (isFolder) {
       dispatch(fsActions.selected(node.id));
-      onSetOpen(!open);
+      onSetOpen(node.id, !open);
     } else {
       dispatch(openFile(node.id));
     }
@@ -213,10 +225,13 @@ export function TreeRow({
           data-testid={`tree-row-${node.id}`}
           role="treeitem"
           aria-level={depth + 1}
+          aria-posinset={position}
+          aria-setsize={siblings}
           aria-selected={selected}
           aria-expanded={isFolder ? open : undefined}
           data-selected={selected || undefined}
           draggable={!renaming}
+          {...(isFolder ? null : preloadOnHover(node.name))}
           onClick={(e) => {
             if (!onSelectClick(e, node.id)) activate();
           }}
@@ -258,7 +273,7 @@ export function TreeRow({
               if (isFolder && !open && !dragOpenTimer.current) {
                 dragOpenTimer.current = setTimeout(() => {
                   dragOpenTimer.current = undefined;
-                  onSetOpen(true);
+                  onSetOpen(node.id, true);
                 }, DRAG_OPEN_DELAY);
               }
             } else {
@@ -336,7 +351,7 @@ export function TreeRow({
             <FileIcon name={node.name} />
           )}
           {renaming ? (
-            <RenameInput node={node} nodes={nodes} />
+            <RenameInput node={node} />
           ) : (
             <>
               <span
@@ -344,7 +359,13 @@ export function TreeRow({
                   "min-w-0 flex-1 truncate",
                   active && "font-semibold",
                 )}
-                title={rowTitle(nodes, node)}
+                onPointerEnter={(e) => {
+                  // Rows do not re-render on saves, so the "Modified" line
+                  // is worked out on hover instead of on every render.
+                  const all = store.getState().fs.nodes;
+                  const now = all[node.id];
+                  if (now) e.currentTarget.title = rowTitle(all, now);
+                }}
               >
                 <MatchText
                   text={node.name}
@@ -405,21 +426,16 @@ export function TreeRow({
       <NodeMenu node={node} />
     </ContextMenu>
   );
-}
+});
 
 /**
  * Inline rename with the same name completion as "new file": clearing the
  * extension of `notes.md` and typing `report` offers `report.md` first, then
  * the other types this file may switch to.
  */
-function RenameInput({
-  node,
-  nodes,
-}: {
-  node: FsNode;
-  nodes: Record<string, FsNode>;
-}) {
+function RenameInput({ node }: { node: FsNode }) {
   const dispatch = useAppDispatch();
+  const nodes = useAppSelector(selectTreeNodes);
   const isFolder = node.type === "folder";
   const validate = React.useCallback(
     (v: string) => validateName(nodes, node.parentId, v, node.type, node.id),

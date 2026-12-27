@@ -1,12 +1,19 @@
 /* PaneError — BEM block `pane-error`.
  *
  * What an editor pane shows when its editor throws or fails to download
- * (src/features/editors/EditorArea.tsx): one line and one button. Imported
- * from `src/index.css`, so `@apply` resolves the app-* theme. */
+ * (src/features/editors/PaneError.tsx): one line and one button, plus an icon
+ * and a title when the device is offline. Imported from `src/index.css`, so
+ * `@apply` resolves the app-* theme. */
 
 @layer components {
   .pane-error {
     @apply flex h-full flex-col items-center justify-center gap-3 p-8 text-center;
+  }
+  .pane-error__icon {
+    @apply text-app-dim size-9 stroke-[1.5];
+  }
+  .pane-error__title {
+    @apply text-app-bright font-title m-0 text-base font-semibold;
   }
   .pane-error__message {
     @apply text-app-dim font-description m-0 max-w-sm text-[12px];

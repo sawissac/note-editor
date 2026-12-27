@@ -34,6 +34,7 @@ import {
 } from "@/lib/timer-runtime";
 import { openFile } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store";
+import { selectTreeNodes } from "@/store/selectors";
 
 /**
  * Toast exits read the dock's `custom` value: `true` while minimising, so
@@ -104,7 +105,7 @@ function readCollapsed() {
 export function TimerDock() {
   const { runs, notices, now } = useTimerState();
   const activeId = useAppSelector((s) => s.tabs.activeId);
-  const nodes = useAppSelector((s) => s.fs.nodes);
+  const nodes = useAppSelector(selectTreeNodes);
   const [collapsed, setCollapsedState] = React.useState(readCollapsed);
   // True from Minimise until the cards finish dropping out.
   const [minimising, setMinimising] = React.useState(false);

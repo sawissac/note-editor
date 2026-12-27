@@ -305,6 +305,9 @@ function rankNodes(
   );
 }
 
+/** Stand-in for the nodes while the palette is closed (keeps one reference). */
+const NO_NODES: Record<string, FsNode> = {};
+
 /**
  * ⌘/Ctrl+P quick open — one box, four modes picked by the first character:
  *
@@ -334,17 +337,6 @@ export function QuickOpen() {
   const store = useAppStore();
   const open = useAppSelector((s) => s.ui.quickOpen);
   const prefix = useAppSelector((s) => s.ui.quickOpenPrefix);
-  const nodes = useAppSelector((s) => s.fs.nodes);
-  const selectedId = useAppSelector((s) => s.fs.selectedId);
-  const openIds = useAppSelector((s) => s.tabs.openIds);
-  const activeId = useAppSelector((s) => s.tabs.activeId);
-  const [query, setQuery] = React.useState(prefix);
-  const pending = React.useRef<(() => void) | null>(null);
-  /** Set by `runAfterClose`: the closing dialog must not take focus back. */
-  const handoff = React.useRef(false);
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const listRef = React.useRef<HTMLDivElement>(null);
-
   // Stays true through the exit animation, so the panel fades out with its
   // results in place instead of emptying first.
   const [shown, setShown] = React.useState(open);
@@ -354,6 +346,21 @@ export function QuickOpen() {
     const timer = setTimeout(() => setShown(false), EXIT_FALLBACK_MS);
     return () => clearTimeout(timer);
   }, [open, shown]);
+
+  // Nodes are only read while the panel is open or animating out; the
+  // component stays mounted while closed.
+  const nodes = useAppSelector((s) =>
+    s.ui.quickOpen || shown ? s.fs.nodes : NO_NODES,
+  );
+  const selectedId = useAppSelector((s) => s.fs.selectedId);
+  const openIds = useAppSelector((s) => s.tabs.openIds);
+  const activeId = useAppSelector((s) => s.tabs.activeId);
+  const [query, setQuery] = React.useState(prefix);
+  const pending = React.useRef<(() => void) | null>(null);
+  /** Set by `runAfterClose`: the closing dialog must not take focus back. */
+  const handoff = React.useRef(false);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
 
   // Each opening starts from its prefix. Reset during render (not in an
   // effect) so the first frame never shows the previous query.

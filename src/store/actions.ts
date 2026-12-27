@@ -16,6 +16,12 @@ import {
   planImport,
 } from "@/lib/import-entries";
 import {
+  dropUnsaved,
+  holdUnsaved,
+  protectStorage,
+  readUnsaved,
+} from "@/lib/leave-guard";
+import {
   downloadFile,
   type FileContent,
   isStorageInMemory,
@@ -1353,6 +1359,9 @@ export function saveContent(
 ): AppThunk<Promise<void>> {
   return async (dispatch, getState) => {
     dispatch(uiActions.saveStateSet({ id, state: "saving" }));
+    // Before the first wait: a closing page runs nothing after it.
+    const stored =
+      typeof value === "string" ? holdUnsaved(id, value) : undefined;
     try {
       const content = typeof value === "string" ? value : toArrayBuffer(value);
       const node = getState().fs.nodes[id];
@@ -1369,6 +1378,8 @@ export function saveContent(
         }
       }
       await storage.setContent(id, content);
+      stored?.();
+      protectStorage();
       if (versioned) {
         void recordSnapshot(id, content, { previous }).catch((error) =>
           console.warn("Version history not recorded", error),
@@ -1379,6 +1390,28 @@ export function saveContent(
     } catch (error) {
       console.error(error);
       dispatch(uiActions.saveStateSet({ id, state: "error" }));
+    }
+  };
+}
+
+/**
+ * Puts back text the last session was still saving when it closed
+ * (`leave-guard.ts`). Skips files deleted since, files saved after that
+ * moment (that save, or another window's, is newer), and text that did reach
+ * storage. The version it replaces goes to the file's history like on any
+ * save. Runs at start-up, before an editor reads the file.
+ */
+export function restoreUnsaved(): AppThunk<Promise<void>> {
+  return async (dispatch, getState) => {
+    for (const { id, text, at } of readUnsaved()) {
+      const node = getState().fs.nodes[id];
+      const wanted = node?.type === "file" && node.updatedAt <= at;
+      const current = wanted
+        ? await storage.getContent(id).catch(() => null)
+        : null;
+      // Saving clears the copy once the text is stored.
+      if (wanted && current !== text) await dispatch(saveContent(id, text));
+      else dropUnsaved(id);
     }
   };
 }

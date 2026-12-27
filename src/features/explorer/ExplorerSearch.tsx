@@ -33,6 +33,7 @@ import { cn } from "@/lib/cn";
 import { FileIcon } from "@/lib/file-icons";
 import { type FileKind, KIND_LABEL, kindOf } from "@/lib/file-types";
 import { useAppDispatch, useAppSelector } from "@/store";
+import { selectTreeNodes } from "@/store/selectors";
 import { metaActions } from "@/store/meta-slice";
 import { uiActions } from "@/store/ui-slice";
 import { MOD_KEY } from "@/features/explorer/copy-text";
@@ -147,7 +148,7 @@ export function ExplorerSearch({
 
 /** Every file kind present in the workspace, with a count and a sample name. */
 function useKindOptions() {
-  const nodes = useAppSelector((s) => s.fs.nodes);
+  const nodes = useAppSelector(selectTreeNodes);
   return React.useMemo(() => {
     const byKind = new Map<FileKind, { count: number; sample: string }>();
     for (const node of Object.values(nodes)) {
@@ -167,7 +168,7 @@ function useKindOptions() {
 function useTagOptions() {
   const tags = useAppSelector((s) => s.meta.tags);
   const fileTags = useAppSelector((s) => s.meta.fileTags);
-  const nodes = useAppSelector((s) => s.fs.nodes);
+  const nodes = useAppSelector(selectTreeNodes);
   return React.useMemo(() => {
     const counts = new Map<string, number>();
     for (const [nodeId, list] of Object.entries(fileTags)) {

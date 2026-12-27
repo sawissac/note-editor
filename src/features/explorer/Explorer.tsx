@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { useCoarsePointer } from "@/lib/use-media-query";
+import { useStableCallback } from "@/lib/use-stable-callback";
 import { enter, exit } from "@/lib/motion";
 import { Unfold } from "@/components/unfold";
 import * as ui from "@/lib/ui-styles";
@@ -70,10 +71,12 @@ import { useAppDispatch, useAppSelector, useAppStore } from "@/store";
 import {
   getPath,
   getTargetFolderId,
+  selectTreeNodes,
   useDisabledKinds,
 } from "@/store/selectors";
 import { uiActions } from "@/store/ui-slice";
 import {
+  getDraggingIds,
   getNodePayload,
   hasFilePayload,
   hasNodePayload,
@@ -87,6 +90,11 @@ import { ModeSwitch } from "@/features/home/ModeSwitch";
 import { NameInput } from "@/features/explorer/NameInput";
 import { computeTreeFilter } from "@/features/explorer/tree-filter";
 import { IndentGuides, rowPadding, TreeRow } from "@/features/explorer/TreeRow";
+import {
+  rowKey,
+  TreeWindow,
+  WINDOW_FROM,
+} from "@/features/explorer/TreeWindow";
 import {
   type TreeRow as VisibleRow,
   useVisibleRows,
@@ -144,6 +152,12 @@ const ROW_VARIANTS: Variants = {
  * the tree by name or file type — matches stay in their folders, which
  * open by themselves — or searches inside files ({@link ContentResults}).
  *
+ * A tree of more than {@link WINDOW_FROM} rows draws only the ones in view
+ * ({@link TreeWindow}); a smaller one draws them all and animates folding.
+ *
+ * Double-clicking the empty space below the rows starts a new file in the
+ * root, as in VS Code (the first click has cleared the selection).
+ *
  * Tree keys beyond the arrows: type a name's first letters to jump to it,
  * `/` or ⌘F to search, ⌘D duplicate, ⌘⇧C copy path, Esc clears the
  * selection and then the filter.
@@ -151,7 +165,7 @@ const ROW_VARIANTS: Variants = {
 export function Explorer() {
   const dispatch = useAppDispatch();
   const store = useAppStore();
-  const nodes = useAppSelector((s) => s.fs.nodes);
+  const nodes = useAppSelector(selectTreeNodes);
   const search = useAppSelector((s) => s.ui.explorerSearch);
   const fileTags = useAppSelector((s) => s.meta.fileTags);
   const flash = useAppSelector((s) => s.ui.explorerFlash);
@@ -180,10 +194,21 @@ export function Explorer() {
   const collapsedIds =
     filterCollapsed.key === filterKey ? filterCollapsed.ids : EMPTY_SET;
   const rows = useVisibleRows(filter, collapsedIds);
+  const draft = useAppSelector((s) => s.fs.draft);
+  // Switching remounts the rows. That would lose the one being dragged (a
+  // folder can open under a drag), so it waits for the drag to end; and the
+  // name being typed, so it waits for that too unless the tree got far larger.
+  const large = rows.length > WINDOW_FROM;
+  const [windowed, setWindowed] = React.useState(large);
+  const naming = draft !== null && (windowed || rows.length <= 2 * WINDOW_FROM);
+  if (windowed !== large && !naming && getDraggingIds().length === 0) {
+    setWindowed(large);
+  }
+  // A drag can end without changing any state: this lets the switch happen.
+  const [, onDragEnded] = React.useReducer((n: number) => n + 1, 0);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const resultsRef = React.useRef<HTMLDivElement>(null);
   const selectedId = useAppSelector((s) => s.fs.selectedId);
-  const draft = useAppSelector((s) => s.fs.draft);
   const selectionCount = useAppSelector((s) => s.fs.selectedIds.length);
   // Rows that change in the same render as the active tab snap instead of
   // animating (see ROW_VARIANTS).
@@ -235,6 +260,12 @@ export function Explorer() {
     },
     [collapsedIds, filterKey, dispatch],
   );
+  const setOpenById = useStableCallback((id: string, open: boolean) => {
+    const row = rows.find(
+      (r): r is NodeRow => r.kind === "node" && r.node.id === id,
+    );
+    if (row) setRowOpen(row, open);
+  });
 
   // A new item is named in the tree: drop the filter so its row can show.
   React.useEffect(() => {
@@ -330,15 +361,26 @@ export function Explorer() {
     );
   };
 
-  const handleExternalDrop = async (files: File[], parentId: string | null) => {
-    // Dropped folders keep their tree; folders or taken names go through
-    // the import dialog first (see `routeImport`).
-    const entries = await droppedEntries(files);
-    const skipped = await dispatch(routeImport(entries, parentId));
-    setNotice(
-      skipped.length ? `Skipped unsupported: ${skipped.join(", ")}` : null,
-    );
-  };
+  // The tree's empty space: the scroller itself, or the spare room under the
+  // last row.
+  const spareRef = React.useRef<HTMLDivElement>(null);
+  const onEmptySpace = (e: React.MouseEvent) =>
+    e.target === e.currentTarget || e.target === spareRef.current;
+  // Where a double-click began. Closing a folder with its first click can pull
+  // empty space under the pointer for the second.
+  const clickedEmpty = React.useRef(false);
+
+  const handleExternalDrop = useStableCallback(
+    async (files: File[], parentId: string | null) => {
+      // Dropped folders keep their tree; folders or taken names go through
+      // the import dialog first (see `routeImport`).
+      const entries = await droppedEntries(files);
+      const skipped = await dispatch(routeImport(entries, parentId));
+      setNotice(
+        skipped.length ? `Skipped unsupported: ${skipped.join(", ")}` : null,
+      );
+    },
+  );
 
   const visibleIds = React.useMemo(
     () => rows.flatMap((r) => (r.kind === "node" ? [r.node.id] : [])),
@@ -363,7 +405,7 @@ export function Explorer() {
     );
   };
 
-  const onSelectClick = (e: React.MouseEvent, id: string) => {
+  const onSelectClick = useStableCallback((e: React.MouseEvent, id: string) => {
     if (e.shiftKey) {
       selectRangeTo(id);
       return true;
@@ -373,15 +415,15 @@ export function Explorer() {
       return true;
     }
     return false;
-  };
+  });
 
   /** A drag from a selected row carries the whole selection, in tree order. */
-  const getDragIds = (id: string) => {
+  const getDragIds = useStableCallback((id: string) => {
     const { selectedIds } = store.getState().fs;
     if (!selectedIds.includes(id)) return [id];
     const picked = new Set(selectedIds);
     return visibleIds.filter((v) => picked.has(v));
-  };
+  });
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (draft) return;
@@ -567,6 +609,28 @@ export function Explorer() {
     </>
   ) : null;
 
+  const renderRow = (row: VisibleRow) =>
+    row.kind === "node" ? (
+      <TreeRow
+        node={row.node}
+        depth={row.depth}
+        open={row.open}
+        onSetOpen={setOpenById}
+        position={row.position}
+        siblings={row.siblings}
+        match={row.match}
+        isDropTarget={row.node.type === "folder" && dropTarget === row.node.id}
+        onDropTarget={setDropTarget}
+        dropLine={dropLine?.id === row.node.id ? dropLine.position : undefined}
+        onDropLine={setDropLine}
+        onExternalDrop={handleExternalDrop}
+        onSelectClick={onSelectClick}
+        getDragIds={getDragIds}
+      />
+    ) : (
+      <DraftRow parentId={row.parentId} depth={row.depth} />
+    );
+
   const headerRef = React.useRef<HTMLDivElement>(null);
   const fold = useHeaderFold(headerRef);
   const openImport = () =>
@@ -704,9 +768,14 @@ export function Explorer() {
             selectedId ? `tree-row-${selectedId}` : undefined
           }
           onKeyDown={onKeyDown}
+          onClickCapture={(e) => {
+            if (e.detail <= 1) clickedEmpty.current = onEmptySpace(e);
+          }}
           onClick={(e) => {
-            if (e.target === e.currentTarget)
-              dispatch(fsActions.selected(null));
+            if (onEmptySpace(e)) dispatch(fsActions.selected(null));
+          }}
+          onDoubleClick={(e) => {
+            if (onEmptySpace(e) && clickedEmpty.current) startCreate("file");
           }}
           onDragOver={(e) => {
             if (!hasNodePayload(e) && !hasFilePayload(e)) return;
@@ -714,6 +783,7 @@ export function Explorer() {
             setDropTarget(null);
             setDropLine(undefined);
           }}
+          onDragEndCapture={onDragEnded}
           onDragLeave={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node)) {
               setDropTarget(undefined);
@@ -736,46 +806,32 @@ export function Explorer() {
             dropTarget === null && "bg-app-accent-faint",
           )}
         >
-          {/* Rows unfold when a folder expands and fold away when it collapses
-            (or a node is deleted). `initial={false}`: the first render — and
-            re-showing the sidebar — paints the tree without animating it. */}
-          <AnimatePresence initial={false} custom={instantRows}>
-            {rows.map((row) => (
-              <Unfold
-                key={row.kind === "node" ? row.node.id : "draft"}
-                custom={instantRows}
-                variants={ROW_VARIANTS}
-                initial="folded"
-                animate="unfolded"
-                exit="folded"
-              >
-                {row.kind === "node" ? (
-                  <TreeRow
-                    node={row.node}
-                    depth={row.depth}
-                    open={row.open}
-                    onSetOpen={(open) => setRowOpen(row, open)}
-                    match={row.match}
-                    dropTargetId={dropTarget}
-                    onDropTarget={setDropTarget}
-                    dropLine={
-                      dropLine?.id === row.node.id
-                        ? dropLine.position
-                        : undefined
-                    }
-                    onDropLine={setDropLine}
-                    onExternalDrop={(files, parentId) =>
-                      void handleExternalDrop(files, parentId)
-                    }
-                    onSelectClick={onSelectClick}
-                    getDragIds={getDragIds}
-                  />
-                ) : (
-                  <DraftRow parentId={row.parentId} depth={row.depth} />
-                )}
-              </Unfold>
-            ))}
-          </AnimatePresence>
+          {windowed ? (
+            <TreeWindow
+              rows={rows}
+              initialOffset={() => treeRef.current?.scrollTop ?? 0}
+              renderRow={renderRow}
+            />
+          ) : (
+            /* Rows unfold when a folder expands and fold away when it
+              collapses (or a node is deleted). `initial={false}`: the first
+              render — and re-showing the sidebar — paints the tree without
+              animating it. */
+            <AnimatePresence initial={false} custom={instantRows}>
+              {rows.map((row) => (
+                <Unfold
+                  key={rowKey(row)}
+                  custom={instantRows}
+                  variants={ROW_VARIANTS}
+                  initial="folded"
+                  animate="unfolded"
+                  exit="folded"
+                >
+                  {renderRow(row)}
+                </Unfold>
+              ))}
+            </AnimatePresence>
+          )}
           {isEmpty ? (
             <EmptyState
               onNewFile={() => startCreate("file")}
@@ -791,11 +847,12 @@ export function Explorer() {
               }}
             />
           ) : (
-            // Spare room below the last row: a click clears the selection and a
-            // drop lands in the root.
+            // Spare room below the last row: a click clears the selection, a
+            // double-click names a new file and a drop lands in the root.
             <div
+              ref={spareRef}
               className="h-16"
-              onClick={() => dispatch(fsActions.selected(null))}
+              data-testid="explorer-spare-area"
             />
           )}
         </m.div>
@@ -857,7 +914,7 @@ function DraftRow({
   depth: number;
 }) {
   const dispatch = useAppDispatch();
-  const nodes = useAppSelector((s) => s.fs.nodes);
+  const nodes = useAppSelector(selectTreeNodes);
   const draft = useAppSelector((s) => s.fs.draft);
   const disabledKinds = useDisabledKinds();
   const suggest = React.useCallback(

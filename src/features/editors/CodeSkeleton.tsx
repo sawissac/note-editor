@@ -1,3 +1,4 @@
+import { useSkeletonShown } from "@/components/craft/skeleton-reveal";
 import { cn } from "@/lib/cn";
 
 /**
@@ -336,7 +337,9 @@ function rowsOf(shape: CodeShape): Row[] {
  * and while Monaco boots. Mirrors the editor's top padding, 22px line height
  * and line-number gutter so the real editor swaps in without a shift, and
  * looks like the language that is opening: JSON nests, a `.env` is a list of
- * assignments, a log starts every line with a date.
+ * assignments, a log starts every line with a date. Held back for
+ * {@link useSkeletonShown}'s delay unless embedded, so a quick read draws
+ * nothing.
  *
  * Styles: BEM block `code-skeleton` (`src/styles/code-skeleton.css`).
  *
@@ -357,9 +360,13 @@ export function CodeSkeleton({
   shape?: CodeShape;
   embedded?: boolean;
 }) {
+  const shown = useSkeletonShown();
   return (
     <div
-      className="code-skeleton"
+      className={cn(
+        "code-skeleton",
+        !embedded && !shown && "code-skeleton--waiting",
+      )}
       {...(embedded
         ? { "aria-hidden": true }
         : {

@@ -10,6 +10,10 @@
   .code-skeleton {
     @apply bg-app-bg flex h-full min-h-0 w-full flex-col self-stretch overflow-hidden py-4 font-mono text-[13px];
   }
+  /* Held back until the wait is long enough to be worth showing. */
+  .code-skeleton--waiting {
+    @apply invisible;
+  }
   .code-skeleton__row {
     @apply flex h-[22px] shrink-0 items-center gap-[1ch];
   }

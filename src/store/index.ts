@@ -7,6 +7,7 @@ import {
 } from "@reduxjs/toolkit";
 import { useDispatch, useSelector, useStore } from "react-redux";
 
+import { onLeave, pauseUnsaved } from "@/lib/leave-guard";
 import { storage } from "@/lib/storage";
 import fs, { type FsState, initialFsState } from "@/store/fs-slice";
 import meta, { type MetaState, restoreMeta } from "@/store/meta-slice";
@@ -74,8 +75,10 @@ let persistSuspended = false;
  */
 export function suspendPersist() {
   persistSuspended = true;
+  pauseUnsaved(true);
   return () => {
     persistSuspended = false;
+    pauseUnsaved(false);
   };
 }
 
@@ -176,13 +179,48 @@ export function createMemoryStore(preloadedState: Partial<RootState>) {
   return configureStore({ reducer: rootReducer, preloadedState });
 }
 
+/**
+ * A write put off until changes pause for 250 ms, or until the page is hidden
+ * or closed, whichever comes first. Returns the function that schedules it.
+ */
+function debouncedWrite(write: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const run = () => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+    if (!persistSuspended) write();
+  };
+  onLeave(run);
+  return () => {
+    clearTimeout(timer);
+    timer = setTimeout(run, 250);
+  };
+}
+
 /** Writes the workspace back to IndexedDB, debounced, whenever it changes. */
 function persist(store: {
   getState(): RootState;
   subscribe(cb: () => void): () => void;
 }) {
   let last: unknown[] = [];
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const schedule = debouncedWrite(() => {
+    const s = store.getState();
+    const payload: PersistedWorkspace = {
+      version: 1,
+      fs: {
+        nodes: s.fs.nodes,
+        expanded: s.fs.expanded,
+        selectedId: s.fs.selectedId,
+      },
+      tabs: s.tabs,
+      sidebarOpen: s.ui.sidebarOpen,
+      homeOpen: s.ui.homeOpen,
+      homeView: s.ui.homeView,
+      workbenchMode: s.ui.workbenchMode,
+    };
+    void storage.setMeta(WORKSPACE_KEY, payload);
+  });
   store.subscribe(() => {
     if (persistSuspended) return;
     const s = store.getState();
@@ -198,24 +236,7 @@ function persist(store: {
     ];
     if (next.every((v, i) => v === last[i])) return;
     last = next;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (persistSuspended) return;
-      const payload: PersistedWorkspace = {
-        version: 1,
-        fs: {
-          nodes: s.fs.nodes,
-          expanded: s.fs.expanded,
-          selectedId: s.fs.selectedId,
-        },
-        tabs: s.tabs,
-        sidebarOpen: s.ui.sidebarOpen,
-        homeOpen: s.ui.homeOpen,
-        homeView: s.ui.homeView,
-        workbenchMode: s.ui.workbenchMode,
-      };
-      void storage.setMeta(WORKSPACE_KEY, payload);
-    }, 250);
+    schedule();
   });
 }
 
@@ -230,17 +251,15 @@ function persistSlice(
   payload: (s: RootState) => unknown,
 ) {
   let last = pick(store.getState());
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const schedule = debouncedWrite(
+    () => void storage.setMeta(key, payload(store.getState())),
+  );
   store.subscribe(() => {
     if (persistSuspended) return;
     const next = pick(store.getState());
     if (next === last) return;
     last = next;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (persistSuspended) return;
-      void storage.setMeta(key, payload(store.getState()));
-    }, 250);
+    schedule();
   });
 }
 
